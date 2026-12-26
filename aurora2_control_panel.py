@@ -1,4 +1,5 @@
 import json
+import copy
 import heapq
 import os
 import queue
@@ -16,14 +17,17 @@ from aurora_episodic_retrieval import (
     distribution_preview, finite_number,
 )
 import aurora_retrieval_commands as retrieval_commands
-from aurora_retrieval_results import parse_retrieval_result_arguments
+from aurora_retrieval_results import RETRIEVAL_RESULT_SCHEMA, parse_retrieval_result_arguments
+from aurora_recovery_panel import RecoveryReceiptClient
 from aurora_conversation import conversation_text, VIEW_MODES
-from aurora_conversation_navigator import ConversationNavigator, MessageEditor
+from aurora_reference_graph import context_status_text
+from aurora_conversation_navigator import ConversationNavigator, MessageEditor, MessagePolicyEditor
+from aurora_conversation_card_panel import ConversationCardInspector
 from aurora_conversation_delivery import SessionOutbox, OutboxWindow, ConversationPopout, AwaitingReply, conversation_activity
 from aurora_switchboard import Switchboard, PortalShortcuts
 from aurora_search_query import SEARCH_DEFAULTS, SEARCH_CHOICES, normalize_search_options, search_has_filter
 from aurora_panel_layout import (
-    CollapsibleSection, FlowBar, ScrollablePane, clamp_window_geometry,
+    CollapsibleSection, FlowBar, ScrollablePane, FocusViewport, clamp_window_geometry,
     load_layout_preferences, monitor_work_areas, save_layout_preferences, fit_popout_window, ui_scale,
     bind_label_wrap, wrap_packed_labels, receipt_tree_items, reconcile_tree_rows,
 )
@@ -1695,16 +1699,39 @@ def build_runtime_model_spec(snapshot):
     )
 
 
-def launch_runtime_process(with_ui=True, paused=False):
+def paused_runtime_options(init_mode="load", environment=None):
+    """Explicit next-launch recipe; legacy built-in/no-Init choices remain available."""
+    if init_mode not in {"load", "test", "skip"}:
+        raise ValueError("Startup Init must be load, test or skip.")
+    env = dict(os.environ if environment is None else environment)
+    flags = ["--offline", "--no-ui", "--no-smoke-test", "--no-sound",
+             "--execution-mode", "safe", "--action-mode", "none", "--screenshot-interval", "2.0",
+             "--init-mode", init_mode, "--live-init" if init_mode == "load" else "--no-live-init"]
+    if init_mode == "load":
+        # Respect explicit environment overrides. This file-oriented launch profile
+        # has a disclosed 16k cap; the legacy runtime default remains 12k.
+        env.setdefault("AURORA_MAX_INIT_PROMPT_CHARS", "16000")
+        env.setdefault("AURORA_INIT_DELIVERY", "system_once")
+    return flags, env
+
+
+def launch_runtime_process(with_ui=True, paused=False, init_mode="load", direct_startup=None):
     launcher_path = ROOT / "launch_aurora2.cmd"
     if not launcher_path.exists():
         raise FileNotFoundError(f"Aurora launcher not found: {launcher_path}")
 
     command = ["cmd.exe", "/c", str(launcher_path)]
+    if direct_startup is not None:
+        from aurora_direct_startup import RuntimeStartupSelection
+        if type(direct_startup) is not RuntimeStartupSelection:
+            raise ValueError("Review the runtime direct-tool startup selection first.")
+        command.extend(direct_startup.launch_args())
     if with_ui:
         command.append("--with-ui")
+    environment = None
     if paused:
-        command.extend(["--offline", "--no-ui", "--no-live-init", "--no-smoke-test", "--no-sound", "--execution-mode", "safe", "--action-mode", "none", "--screenshot-interval", "2.0"])
+        flags, environment = paused_runtime_options(init_mode)
+        command.extend(flags)
 
     creationflags = 0
     if os.name == "nt":
@@ -1715,6 +1742,7 @@ def launch_runtime_process(with_ui=True, paused=False):
         cwd=str(ROOT),
         creationflags=creationflags,
         close_fds=True,
+        env=environment,
     )
 
 
@@ -2050,6 +2078,9 @@ class AuroraControlPanel(tk.Tk):
         super().__init__()
         self.title(release_info()['panel_title'])
         self.ui_preferences = load_layout_preferences(LAYOUT_PATH)
+        self.workspace_layout_var = tk.StringVar(value=self.ui_preferences.get('workspace_layout', 'open'))
+        startup_init = self.ui_preferences.get("startup_init_mode", "load")
+        self.startup_init_mode = tk.StringVar(value=startup_init if startup_init in {"load", "test", "skip"} else "load")
         self._closing = False
         self._refresh_after_id = None
         self._last_state_signature = None
@@ -2197,6 +2228,8 @@ class AuroraControlPanel(tk.Tk):
         self.settings_transaction_details_button = None
         self.settings_transaction_dialog = None
         self._build_styles()
+        from aurora_support_panel import SupportPanel
+        self.support_panel = SupportPanel(self, ROOT)
         self._configure_window_icon()
         self._build_ui()
         self._bind_navigation_shortcuts()
@@ -2204,6 +2237,7 @@ class AuroraControlPanel(tk.Tk):
         self.refresh_loop()
         self.after(BANNER_TICK_MS, self._banner_tick)
         self.bind("<Configure>", self._remember_window_geometry, add="+")
+        self.support_panel.arm()
 
     def _configure_initial_window_geometry(self):
         self._work_areas = monitor_work_areas((0, 0, self.winfo_screenwidth(), self.winfo_screenheight()))
@@ -2384,7 +2418,8 @@ class AuroraControlPanel(tk.Tk):
 
         if not runtime_active:
             try:
-                launch_runtime_process(with_ui=True)
+                options = {"direct_startup": self._runtime_direct_startup} if getattr(self, "_runtime_direct_startup", None) else {}
+                launch_runtime_process(with_ui=True, **options)
             except Exception as error:
                 messagebox.showerror("Aurora 2", str(error), parent=self)
                 return "break"
@@ -2401,8 +2436,10 @@ class AuroraControlPanel(tk.Tk):
             self.send_raw("SET_LIVE_MODE(on)")
         else:
             try:
-                launch_runtime_process(with_ui=False, paused=True)
-                self.conversation_delivery_var.set("Starting runtime with inference paused. Inspect settings, then Enable inference for paid replies.")
+                mode = self.startup_init_mode.get()
+                options = {"direct_startup": self._runtime_direct_startup} if getattr(self, "_runtime_direct_startup", None) else {}
+                launch_runtime_process(with_ui=False, paused=True, init_mode=mode, **options)
+                self.conversation_delivery_var.set(f"Starting paused · Init: {mode}. Inspect the loaded Init source in Switchboard before enabling inference.")
             except Exception as error:
                 self.conversation_delivery_var.set(f"Could not start runtime ({type(error).__name__}). See README_FOR_HUMANS.md for setup.")
         self.after(650, self.refresh_now)
@@ -2434,13 +2471,36 @@ class AuroraControlPanel(tk.Tk):
         self.header_options_button = actions.add(ttk.Menubutton(actions, text="Panel options ▾"))
         menu = tk.Menu(self.header_options_button, tearoff=False)
         menu.add_checkbutton(label="Compact header", variable=self.compact_header_var, command=self._apply_header_layout)
+        for label, value in (('Open workspace layout', 'open'), ('Legacy stacked layout', 'legacy')):
+            menu.add_radiobutton(label=label, value=value, variable=self.workspace_layout_var,
+                command=lambda: self.open_workspace.set_layout(self.workspace_layout_var.get()))
+        init_menu = tk.Menu(menu, tearoff=False)
+        for label, mode in (("Project Init file (once/request, 16k; env overrides)", "load"),
+                            ("Built-in short Init (legacy startup)", "test"), ("No Init", "skip")):
+            init_menu.add_radiobutton(label=label, value=mode, variable=self.startup_init_mode,
+                command=lambda: self.ui_preferences.update(startup_init_mode=self.startup_init_mode.get()))
+        menu.add_cascade(label="Startup Init (next launch only)", menu=init_menu)
         menu.add_separator()
         menu.add_command(label="Runtime details", command=self.open_banner_dialog)
         menu.add_command(label="Advanced settings", command=self.toggle_settings_pane)
+        menu.add_command(label="Avatar preview… (local only)", command=self.open_avatar_preview)
         menu.add_command(label="Maximize / restore window", command=self.toggle_maximized)
         menu.add_separator()
         menu.add_command(label="Reset to preview defaults…", command=lambda: self.switchboard.open_defaults())
         self.header_options_button.configure(menu=menu)
+
+    def open_avatar_preview(self):
+        """Opt-in local presentation experiment; it starts no runtime or model."""
+        from aurora_avatar_preview import AvatarPreview
+        preview = getattr(self, '_avatar_preview', None)
+        if preview is None or preview.state.closed:
+            def open_console():
+                self.show_tab('Chats')
+                self.open_workspace.chats.show_console()
+                self.lift()
+            preview = self._avatar_preview = AvatarPreview(self, open_console=open_console)
+        preview.show()
+        return preview
 
     def _apply_header_layout(self):
         """Presentation preference only; keep the full header and every control reachable."""
@@ -2467,6 +2527,7 @@ class AuroraControlPanel(tk.Tk):
 
     def _build_ui(self):
         shell = ttk.Frame(self, padding=10)
+        self.layout_shell = shell
         shell.pack(fill="both", expand=True)
         titlebar = self.header_frame = ttk.Frame(shell)
         titlebar.pack(fill="x", pady=(0, 6))
@@ -2488,6 +2549,7 @@ class AuroraControlPanel(tk.Tk):
         self.refresh_health_var.trace_add("write", self._sync_refresh_health_visibility)
 
         navigation = FlowBar(shell)
+        self.legacy_navigation = navigation
         navigation.pack(fill="x", pady=(4, 6))
         navigation.add(ttk.Label(navigation, text="View", style="Muted.TLabel"))
         self.focus_combo = navigation.add(ttk.Combobox(navigation, textvariable=self.focus_tab_var, width=30))
@@ -2563,6 +2625,8 @@ class AuroraControlPanel(tk.Tk):
         self._build_image_memory_tab()
         self._build_help_tab()
         self._build_raw_tab()
+        from aurora_workspace import OpenWorkspace
+        self.open_workspace = OpenWorkspace(self, shell)
         wrap_packed_labels(self.notebook)
 
         names = [self.notebook.tab(tab, "text") for tab in self.notebook.tabs()]
@@ -2570,7 +2634,7 @@ class AuroraControlPanel(tk.Tk):
         self.focus_label_by_tab = dict(self.focus_tab_by_label)
         self.focus_combo.configure(values=names)
         self.notebook.bind("<<NotebookTabChanged>>", self._sync_focus_nav_state)
-        self._apply_settings_mode(self.ui_preferences.get("settings_mode", "hidden"))
+        self._apply_settings_mode(self.ui_preferences.get("legacy_settings_mode", self.ui_preferences.get("settings_mode", "hidden")))
         self.content_panes.bind("<Configure>", self._schedule_sash_clamp)
         self.content_panes.bind("<Map>", self._schedule_sash_clamp, add="+")
         self.settings_view.bind("<Map>", self._schedule_sash_clamp, add="+")
@@ -2581,9 +2645,11 @@ class AuroraControlPanel(tk.Tk):
         self.bind_all("<MouseWheel>", self._on_main_mousewheel, add="+")
         self.bind_all("<Shift-MouseWheel>", self._on_main_mousewheel, add="+")
         self._protect_unfocused_combobox_wheel(self)
+        self.open_workspace.set_layout(self.workspace_layout_var.get(), remember=False)
 
     def _new_work_page(self, title):
-        page = ScrollablePane(self.notebook, background=BG, padding=10, fit_width=title in {"Dashboard", "Conversation", "The Switchboard"})
+        page = (FocusViewport(self.notebook, background=BG, padding=10) if title in {"The Switchboard", "Chats"} else
+                ScrollablePane(self.notebook, background=BG, padding=10, fit_width=title in {"Dashboard", "Conversation", "Chats", "Context", "All tools"}))
         self.notebook.add(page, text=title)
         self.page_views[title] = page
         return page.inner
@@ -2742,6 +2808,10 @@ class AuroraControlPanel(tk.Tk):
             return self._scroll_ancestor(event.widget, event) or "break"
 
     def _apply_settings_mode(self, mode):
+        workspace = getattr(self, 'open_workspace', None)
+        if workspace is not None and workspace.enabled:
+            workspace.show_inspector('Settings') if mode != 'hidden' else workspace.close_inspector()
+            return
         mode = mode if mode in {"hidden", "docked", "expanded"} else "hidden"
         if self.settings_mode == "docked" and len(self.content_panes.panes()) == 2:
             self.ui_preferences["sash"] = self.content_panes.sashpos(0)
@@ -2769,6 +2839,7 @@ class AuroraControlPanel(tk.Tk):
 
     def _clamp_settings_sash(self):
         self._sash_after_id = None
+        if getattr(getattr(self,'open_workspace',None),'enabled',False):return
         if self.settings_mode != "docked" or len(self.content_panes.panes()) != 2:
             return
         width = self.content_panes.winfo_width()
@@ -2781,6 +2852,7 @@ class AuroraControlPanel(tk.Tk):
         self.content_panes.sashpos(0, max(lower, min(desired, upper)))
 
     def _remember_sash(self, _event=None):
+        if getattr(getattr(self,'open_workspace',None),'enabled',False):return
         if self.settings_mode == "docked" and len(self.content_panes.panes()) == 2:
             self.ui_preferences["sash"] = self.content_panes.sashpos(0)
             self._schedule_sash_clamp()
@@ -2801,6 +2873,12 @@ class AuroraControlPanel(tk.Tk):
         self.focus_combo.configure(values=[name for name in self.focus_tab_by_label if query in name.casefold()])
 
     def _focus_view_selector(self, _event=None):
+        workspace = getattr(self, 'open_workspace', None)
+        if workspace is not None and workspace.enabled:
+            self.show_tab('All tools')
+            workspace.tool_search.focus_set()
+            workspace.tool_search.selection_range(0, tk.END)
+            return 'break'
         self.focus_combo.focus_set()
         self.focus_combo.selection_range(0, tk.END)
         self.focus_combo.configure(values=list(self.focus_tab_by_label))
@@ -3683,6 +3761,7 @@ class AuroraControlPanel(tk.Tk):
         note_entry.pack(side="left", fill="x", expand=True)
         note_entry.bind("<Return>", self.send_note_entry)
         ttk.Button(note_row, text="Send Note", command=self.send_note_entry).pack(side="left", padx=(6, 0))
+        self.support_panel.settings(section_parent)
 
     def _build_feedback_card(self, parent):
         card = ttk.Frame(parent, style="Card.TFrame", padding=(0, 14, 0, 0))
@@ -3845,11 +3924,43 @@ class AuroraControlPanel(tk.Tk):
         from aurora_execution_inspector import ExecutionInspector
         return ExecutionInspector.open(self)
 
+    def show_activity_request(self, identity):
+        """Inspect the shared recent-receipt view; never resend or adjudicate an effect."""
+        client = identity.get('client_id') if isinstance(identity, dict) else None
+        request = identity.get('request_id') if isinstance(identity, dict) else None
+        if not isinstance(client, str) or not client.strip() or not isinstance(request, str) or not request.strip():
+            return {'status': 'unavailable', 'message': 'No exact client/request identity available.'}
+        if not self.show_tab('Dashboard'):
+            return {'status': 'unavailable', 'message': 'Activity view is unavailable.'}
+        tree = self.dashboard_events_tree
+        tree.selection_remove(*tree.selection())
+        self._show_dashboard_receipt()
+        if not self.refresh_dashboard(self.state_cache):
+            return {'status': 'unavailable', 'message': 'Activity refresh failed; retained rows are historical. No match claimed.'}
+        matches = [iid for iid, row in self._dashboard_events_by_iid.items()
+                   if row.get('client_id') == client and row.get('request_id') == request]
+        if not matches:
+            message = ('No matching client/request in the recent Activity window. This does not prove failure or no effect. '
+                       'Copy apply evidence retains the known identity; older logs may contain more evidence.')
+            self.dashboard_status_var.set(message)
+            self._write_text(self.dashboard_receipt_text, message)
+            self.lift()
+            return {'status': 'not_retained', 'message': message, 'count': 0}
+        tree.selection_set(matches[0]);tree.focus(matches[0]);tree.see(matches[0])
+        self._show_dashboard_receipt()
+        message = (f'{len(matches)} matching client/request record(s) in recent Activity; showing the first. '
+                   'Request-level snapshot only, not verification of the last Apply or current memory.')
+        self.dashboard_status_var.set(message)
+        self.open_dashboard_receipt(notice=message)
+        return {'status': 'found', 'message': message, 'count': len(matches)}
+
     def _dashboard_detail_widget(self, parent, *, height=12):
         shell = ttk.Frame(parent)
         shell.pack(fill="both", expand=True, pady=(0, 8))
         text = tk.Text(shell, height=height, width=1, bg=PANEL, fg=TEXT,
                        insertbackground=TEXT, relief="flat", wrap="word", font=("Consolas", 9))
+        text.bind('<Tab>', lambda _event: (text.tk_focusNext().focus_set(), 'break')[1])
+        text.bind('<Shift-Tab>', lambda _event: (text.tk_focusPrev().focus_set(), 'break')[1])
         vertical = ttk.Scrollbar(shell, orient="vertical", command=text.yview)
         horizontal = ttk.Scrollbar(shell, orient="horizontal", command=text.xview)
         text.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
@@ -3881,7 +3992,7 @@ class AuroraControlPanel(tk.Tk):
         self._write_text(self.dashboard_receipt_text, json.dumps(row, indent=2, ensure_ascii=False)
                          if row else "Select a receipt to inspect its full identifiers and status. Raw command arguments and payloads are omitted.")
 
-    def open_dashboard_receipt(self, event=None):
+    def open_dashboard_receipt(self, event=None, *, notice=None):
         tree = self.dashboard_events_tree
         if event is not None and getattr(event, "num", None) == 1:
             item = tree.identify_row(event.y)
@@ -3902,7 +4013,7 @@ class AuroraControlPanel(tk.Tk):
         window.minsize(320, 240)
         body = ttk.Frame(window, padding=12)
         body.pack(fill="both", expand=True)
-        label = ttk.Label(body, text="Read-only snapshot of the selected receipt. Command arguments and payloads are omitted.",
+        label = ttk.Label(body, text=(notice or "Read-only snapshot of the selected receipt.") + " Command arguments and payloads are omitted.",
                           style="Muted.TLabel", wraplength=600)
         label.pack(fill="x", pady=(0, 8))
         bind_label_wrap(label)
@@ -3931,6 +4042,8 @@ class AuroraControlPanel(tk.Tk):
     def _build_memory_tab(self):
         frame = self._new_work_page("Memory")
         self._add_workflow_status_strip(frame, "memory", "Memory")
+        from aurora_horizon_preview_panel import open_horizon_preview
+        ttk.Button(frame, text="Horizon preview…", command=lambda: open_horizon_preview(self)).pack(anchor="w", pady=(0, 8))
         columns = ("item", "value")
         self.memory_tree = ttk.Treeview(frame, columns=columns, show="tree headings")
         self.memory_tree.heading("#0", text="Section")
@@ -3942,6 +4055,127 @@ class AuroraControlPanel(tk.Tk):
         self.memory_tree.pack(fill="both", expand=True)
 
     def _build_episodic_tab(self):
+        if os.getenv("AURORA_MEMORY_LAYOUT", "responsive").strip().lower() == "stacked":
+            self._build_episodic_stacked_tab()
+            return
+        self._episodic_responsive = True
+        frame = ttk.Frame(self.notebook, padding=8)
+        self.notebook.add(frame, text="Episodic")
+        self.episodic_tab = frame
+        self._add_workflow_status_strip(frame, "episodic", "Episodic")
+
+        def label(parent, text=None, variable=None):
+            widget = ttk.Label(parent, text=text, textvariable=variable, justify="left", wraplength=300)
+            widget.pack(fill="x", pady=3)
+            bind_label_wrap(widget)
+            return widget
+
+        def field(parent, title, variable, values=None):
+            label(parent, title)
+            widget = (ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", width=12)
+                      if values is not None else ttk.Entry(parent, textvariable=variable, width=12))
+            widget.pack(fill="x", pady=(0, 5))
+            return widget
+
+        label(frame, "Query • Return previews candidates; it does not promote them.")
+        query = ttk.Entry(frame, textvariable=self.episodic_query_var, width=12)
+        query.pack(fill="x", pady=(0, 4))
+        query.bind("<Return>", self.send_episodic_retrieval)
+        bar = FlowBar(frame)
+        bar.pack(fill="x")
+        for title, action in (("Preview", self.send_episodic_retrieval),
+                              ("Recall", self.send_episodic_recall_shorthand),
+                              ("Refresh", self.refresh_now)):
+            bar.add(ttk.Button(bar, text=title, command=action))
+        self.episodic_pages = ttk.Notebook(frame)
+        self.episodic_pages.pack(fill="both", expand=True, pady=(6, 0))
+        self.episodic_pages.enable_traversal()
+        pages = {}
+        for name in ("Results", "Filters", "Ranking", "Memory"):
+            viewport = FocusViewport(self.episodic_pages, background=BG, padding=8)
+            self.episodic_pages.add(viewport, text=name)
+            pages[name] = viewport
+        self.episodic_viewports = pages
+        # Keep the established page lookup usable for scoped evidence navigation.
+        self.page_views["Episodic"] = pages["Results"]
+
+        results = pages["Results"].inner
+        label(results, variable=self.episodic_retrieval_status_var)
+        field(results, "Retained handle • blank explicitly uses the legacy preview", self.episodic_result_handle_var)
+        actions = FlowBar(results); actions.pack(fill="x")
+        actions.add(ttk.Button(actions, text="Use displayed handle", command=self.use_displayed_retrieval_handle))
+        actions.add(ttk.Button(actions, text="Inspect retained (Chat)", command=self.inspect_retained_retrieval))
+        actions.add(ttk.Button(actions, text="Promotion controls", command=lambda: self.episodic_pages.select(pages["Memory"])))
+        label(results, variable=self.episodic_promotion_status_var)
+
+        def evidence(parent, title, height):
+            label(parent, title)
+            body = ttk.Frame(parent); body.pack(fill="both", expand=True)
+            body.columnconfigure(0, weight=1); body.rowconfigure(0, weight=1)
+            text = tk.Text(body, width=1, height=height, bg=PANEL, fg=TEXT,
+                           insertbackground=TEXT, relief="flat", wrap="word", takefocus=True)
+            scroll = ttk.Scrollbar(body, command=text.yview)
+            text.configure(yscrollcommand=scroll.set)
+            text.grid(row=0, column=0, sticky="nsew"); scroll.grid(row=0, column=1, sticky="ns")
+            text.bind("<Tab>", lambda event: (event.widget.tk_focusNext().focus_set(), "break")[1])
+            text.bind("<Shift-Tab>", lambda event: (event.widget.tk_focusPrev().focus_set(), "break")[1])
+            return text
+
+        self.episodic_retrieval_text = evidence(results, "Retrieval and planning evidence", 16)
+        filters = pages["Filters"].inner
+        field(filters, "Items", self.episodic_limit_var)
+        field(filters, "Backend", self.episodic_backend_var, ["off", "auto", "force"])
+        self._build_episodic_search_filters(filters, responsive=True)
+        for title, variable in (("Required Tags", self.episodic_tags_required_var),
+                                ("Preferred Tags", self.episodic_tags_preferred_var),
+                                ("Buckets", self.episodic_source_buckets_var)):
+            field(filters, title, variable)
+
+        ranking = pages["Ranking"].inner
+        field(ranking, "Shape", self.episodic_shape_var, RETRIEVAL_DISTRIBUTION_SHAPES)
+        self._build_episodic_visual_search(ranking, responsive=True)
+        for title, variable in (("Legacy time weight", self.episodic_time_weight_var),
+                                ("Legacy semantic weight", self.episodic_semantic_weight_var),
+                                ("Legacy tag weight", self.episodic_tag_weight_var),
+                                ("Center", self.episodic_center_var), ("Spread", self.episodic_spread_var),
+                                ("Variance", self.episodic_variance_var)):
+            field(ranking, title, variable)
+        field(ranking, "Time mode", self.episodic_time_mode_var, ["ordinal", "age"])
+        for title, variable in (("Half-life hours", self.episodic_age_half_life_hours_var),
+                                ("Ordinal anchor", self.episodic_time_anchor_var),
+                                ("Anchor scale", self.episodic_time_scale_var),
+                                ("Minimum query relevance", self.episodic_min_relevance_var),
+                                ("Semantic tag mix", self.episodic_semantic_tag_weight_var)):
+            field(ranking, title, variable)
+        field(ranking, "Auto fallback", self.episodic_embedding_fallback_var, ["lexical", "partial"])
+        field(ranking, "Embedding Model", self.episodic_embedding_model_var)
+        label(ranking, "Ordinal + relevance 0 retains legacy ranking. Age uses real timestamps; leave ordinal anchor empty. Auto can fall back to lexical; Partial permits incomplete embeddings; Force requires full coverage.")
+        label(ranking, "Last completed result scores • contributions are base scores; adjusted scores also include curve and jitter.")
+        self.episodic_score_canvas = tk.Canvas(ranking, height=80, width=1, background="#101827", highlightthickness=0)
+        self.episodic_score_canvas.pack(fill="x", pady=6)
+        self.episodic_score_canvas.bind("<Configure>", lambda event: self._draw_episodic_score_results(getattr(self, "_episodic_visual_results", [])))
+
+        memory = pages["Memory"].inner
+        label(memory, "Promotion copies the chosen numbered result into live memory. Inspect alone does not.")
+        field(memory, "Retained handle • blank explicitly uses the legacy preview", self.episodic_result_handle_var)
+        field(memory, "Item #", self.episodic_promote_index_var)
+        field(memory, "Memory Target", self.episodic_promote_target_var, EPISODIC_PROMOTION_TARGETS)
+        field(memory, "Prefix", self.episodic_promote_prefix_var)
+        ttk.Button(memory, text="Promote Selected", command=self.send_episodic_promotion).pack(anchor="w")
+        label(memory, variable=self.episodic_promotion_status_var)
+        field(memory, "Snapshot reason", self.episodic_snapshot_reason_var)
+        field(memory, "Snapshot tags", self.episodic_snapshot_tags_var)
+        field(memory, "Recent snapshot limit", self.episodic_recent_limit_var)
+        tools = FlowBar(memory); tools.pack(fill="x")
+        for title, action in (("Write Snapshot", self.send_episodic_snapshot), ("List Snapshots", self.send_episodic_list_recent),
+                              ("Runtime Status", lambda: self.send_raw("SHOW_EPISODIC_MEMORY_STATUS()")),
+                              ("Rehydration", lambda: self.send_raw("SHOW_REHYDRATION_STATUS()"))):
+            tools.add(ttk.Button(tools, text=title, command=action))
+        label(memory, variable=self.episodic_status_var)
+        label(memory, variable=self.episodic_tab_planning_status_var)
+        self.episodic_recent_text = evidence(memory, "Recent snapshot store", 10)
+
+    def _build_episodic_stacked_tab(self):
         frame = self._new_work_page("Episodic")
         self.episodic_tab = frame
         self._add_workflow_status_strip(frame, "episodic", "Episodic")
@@ -4133,7 +4367,7 @@ class AuroraControlPanel(tk.Tk):
         )
         self.episodic_recent_text.pack(fill="both", expand=True)
 
-        ttk.Label(retrieval_frame, text="Retrieval Preview And Planning Injection", style="CardTitle.TLabel").pack(anchor="w", pady=(0, 6))
+        ttk.Label(retrieval_frame, text="Retrieval And Planning Evidence", style="CardTitle.TLabel").pack(anchor="w", pady=(0, 6))
         self.episodic_retrieval_text = tk.Text(
             retrieval_frame,
             bg=PANEL,
@@ -4253,11 +4487,17 @@ class AuroraControlPanel(tk.Tk):
         frame.rowconfigure(3, weight=1, minsize=round(170 * ui_scale(self)))
         ttk.Label(frame, text="Conversation", style="Header.TLabel").grid(row=0, column=0, sticky="w")
         self.conversation_status_var = tk.StringVar(value="Waiting for the runtime’s current conversation.")
-        status_label = ttk.Label(frame, textvariable=self.conversation_status_var, style="Muted.TLabel", wraplength=round(780*ui_scale(self)))
-        status_label.grid(row=1, column=0, sticky="ew", pady=(4, 8))
+        context_status = self.conversation_context_status = ttk.Frame(self)
+        context_status.grid(in_=frame, row=1, column=0, sticky="ew", pady=(4, 8))
+        self.conversation_context_var = tk.StringVar(value=context_status_text({}))
+        context_label = ttk.Label(context_status, textvariable=self.conversation_context_var, style="Muted.TLabel")
+        context_label.pack(fill="x")
+        bind_label_wrap(context_label)
+        status_label = ttk.Label(context_status, textvariable=self.conversation_status_var, style="Muted.TLabel", wraplength=round(780*ui_scale(self)))
+        status_label.pack(fill="x")
         status_label.bind("<Configure>", lambda event: status_label.configure(wraplength=max(200, event.width-12)))
-        tools = FlowBar(frame)
-        tools.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        tools = self.conversation_tools = FlowBar(self)
+        tools.grid(in_=frame, row=2, column=0, sticky="ew", pady=(0, 8))
         self.conversation_mode_var = tk.StringVar(value="Current context")
         self.conversation_system_var = tk.BooleanVar(value=False)
         self.conversation_time_var = tk.BooleanVar(value=bool(self.ui_preferences.get("conversation_time", True)))
@@ -4267,7 +4507,11 @@ class AuroraControlPanel(tk.Tk):
             values=VIEW_MODES, state="readonly", width=24))
         modes.bind("<<ComboboxSelected>>", lambda _event: self.render_conversation())
         tools.add(ttk.Button(tools, text="Historical log", command=lambda: self.show_tab("Chat")))
+        tools.add(ttk.Button(tools, text="Reference trees…", command=lambda: self.switchboard.summary_panel.reference_tree_dialog()))
+        tools.add(ttk.Button(tools, text="Context accounting…", command=lambda: self.switchboard.summary_panel.accounting_dialog()))
         tools.add(ttk.Button(tools, text="Edit / pin…", command=self.edit_conversation_message))
+        tools.add(ttk.Button(tools, text="Card / references…", command=self.inspect_conversation_card))
+        tools.add(ttk.Button(tools,text="Protection / placement…",command=self.edit_conversation_policy))
         tools.add(ttk.Button(tools, text="Latest", command=lambda: self.conversation_text.see(tk.END)))
         self.restore_last_view_var = tk.BooleanVar(value=bool(self.ui_preferences.get("restore_last_view", False)))
         tools.add(ttk.Checkbutton(tools, text="Reopen last view", variable=self.restore_last_view_var))
@@ -4278,6 +4522,7 @@ class AuroraControlPanel(tk.Tk):
         transcript.grid(row=3, column=0, sticky="nsew")
         self.conversation_navigator = transcript
         self.conversation_text = transcript.text
+        self.conversation_text.bind('<Control-i>',lambda _e:self.inspect_conversation_card())
         tools.add(ttk.Button(tools, text="⚙ View options", command=transcript.open_settings))
         self.conversation_activity_label = ttk.Label(frame, textvariable=self.conversation_activity_var,
             style="CardTitle.TLabel", wraplength=round(780*ui_scale(self)))
@@ -4289,17 +4534,39 @@ class AuroraControlPanel(tk.Tk):
         self.conversation_awaiting.grid(row=5, column=0, sticky="ew", pady=(0, 6))
         self.conversation_composer.grid(row=6, column=0, sticky="ew")
         self.conversation_composer.bind("<Control-Return>", self.send_conversation_message)
+        from aurora_message_route_panel import MessageRouteControls
+        self.conversation_routes = MessageRouteControls(frame, self)
+        self.conversation_routes.grid(row=7,column=0,sticky='ew',pady=(6,0))
         send_row = FlowBar(frame)
-        send_row.grid(row=7, column=0, sticky="ew", pady=(6, 0))
+        send_row.grid(row=8, column=0, sticky="ew", pady=(6, 0))
         self.conversation_send_button = send_row.add(ttk.Button(send_row, text="Send message", command=self.send_conversation_message))
         self.conversation_outbox_button = send_row.add(ttk.Button(send_row, text="Outbox (0)", command=self.open_conversation_outbox))
         send_row.add(ttk.Button(send_row, text="Quick start", command=self.show_conversation_quick_start))
         send_row.add(ttk.Label(send_row, text="Ctrl+Enter to send · Enter for a new line", style="Muted.TLabel"))
         self.conversation_delivery_var = tk.StringVar(value="Start the runtime, then enable inference for replies. Sending does not enable it.")
         delivery_label = ttk.Label(frame, textvariable=self.conversation_delivery_var, style="Muted.TLabel", wraplength=round(780*ui_scale(self)))
-        delivery_label.grid(row=8, column=0, sticky="ew", pady=(5, 0))
+        delivery_label.grid(row=9, column=0, sticky="ew", pady=(5, 0))
         delivery_label.bind("<Configure>", lambda event: delivery_label.configure(wraplength=max(200, event.width-12)))
         self._conversation_revision = None
+
+    def inspect_conversation_card(self):
+        row = self.conversation_navigator.selected_message()
+        if not row:
+            self.conversation_status_var.set('Select a message, then choose Card / references.');return
+        existing = getattr(self, 'conversation_card_window', None)
+        if existing is not None and existing.winfo_exists():
+            existing.destroy()
+        self.conversation_card_window = ConversationCardInspector(self, row,
+            navigator=self.conversation_navigator, root=ROOT, send=self.send_raw)
+        return self.conversation_card_window
+
+    def edit_conversation_policy(self):
+        row=self.conversation_navigator.selected_message()
+        if not row or row.get('retained') is not True or row.get('historical_revision') or row.get('event'):
+            self.conversation_status_var.set('Select a retained message or image; historical events are read-only.');return
+        if row.get('exemption') in {'Init','PinnedInfo'}:
+            self.conversation_status_var.set('Managed Init/PinnedInfo use their dedicated controls.');return
+        return MessagePolicyEditor(self,row,root=ROOT,send=self.send_raw)
 
     def edit_conversation_message(self):
         row = self.conversation_navigator.selected_message()
@@ -4319,10 +4586,17 @@ class AuroraControlPanel(tk.Tk):
         text = composer.get("1.0", "end-1c").strip()
         if not text:
             return "break"
-        prepared = self.conversation_outbox.prepare(text)
+        from aurora_message_route_panel import route_for_send
+        state,fresh = self.conversation_route_context()
+        try:
+            route = route_for_send(self.conversation_route_var.get(),state,fresh=fresh)
+            prepared = self.conversation_outbox.prepare(text,route_intent=route)
+        except ValueError as error:
+            self.conversation_delivery_var.set(str(error)+' Draft kept; no message queued.')
+            return 'break'
         try:
             record = append_external_message(text, raw=False, source="panel_conversation", subject="[AURORA CONVERSATION]",
-                request_id=prepared["request_id"], message_id=prepared["message_id"])
+                request_id=prepared["request_id"], message_id=prepared["message_id"],metadata=prepared['metadata'])
         except Exception as error:
             self.conversation_outbox.track(prepared, uncertain=True)
             self.conversation_delivery_var.set(f"Queue write unconfirmed ({type(error).__name__}). Draft kept; inspect Outbox before resending.")
@@ -4345,6 +4619,10 @@ class AuroraControlPanel(tk.Tk):
         window.refresh()
         return window
 
+    def conversation_route_context(self):
+        state = decorate_state_processes(self.state_cache or {})
+        return state, build_state_freshness_text(state).startswith('State fresh |')
+
     def open_conversation_popout(self):
         if self.ui_preferences.get("legacy_chat_popout", False):
             return self.toggle_chat_head_request()
@@ -4358,6 +4636,7 @@ class AuroraControlPanel(tk.Tk):
 
     def refresh_conversation_feedback(self, *, update_preview=True):
         self.conversation_outbox.poll()
+        self.conversation_routes.refresh()
         fresh = build_state_freshness_text(self.state_cache).startswith("State fresh |")
         self.conversation_activity_var.set(conversation_activity(self.state_cache, fresh=fresh))
         enhanced = self.ui_preferences.get("conversation_send_feedback", True)
@@ -4375,6 +4654,7 @@ class AuroraControlPanel(tk.Tk):
         popout = self.conversation_popout_window
         if popout is not None and popout.winfo_exists():
             popout.awaiting.refresh()
+            popout.routes.refresh()
         window = self.conversation_outbox_window
         if window is not None and window.winfo_exists() and window.state() != "withdrawn":
             window.refresh()
@@ -4382,19 +4662,24 @@ class AuroraControlPanel(tk.Tk):
     def show_conversation_quick_start(self):
         self._open_settings_text_dialog("Aurora quick start", (
             "1. Start runtime starts the worker with inference paused.\n"
-            "2. Advanced settings shows models and execution policy; Dock settings keeps them beside chat.\n"
+            "2. Agent controls and Advanced settings open a side inspector in the open workspace. Legacy layout retains Dock settings.\n"
             "3. Send a message, then Enable inference when ready for paid requests. Pause inference when finished.\n"
             "4. Current context shows eligible conversation now. Retained messages and Historical log are separate views.\n"
             "5. Cancel work interrupts work; Stop runtime ends the worker.\n\n"
-            "Use Maximize window if space is tight. The View selector exposes all tools.\n"
+            "Use Maximize window if space is tight. All tools / Ctrl+K finds every view; the legacy View selector remains available.\n"
+            "Panel options switches Open workspace / Legacy stacked layout without changing runtime settings. Close or Escape hides the inspector.\n"
             "Full setup: README_FOR_HUMANS.md. For your coding assistant: README_FOR_AI.md.\n"
             "The older orb double-click still applies its activation profile; the main Enable inference button keeps your current settings."
         ), font=("Segoe UI", 11), height=480)
 
     def render_conversation(self):
+        if getattr(self, 'conversation_context_var', None) is not None:
+            self.conversation_context_var.set(context_status_text(self.state_cache or {}))
         if hasattr(self, "conversation_navigator"):
             note = self.conversation_navigator.render(self.state_cache.get("conversation", {}))
             self.conversation_status_var.set(note)
+            workspace=getattr(self,'open_workspace',None)
+            if workspace is not None and workspace.inspector_kind=='Message':workspace.refresh_message()
             window = self.conversation_popout_window
             if window is not None and window.winfo_exists() and window.state() != "withdrawn":
                 window.refresh(self.conversation_text.get("1.0", "end-1c"))
@@ -4535,6 +4820,18 @@ class AuroraControlPanel(tk.Tk):
 
     def _build_agents_tab(self):
         frame = self._new_work_page("Agents")
+        from aurora_model_setup_panel import open_model_setup
+        ttk.Button(frame, text="Model setup…",
+                   command=lambda: open_model_setup(self)).pack(anchor="w", pady=(0, 8))
+        from aurora_direct_panel import open_direct_tools
+        ttk.Button(frame, text="Direct file / Python tools…",
+                   command=lambda: open_direct_tools(self, reserved_roots=(str(Path(__file__).resolve().parent),))).pack(anchor="w", pady=(0, 8))
+        from aurora_direct_startup_panel import open_runtime_direct_startup
+        ttk.Button(frame, text="Runtime direct tools… (startup policy)",
+                   command=lambda: open_runtime_direct_startup(self, reserved_roots=(str(Path(__file__).resolve().parent),))).pack(anchor="w", pady=(0, 8))
+        from aurora_environment_panel import open_environment_lab
+        ttk.Button(frame, text="Worker ownership lab… (offline fixtures)",
+                   command=lambda: open_environment_lab(self)).pack(anchor="w", pady=(0, 8))
         controls = ttk.Frame(frame)
         controls.pack(fill="x", pady=(0, 4))
         ttk.Button(controls, text="Refresh", command=self.refresh_now).pack(side="left")
@@ -4857,6 +5154,8 @@ class AuroraControlPanel(tk.Tk):
     def _build_settings_safety_tab(self):
         frame = self._new_work_page("Recovery")
         self._add_workflow_status_strip(frame, "settings_safety", "Recovery")
+        from aurora_readback_panel import open_readback_recovery
+        ttk.Button(frame, text="Saved command results…", command=lambda: open_readback_recovery(self, ROOT)).pack(anchor="w", pady=(0, 8))
         self.recovery_home_risk_var = tk.StringVar(value="Risk: not loaded")
         self.recovery_home_profile_var = tk.StringVar(value="Profile: waiting for state")
         self.recovery_home_restore_var = tk.StringVar(value="Restore: waiting for defaults")
@@ -5157,7 +5456,7 @@ class AuroraControlPanel(tk.Tk):
                 self._write_text(self.dashboard_text, message)
             if self.dashboard_popout_text is not None:
                 self._write_text(self.dashboard_popout_text, message)
-            return
+            return False
 
         self.dashboard_snapshot = snapshot
         summary = snapshot.get("summary", {}) or {}
@@ -5225,6 +5524,7 @@ class AuroraControlPanel(tk.Tk):
         self.dashboard_status_var.set(
             f"Observed {snapshot.get('observed_at') or '-'} | {len(event_rows)} receipts | {view_status}."
         )
+        return True
 
     @staticmethod
     def sanitize_operator_activity_command(command):
@@ -5410,13 +5710,18 @@ class AuroraControlPanel(tk.Tk):
         show_result_dialog=False,
         activity_label="registered settings",
         inline_results=False,
+        expected_version=None,
+        result_callback=None,
     ):
         if self.settings_transaction_pending is not None:
             messagebox.showinfo("Aurora 2", "A settings transaction is already waiting for its receipt.", parent=self)
             return None
         try:
             _status, snapshot = self._get_control_panel_settings_snapshot(require_effective=True)
-            expected_version = str(snapshot.get("version") or "").strip()
+            observed_version = str(snapshot.get("version") or "").strip()
+            if expected_version is not None and expected_version != observed_version:
+                raise ValueError("Settings changed since this preview. Refresh and preview the change again.")
+            expected_version = observed_version
             candidate_changes = list(changes or [])
             if operation != "rollback" and not candidate_changes:
                 candidate_changes = build_control_panel_registered_changes(
@@ -5472,7 +5777,8 @@ class AuroraControlPanel(tk.Tk):
             )
         except (SettingsTransactionError, ValueError, OSError) as error:
             self.settings_transaction_status_var.set(f"Settings transaction unavailable: {error}")
-            messagebox.showerror("Aurora 2", str(error), parent=self)
+            if not inline_results:
+                messagebox.showerror("Aurora 2", str(error), parent=self)
             return None
 
         request_id = str((record or {}).get("request_id") or "").strip()
@@ -5485,6 +5791,7 @@ class AuroraControlPanel(tk.Tk):
             "show_result_dialog": bool(show_result_dialog),
             "inline_results": bool(inline_results),
             "activity_label": activity_label,
+            "result_callback": result_callback,
         }
         self.settings_transaction_status_var.set(
             f"Waiting for {operation} receipt | request {short(request_id, 42)} | expected {expected_version}"
@@ -5530,12 +5837,25 @@ class AuroraControlPanel(tk.Tk):
     def _handle_settings_transaction_result(self, result):
         pending = self.settings_transaction_pending or {}
         request_id = str(result.get("request_id") or "")
-        if pending and request_id != pending.get("request_id"):
+        if not pending or request_id != pending.get("request_id"):
             return
-        self.settings_transaction_pending = None
         error = str(result.get("error") or "").strip()
         outer_receipt = result.get("receipt") if isinstance(result.get("receipt"), dict) else {}
         transaction = extract_settings_transaction_receipt(outer_receipt)
+        if transaction is not None and (
+            transaction.get("transaction_id") != pending["request"].get("transaction_id")
+            or transaction.get("operation") != pending.get("operation")
+        ):
+            error = "Mismatched transaction identity; outcome unknown. Inspect receipts before any explicit retry."
+            transaction = None
+        self.settings_transaction_pending = None
+        callback = pending.get("result_callback")
+        if callable(callback):
+            try:
+                callback({"request_id": request_id, "transaction": copy.deepcopy(transaction), "error": error,
+                          "outer_status": outer_receipt.get("status", "unknown")})
+            except Exception as callback_error:
+                self.mark_operator_activity("Settings result observer failed: " + type(callback_error).__name__)
         if error:
             self.settings_transaction_status_var.set(f"Settings receipt wait failed: {error}")
             self.mark_operator_activity(f"Settings receipt wait failed | request {short(request_id, 48)}")
@@ -6263,11 +6583,11 @@ class AuroraControlPanel(tk.Tk):
         self.episodic_retrieval_status_var.set(f"Requested recent snapshot list with limit {limit}.")
         self.after(500, self.refresh_now)
 
-    def _build_episodic_search_filters(self, parent):
+    def _build_episodic_search_filters(self, parent, responsive=False):
         section = CollapsibleSection(parent, "Search filters • applied before semantic scoring", expanded=True)
         section.pack(fill="x", pady=(0, 8))
         body = section.body
-        body.columnconfigure(1, weight=1)
+        body.columnconfigure(0 if responsive else 1, weight=1)
         labels = {"text_filter": "Required text / Boolean expression", "text_mode": "Match mode",
                   "text_field": "Search field", "date_start": "Start date (inclusive)",
                   "date_end": "End date (whole day; time is exclusive)", "timezone": "Timezone",
@@ -6281,45 +6601,51 @@ class AuroraControlPanel(tk.Tk):
                   "feedback_action": "Feedback action for next search", "feedback_token": "Last result token (reject_last)"}
         feedback_section = CollapsibleSection(parent, "Advanced repeat-search feedback", expanded=False)
         feedback_section.pack(fill="x", pady=(0, 8))
-        feedback_section.body.columnconfigure(1, weight=1)
+        feedback_section.body.columnconfigure(0 if responsive else 1, weight=1)
         for row, key in enumerate(SEARCH_DEFAULTS):
             target = feedback_section.body if key.startswith("feedback_") else body
-            ttk.Label(target, text=labels[key]).grid(row=row, column=0, sticky="w", padx=(0, 10), pady=3)
+            caption = ttk.Label(target, text=labels[key], wraplength=300)
+            caption.grid(row=row * 2 if responsive else row, column=0, sticky="ew" if responsive else "w", padx=(0, 10), pady=3)
+            if responsive: bind_label_wrap(caption)
             variable = self.episodic_search_vars[key]
             if key in SEARCH_CHOICES:
                 widget = ttk.Combobox(target, textvariable=variable, values=SEARCH_CHOICES[key], state="readonly", width=25)
             else:
                 widget = ttk.Entry(target, textvariable=variable)
-            widget.grid(row=row, column=1, sticky="ew", pady=3)
-        feedback_buttons = ttk.Frame(feedback_section.body)
-        feedback_buttons.grid(row=len(SEARCH_DEFAULTS)+1, column=0, columnspan=2, sticky="w", pady=6)
-        ttk.Button(feedback_buttons, text="Batch unhelpful → search next", command=lambda: self.send_episodic_feedback("reject_last")).pack(side="left")
-        ttk.Button(feedback_buttons, text="Reset feedback & search", command=lambda: self.send_episodic_feedback("reset")).pack(side="left", padx=8)
-        ttk.Label(feedback_section.body, text="First search with skip/penalize enabled. If its batch was unhelpful, select reject_last and search again. The returned token guards the exact batch. Reset clears this query/session's marks. Off restores ordinary searches. Feedback lives only until runtime restart or bounded eviction. Penalties change ranking scores, not sampling probabilities.", wraplength=1000).grid(row=len(SEARCH_DEFAULTS), column=0, columnspan=2, sticky="w", pady=6)
-        ttk.Label(body, text='Semantic query above is optional when filters are set. Boolean example: (rocket OR "secret key") AND NOT failed. '
+            widget.grid(row=row * 2 + 1 if responsive else row, column=0 if responsive else 1, sticky="ew", pady=3)
+        end_row = len(SEARCH_DEFAULTS) * (2 if responsive else 1)
+        feedback_buttons = FlowBar(feedback_section.body)
+        feedback_buttons.grid(row=end_row+1, column=0, columnspan=1 if responsive else 2, sticky="ew", pady=6)
+        feedback_buttons.add(ttk.Button(feedback_buttons, text="Batch unhelpful → search next", command=lambda: self.send_episodic_feedback("reject_last")))
+        feedback_buttons.add(ttk.Button(feedback_buttons, text="Reset feedback & search", command=lambda: self.send_episodic_feedback("reset")))
+        feedback_hint = ttk.Label(feedback_section.body, text="First search with skip/penalize enabled. If its batch was unhelpful, select reject_last and search again. The returned token guards the exact batch. Reset clears this query/session's marks. Off restores ordinary searches. Feedback lives only until runtime restart or bounded eviction. Penalties change ranking scores, not sampling probabilities.", wraplength=1000)
+        feedback_hint.grid(row=end_row, column=0, columnspan=1 if responsive else 2, sticky="ew", pady=6)
+        if responsive: bind_label_wrap(feedback_hint)
+        hint = ttk.Label(body, text='Semantic query above is optional when filters are set. Boolean example: (rocket OR "secret key") AND NOT failed. '
                   'Wildcards * / ? match one whitespace-delimited token; backslash escapes them. '
                   'Dates: YYYY-MM-DD or ISO date/time. UTC, ±HH:MM and available IANA zones are supported. '
                   'After excludes an instant or a whole date; Before excludes the start of that date. '
                   'Relative periods replace explicit bounds; weeks start Monday. Current periods end at the anchor. '
                   'Freeze date_anchor for relative paging/feedback; the resolved UTC anchor appears in results. '
                   'Relevance/newest/oldest bypass curve and jitter and allow paging; Legacy preserves both. '
-                  'Person/conversation search awaits the message index.', wraplength=1000, justify="left").grid(
-                      row=len(SEARCH_DEFAULTS), column=0, columnspan=2, sticky="w", pady=(6, 0))
+                  'Person/conversation search awaits the message index.', wraplength=1000, justify="left")
+        hint.grid(row=end_row, column=0, columnspan=1 if responsive else 2, sticky="ew", pady=(6, 0))
+        if responsive: bind_label_wrap(hint)
 
-    def _build_episodic_visual_search(self, parent):
+    def _build_episodic_visual_search(self, parent, responsive=False):
         workbench = ttk.LabelFrame(parent, text="Visual retrieval workbench • this query")
         workbench.pack(fill="x", pady=(0, 10))
-        toolbar = ttk.Frame(workbench)
+        toolbar = FlowBar(workbench)
         toolbar.pack(fill="x", padx=10, pady=8)
-        ttk.Label(toolbar, text="Scorer").pack(side="left")
-        ttk.Combobox(toolbar, textvariable=self.episodic_score_mode_var, values=["legacy", "weighted"], state="readonly", width=10).pack(side="left", padx=(6, 12))
+        toolbar.add(ttk.Label(toolbar, text="Scorer"))
+        toolbar.add(ttk.Combobox(toolbar, textvariable=self.episodic_score_mode_var, values=["legacy", "weighted"], state="readonly", width=10))
         for label, key in (("Description only", "description_weight"), ("Keywords only", "keyword_weight"),
                            ("Time only", "recency_weight"), ("Ratings only", "rating_weight"), ("Balanced", None)):
-            ttk.Button(toolbar, text=label, command=lambda chosen=key: self._set_episodic_weight_preset(chosen)).pack(side="left", padx=3)
+            toolbar.add(ttk.Button(toolbar, text=label, command=lambda chosen=key: self._set_episodic_weight_preset(chosen)))
         body = ttk.Frame(workbench)
         body.pack(fill="x", padx=10, pady=(0, 8))
         body.columnconfigure(0, weight=1)
-        body.columnconfigure(1, weight=1)
+        if not responsive: body.columnconfigure(1, weight=1)
         weights = ttk.Frame(body)
         weights.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
         weights.columnconfigure(1, weight=1)
@@ -6327,18 +6653,23 @@ class AuroraControlPanel(tk.Tk):
         labels = ("Description relevance", "Keyword / tag relevance", "Time / recency", "Importance / confidence / outcome")
         colors = ("#60a5fa", "#c084fc", "#34d399", "#fbbf24")
         for row, (key, label, color) in enumerate(zip(RETRIEVAL_WEIGHT_KEYS, labels, colors)):
-            ttk.Label(weights, text=label, foreground=color).grid(row=row, column=0, sticky="w", pady=5)
+            caption = ttk.Label(weights, text=label, foreground=color, wraplength=300)
+            caption.grid(row=row*2 if responsive else row, column=0, columnspan=3 if responsive else 1, sticky="ew", pady=5)
+            if responsive: bind_label_wrap(caption)
             ttk.Scale(weights, from_=0, to=1, variable=self.episodic_score_weights[key], length=210,
-                      command=lambda value, chosen=key: self._change_episodic_weight(chosen, value)).grid(row=row, column=1, sticky="ew", padx=8)
+                      command=lambda value, chosen=key: self._change_episodic_weight(chosen, value)).grid(row=row*2+1 if responsive else row, column=1, sticky="ew", padx=8)
             value_label = ttk.Label(weights, width=6)
-            value_label.grid(row=row, column=2, sticky="e")
+            value_label.grid(row=row*2+1 if responsive else row, column=2, sticky="e")
             self.episodic_weight_labels[key] = value_label
         self.episodic_weight_summary = ttk.Label(weights, wraplength=490)
-        self.episodic_weight_summary.grid(row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
-        self.episodic_curve_canvas = tk.Canvas(body, width=430, height=210, background="#101827", highlightthickness=0)
-        self.episodic_curve_canvas.grid(row=0, column=1, sticky="nsew")
+        self.episodic_weight_summary.grid(row=8 if responsive else 4, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        if responsive: bind_label_wrap(self.episodic_weight_summary)
+        self.episodic_curve_canvas = tk.Canvas(body, width=1 if responsive else 430, height=210, background="#101827", highlightthickness=0)
+        self.episodic_curve_canvas.grid(row=1 if responsive else 0, column=0 if responsive else 1, sticky="nsew")
         self.episodic_curve_canvas.bind("<Configure>", lambda _event: self._refresh_episodic_visuals())
-        ttk.Label(workbench, text="Moving a slider selects Weighted and redistributes the other weights to total 1. Legacy retains the original controls below. The curve previews your draft; result bars show the last completed query. Shape, center, spread and variance update the preview; the shaded band is random jitter, not probability or temperature.", wraplength=1100).pack(anchor="w", padx=10, pady=(0, 8))
+        hint = ttk.Label(workbench, text="Moving a slider selects Weighted and redistributes the other weights to total 1. Legacy retains the original controls below. The curve previews your draft; result bars show the last completed query. Shape, center, spread and variance update the preview; the shaded band is random jitter, not probability or temperature.", wraplength=1100)
+        hint.pack(fill="x", padx=10, pady=(0, 8))
+        if responsive: bind_label_wrap(hint)
         for variable in (self.episodic_score_mode_var, self.episodic_shape_var, self.episodic_center_var,
                          self.episodic_spread_var, self.episodic_variance_var):
             variable.trace_add("write", lambda *_args: self._refresh_episodic_visuals())
@@ -6412,28 +6743,33 @@ class AuroraControlPanel(tk.Tk):
             return
         self._episodic_visual_results = list(results or [])[:8]
         canvas = self.episodic_score_canvas
-        width = max(700, canvas.winfo_width())
+        responsive = getattr(self, "_episodic_responsive", False)
+        width = max(280 if responsive else 700, canvas.winfo_width())
+        compact = responsive and width < 700
+        row_height = 60 if compact else 34
         signature = (width, json.dumps(self._episodic_visual_results, sort_keys=True, default=str))
         if getattr(self, "_episodic_score_signature", None) == signature:
             return
         self._episodic_score_signature = signature
         canvas.delete("all")
-        canvas.configure(height=max(60, 30 + 34 * len(self._episodic_visual_results)))
+        canvas.configure(height=max(60, 30 + row_height * len(self._episodic_visual_results)))
         if not results:
-            canvas.create_text(14, 25, anchor="w", text="Run Preview or Recall to inspect result contributions.", fill="#9caec6")
+            canvas.create_text(14, 25, anchor="w", text="Run Preview or Recall to inspect result contributions.", fill="#9caec6", width=width-28)
             return
         colors = {"description": "#60a5fa", "keyword": "#c084fc", "recency": "#34d399", "rating": "#fbbf24",
                   "semantic": "#60a5fa", "preferred_tags": "#c084fc", "ratings": "#fbbf24"}
         maximum = max(1.0, max(finite_number(row.get("weighted_total")) for row in self._episodic_visual_results))
         for index, row in enumerate(self._episodic_visual_results):
-            y = 20 + index * 34
+            y = 20 + index * row_height
             title = str(row.get("summary_text") or row.get("snapshot_id") or "Memory")
             title = title[:34] + ("…" if len(title) > 34 else "")
-            canvas.create_text(12, y+7, anchor="w", text=f"{index+1}. {title}", fill="#dbeafe")
-            start = 300.0
+            canvas.create_text(12, y+7, anchor="w", text=f"{index+1}. {title}", fill="#dbeafe", width=width-24 if compact else 280)
+            if compact: y += 26
+            start = 12.0 if compact else 300.0
+            bar_width = max(1, width - 175 - start)
             canvas.create_rectangle(start, y, width-175, y+15, fill="#1d293b", outline="")
             for key, value in (row.get("score_contributions") or {"legacy": row.get("weighted_total", 0)}).items():
-                length = max(0.0, finite_number(value)) / maximum * (width-475)
+                length = max(0.0, finite_number(value)) / maximum * bar_width
                 canvas.create_rectangle(start, y, start+length, y+15, fill=colors.get(key, "#94a3b8"), outline="")
                 start += length
             canvas.create_text(width-12, y+7, anchor="e", text=f"base {finite_number(row.get('weighted_total')):.3f}  →  {finite_number(row.get('adjusted_score')):.3f}", fill="#dbeafe")
@@ -6505,26 +6841,110 @@ class AuroraControlPanel(tk.Tk):
         segments = self._episodic_retrieval_segments()
         if segments is None:
             return "break"
-        self.send_raw(f"RETRIEVAL_PULL({', '.join(segments)})")
+        self._send_episodic_tracked(f"RETRIEVAL_PULL({', '.join(segments)})", "preview")
         self.episodic_search_vars["feedback_action"].set("none")
-        self.episodic_retrieval_status_var.set("Retrieval preview requested with the displayed query options; waiting for runtime result.")
-        self.after(500, self.refresh_now)
-        self.after(1500, self.refresh_now)
         return "break"
 
     def send_episodic_recall_shorthand(self, _event=None):
         segments = self._episodic_retrieval_segments()
         if segments is None:
             return "break"
-        self.send_raw(f"RECALL({', '.join(segments)})")
+        self._send_episodic_tracked(f"RECALL({', '.join(segments)})", "preview")
         self.episodic_search_vars["feedback_action"].set("none")
-        self.episodic_retrieval_status_var.set("Recall requested with the same displayed options as Preview; runtime expands RETRIEVAL_PULL.")
-        self.after(500, self.refresh_now)
-        self.after(1500, self.refresh_now)
         return "break"
 
+    @staticmethod
+    def _episodic_receipt_text(receipt):
+        """Explain the exact terminal result, never infer success from old state."""
+        results = receipt.get("retrieval_results")
+        if (receipt.get("terminal") is False or not isinstance(results, list) or len(results) != 1
+                or not isinstance(results[0], dict) or results[0].get("schema_version") != RETRIEVAL_RESULT_SCHEMA):
+            return "Outcome unconfirmed: " + short(receipt.get("reason") or receipt.get("status") or "exact typed receipt unavailable", 240)
+        result = results[0]
+        effect = result.get("effect_status", "unknown")
+        if effect == "uncertain" or type(result.get("success")) is not bool:
+            return "Outcome unconfirmed: " + short(result.get("reason") or "incomplete or uncertain result", 240)
+        if result.get("success") is not True:
+            return f"Failed ({effect}): " + short(result.get("reason") or result.get("error") or "runtime rejected the action", 240)
+        if "page" in result:
+            page = result["page"]
+            if not isinstance(page, dict) or not isinstance(page.get("items"), list):
+                return "Outcome unconfirmed: incomplete retained page. Inspect Commands."
+            return f"Inspected {len(page.get('items', []))} of {page.get('returned_count', '?')} items · {page.get('handle', '?')} · full evidence in Chat."
+        if "search" in result:
+            if not isinstance(result["search"], dict):
+                return "Outcome unconfirmed: incomplete search result. Inspect Commands."
+            return f"Preview complete · {result['search'].get('returned_records', '?')} returned · {result.get('retrieval_id', '?')}. No automatic promotion."
+        if not result.get("snapshot_id") or not result.get("target"):
+            return "Outcome unconfirmed: incomplete promotion result. Inspect Commands."
+        return f"Promotion confirmed ({effect}) · source {result.get('snapshot_id', '?')} → {result.get('target', '?')}. " + short(result.get("summary", ""), 140)
+
+    def _send_episodic_tracked(self, command, kind):
+        """One bounded observer per action type; execution remains runtime-owned."""
+        if not hasattr(self, "_episodic_receipt_clients"):
+            self._episodic_receipt_clients = {}
+            self._episodic_receipt_messages = {}
+            self._episodic_receipt_after = None
+        client = RecoveryReceiptClient(ROOT, self.send_raw)
+        label = command.split("(", 1)[0]
+        try:
+            record = client.start(command)
+            identity = record["request_id"]
+            self._episodic_receipt_clients[kind] = (client, label, identity)
+            self._episodic_receipt_messages[kind] = f"{label} · {identity} · waiting for runtime receipt."
+        except Exception as error:
+            # The write may have succeeded before tracking failed. Do not resend.
+            self._episodic_receipt_clients.pop(kind, None)
+            self._episodic_receipt_messages[kind] = f"{label} · outcome unconfirmed: {short(str(error), 160)}. Inspect Commands; no automatic retry."
+        self._render_episodic_receipt_status()
+        if self._episodic_receipt_clients and self._episodic_receipt_after is None:
+            self._episodic_receipt_after = self.after(200, self._poll_episodic_receipts)
+
+    def _poll_episodic_receipts(self):
+        self._episodic_receipt_after = None
+        if getattr(self, "_closing", False):
+            return
+        for kind, (client, label, identity) in list(self._episodic_receipt_clients.items()):
+            receipt = client.poll()
+            if receipt is not None:
+                self._episodic_receipt_clients.pop(kind, None)
+                self._episodic_receipt_messages[kind] = f"{label} · {identity} · {self._episodic_receipt_text(receipt)}"
+        self._render_episodic_receipt_status()
+        if self._episodic_receipt_clients:
+            self._episodic_receipt_after = self.after(200, self._poll_episodic_receipts)
+
+    def _render_episodic_receipt_status(self, episodic=None):
+        if episodic is None:
+            episodic = getattr(self, "state_cache", {}).get("episodic_memory", {})
+        messages = getattr(self, "_episodic_receipt_messages", {})
+        self.episodic_retrieval_status_var.set("\n".join(filter(None, (
+            messages.get("preview"), self.build_episodic_retrieval_status(episodic)))))
+        self.episodic_promotion_status_var.set("\n".join(filter(None, (
+            messages.get("inspect"), messages.get("promotion"), self.build_episodic_promotion_status(episodic)))))
+
+    def _close_episodic_receipts(self):
+        """Stop only this window's observer; never cancel or replay runtime work."""
+        handle = getattr(self, "_episodic_receipt_after", None)
+        if handle is not None:
+            self.after_cancel(handle)
+        self._episodic_receipt_after = None
+        self._episodic_receipt_clients = {}
+
     def use_displayed_retrieval_handle(self):
-        self.episodic_result_handle_var.set(self._episodic_displayed_result_handle)
+        handle = (self._episodic_displayed_result_handle or "").strip()
+        if not handle:
+            self.episodic_promotion_status_var.set(
+                "No retained handle in this preview; your selection is unchanged. "
+                "Clear the handle explicitly only to use legacy preview promotion."
+            )
+            return
+        try:
+            parse_retrieval_result_arguments("SHOW_RETRIEVAL_RESULT", [handle, "0", "24"])
+        except ValueError:
+            self.episodic_promotion_status_var.set("Displayed retained handle is invalid; your selection is unchanged.")
+            return
+        self.episodic_result_handle_var.set(handle)
+        self.episodic_promotion_status_var.set("Displayed handle selected. Inspect reads evidence; Promote copies the selected item.")
 
     def inspect_retained_retrieval(self):
         handle = self.episodic_result_handle_var.get().strip()
@@ -6533,7 +6953,7 @@ class AuroraControlPanel(tk.Tk):
         except ValueError as error:
             messagebox.showerror("Aurora 2", str(error))
             return
-        self.send_raw(f"SHOW_RETRIEVAL_RESULT({json.dumps(handle)}, 0, 24)")
+        self._send_episodic_tracked(f"SHOW_RETRIEVAL_RESULT({json.dumps(handle)}, 0, 24)", "inspect")
 
     def send_episodic_promotion(self, _event=None):
         index_text = (self.episodic_promote_index_var.get() or "1").strip() or "1"
@@ -6547,12 +6967,7 @@ class AuroraControlPanel(tk.Tk):
             messagebox.showerror("Aurora 2", str(error))
             return "break"
         command = "PROMOTE_EPISODIC_MEMORY(" + ", ".join(json.dumps(arg) for arg in args) + ")"
-        self.send_raw(command)
-        self.episodic_promotion_status_var.set(
-            f"Promotion requested for retrieval item {index_text} into {target}; waiting for runtime result."
-        )
-        self.after(500, self.refresh_now)
-        self.after(1500, self.refresh_now)
+        self._send_episodic_tracked(command, "promotion")
         return "break"
 
     def set_operator_passcode(self):
@@ -7652,6 +8067,10 @@ class AuroraControlPanel(tk.Tk):
         if self._closing:
             return
         self._closing = True
+        if getattr(self, 'support_panel', None) is not None:self.support_panel.close()
+        if getattr(self, '_avatar_preview', None) is not None:
+            self._avatar_preview.close()
+        self._close_episodic_receipts()
         for handle in (self._refresh_after_id, self._sash_after_id):
             if handle is not None:
                 self.after_cancel(handle)
@@ -7659,6 +8078,7 @@ class AuroraControlPanel(tk.Tk):
         self._remember_sash()
         self.ui_preferences.update({"geometry": self._normal_geometry, "maximized": self.state() == "zoomed",
             "settings_mode": self.settings_mode, "active_view": self._get_active_tab_name(),
+            "legacy_settings_mode": self.open_workspace._legacy_settings if self.open_workspace.enabled else self.settings_mode,
             "banner_auto_scroll": self.banner_auto_scroll_var.get(),
             "restore_last_view": self.restore_last_view_var.get(),
             "portal_motion": self.portal_motion_var.get()})
@@ -8458,6 +8878,10 @@ class AuroraControlPanel(tk.Tk):
             self.agent_controls.update_state()
         if hasattr(self, "switchboard") and (active_tab == "The Switchboard" or self.switchboard.pending):
             self.switchboard.update_state()
+        elif hasattr(self, "switchboard") and active_tab == "Context":
+            # The source table lives here in the open workspace. It must refresh
+            # independently of the (possibly never visited) Switchboard.
+            self.switchboard.summary_panel.update_state()
         models = state.get("models", {})
         model_catalog = state.get("model_catalog", {})
         model_status = state.get("model_status", {})
@@ -8796,24 +9220,39 @@ class AuroraControlPanel(tk.Tk):
             f" | outcome {explainability.get('last_outcome', '-') or '-'}"
         )
 
+    def _episodic_planning_evidence(self, episodic, rehydration=None):
+        """Keep planning identity/source labels in one published group, not the scored preview."""
+        explainability = (rehydration or {}).get("explainability", {}) or {}
+        if "planning_sources_known" in episodic:
+            known = bool(episodic.get("planning_sources_known"))
+            mix = episodic.get("planning_last_query_source_mix", [])
+            retrieval_id = episodic.get("planning_last_retrieval_id")
+            decision_id = episodic.get("planning_last_decision_retrieval_id")
+        else:
+            known = bool(explainability.get("query_sources_known", False))
+            mix = explainability.get("last_query_source_mix", [])
+            retrieval_id = explainability.get("last_retrieval_id")
+            decision_id = explainability.get("last_decision_retrieval_id")
+        return {
+            "sources": (format_source_mix(mix, limit=16, item_limit=36) if mix else "none recorded") if known else "unknown (not recorded)",
+            "retrieval_id": retrieval_id or "unknown (legacy/unrecorded)",
+            "decision_id": decision_id or "unknown (legacy/unrecorded)",
+        }
+
     def build_episodic_tab_planning_status(self, episodic, rehydration=None):
         episodic = episodic or {}
         rehydration = rehydration or {}
-        explainability = rehydration.get("explainability", {}) or {}
         decision = episodic.get("planning_last_decision", "-") or "-"
         decision_turn = episodic.get("planning_last_decision_turn", 0) or 0
         summary = short(episodic.get("planning_last_summary", "") or "-", 140)
         backend = episodic.get("planning_last_backend", "-") or "-"
         error = episodic.get("planning_last_error", "") or ""
         error_part = f" | error {short(error, 90)}" if error else ""
-        source_mix = format_source_mix(
-            explainability.get("last_query_source_mix", episodic.get("planning_last_query_source_mix", [])),
-            limit=8,
-            item_limit=28,
-        )
+        evidence = self._episodic_planning_evidence(episodic, rehydration)
         return (
             f"{self.build_episodic_control_status(episodic, rehydration)} | decision {decision} @ turn {decision_turn} | "
-            f"backend {backend} | sources {source_mix} | injected memory: {summary}{error_part}"
+            f"backend {backend} | result {evidence['retrieval_id']} | decision result {evidence['decision_id']} | "
+            f"sources {evidence['sources']} | retrieval summary: {summary}{error_part}"
         )
 
     def build_episodic_retrieval_status(self, episodic):
@@ -8923,13 +9362,14 @@ class AuroraControlPanel(tk.Tk):
         self._write_text(self.episodic_recent_text, "\n".join(recent_lines))
 
         retrieval_items = list(episodic.get("last_retrieval_items", []) or [])
-        query_sources = rehydration_explain.get("last_query_source_mix", episodic.get("planning_last_query_source_mix", []))
+        planning_evidence = self._episodic_planning_evidence(episodic, rehydration)
         live_counts = rehydration.get("live_memory_counts", {}) or {}
         retrieval_lines = [
             "Rehydration explainability:",
             f"Automatic status: {rehydration.get('automatic_status', '-') or '-'}",
             f"Last outcome: {rehydration_explain.get('last_outcome', '-') or '-'} | decision={rehydration_explain.get('last_decision', episodic.get('planning_last_decision', '-')) or '-'} @ turn {rehydration_explain.get('last_decision_turn', episodic.get('planning_last_decision_turn', 0)) or 0}",
-            f"Source mix: {format_source_mix(query_sources, limit=16, item_limit=36)}",
+            f"Planning sources: {planning_evidence['sources']}",
+            f"Planning result: {planning_evidence['retrieval_id']} | decision result: {planning_evidence['decision_id']}",
             f"Query preview: {rehydration_explain.get('last_query_preview', episodic.get('planning_last_query', '-')) or '-'}",
             f"Operator hint: {rehydration_explain.get('operator_hint', '-') or '-'}",
             (
@@ -8942,7 +9382,7 @@ class AuroraControlPanel(tk.Tk):
             "",
             f"Last query: {episodic.get('last_search_query', '-') or '-'}",
             f"Runtime summary: {episodic.get('last_retrieval_summary', '-') or '-'}",
-            "Retrieval preview is a candidate set; it is not live turn context until planning assist injects it or you promote an item.",
+            "Retrieval preview is a candidate set. Planning decision 'used' means context was prepared, not proof a model consumed it. Promotion copies an item into live memory.",
             f"Backend: {episodic.get('last_retrieval_backend', episodic.get('embeddings_mode', 'lexical')) or 'lexical'} | model={episodic.get('embedding_model', 'text-embedding-3-small')}",
             f"Planning assist: mode={episodic.get('planning_assist_mode', 'review_critique')} | k={episodic.get('planning_assist_k', 2)} | cooldown={episodic.get('planning_assist_cooldown_turns', 12)} | remaining={episodic.get('planning_cooldown_remaining_turns', 0) or 0} | last={episodic.get('planning_last_reason', '-') or '-'} turn {episodic.get('planning_last_turn', 0) or 0}",
             f"Planning decision: {episodic.get('planning_last_decision', '-') or '-'} @ turn {episodic.get('planning_last_decision_turn', 0) or 0}",
@@ -8956,6 +9396,7 @@ class AuroraControlPanel(tk.Tk):
         retained = search_info.get("retained_result") or {}
         self._episodic_displayed_result_handle = retained.get("handle", "")
         if search_info:
+            retrieval_lines.append(f"Scored result: {search_info.get('retrieval_id') or 'unknown (legacy/unrecorded)'}")
             feedback = search_info.get("feedback", {})
             retrieval_lines.append("Repeat feedback: " + json.dumps(feedback, ensure_ascii=False))
             retrieval_lines.append(f"Search counts: total={search_info.get('total_records', 0)} | eligible={search_info.get('eligible_records', 0)} | matched={search_info.get('matched_records', 0)} | returned={search_info.get('returned_records', 0)} | offset={search_info.get('offset', 0)} | next={search_info.get('next_offset')}")
@@ -8963,6 +9404,12 @@ class AuroraControlPanel(tk.Tk):
             retrieval_lines.append("Preview shows the first eight. Blank promotion handle uses this legacy preview; retained mode preserves every returned item and its full summary.")
             retrieval_lines.append("Retained result: " + json.dumps(retained, ensure_ascii=False))
             retrieval_lines.append("Use displayed handle explicitly to bind promotion; later refreshes do not change that selection. Handles expire after 30 minutes, eviction or restart.")
+        lexical = episodic.get("last_lexical_search", {}) or {}
+        if lexical:
+            retrieval_lines.append(
+                f"Last lexical search (separate from scored preview): {lexical.get('query', '')} | "
+                f"returned={lexical.get('returned_count', 'unknown')} | matched={lexical.get('matched_count', 'unknown')}"
+            )
         self._draw_episodic_score_results(retrieval_items)
         if retrieval_items:
             if not (self.episodic_promote_index_var.get() or "").strip():
@@ -8995,8 +9442,14 @@ class AuroraControlPanel(tk.Tk):
                 retrieval_lines.append(f"   tags: {tags}")
                 retrieval_lines.append(f"   summary: {short(row.get('summary_text', ''), 240)}")
         else:
-            retrieval_lines.append("No retrieval payload is cached yet. Run RETRIEVAL_PULL from this tab or via raw commands.")
+            if search_info and search_info.get("returned_records") == 0:
+                retrieval_lines.append("Completed scored search returned zero items. Change the query or filters explicitly to search again.")
+            elif search_info:
+                retrieval_lines.append("Scored search metadata exists, but preview items are unavailable. Inspect the retained handle if available; no search was rerun.")
+            else:
+                retrieval_lines.append("No retrieval payload is cached yet. Run RETRIEVAL_PULL from this tab or via raw commands.")
         self._write_text(self.episodic_retrieval_text, "\n".join(retrieval_lines))
+        self._render_episodic_receipt_status(episodic)
 
     def render_logs(self, active_tab=None, force=False):
         active_tab = active_tab or self._get_active_tab_name()
@@ -14213,6 +14666,8 @@ class AuroraControlPanel(tk.Tk):
                     if self.settings_mode == "expanded":
                         self._apply_settings_mode("hidden")
                     self.notebook.select(tab_id)
+                    if tab_name == "Episodic" and hasattr(self, "episodic_pages"):
+                        self.episodic_pages.select(self.episodic_viewports["Results"])
                     self.page_views[tab_name].reveal_top()
                     self.page_views[tab_name].canvas.focus_set()
                     self._sync_focus_nav_state()
@@ -14236,6 +14691,9 @@ class AuroraControlPanel(tk.Tk):
                 button.configure(style="SelectedNav.TButton" if tab_name == active_tab else "Nav.TButton")
             except Exception:
                 pass
+        workspace = getattr(self, 'open_workspace', None)
+        if workspace is not None:
+            workspace.sync_navigation()
 
     def show_help_tab(self):
         self.show_tab("Help")

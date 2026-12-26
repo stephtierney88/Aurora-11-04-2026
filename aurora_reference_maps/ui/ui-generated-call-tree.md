@@ -1,314 +1,222 @@
 # Aurora 2 UI Generated Call Tree
 
-## `AuroraControlPanel._build_ui` `L2468`
+## `AuroraControlPanel._build_ui` `L2528`
 
 - Domain: Layout / Tabs
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._apply_header_layout` `L2445`
-  - `AuroraControlPanel._apply_settings_mode` `L2744`
-    - `AuroraControlPanel._schedule_sash_clamp` `L2766`
-  - `AuroraControlPanel._build_agents_tab` `L4536`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_chat_tab` `L4238`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.set_log_limit` `L9021`
-  - `AuroraControlPanel._build_command_drip_tab` `L4218`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel._build_command_tab` `L4437`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.set_log_limit` `L9021`
-  - `AuroraControlPanel._build_context_files_tab` `L4836`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_conversation_tab` `L4250`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.render_conversation` `L4394`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_dashboard_tab` `L3745`
-    - `AuroraControlPanel._dashboard_detail_widget` `L3848`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel._write_text` `L14184`
-    - `AuroraControlPanel.open_dashboard_popout` `L5069`
-    - `AuroraControlPanel.refresh_dashboard` `L5146`
-  - `AuroraControlPanel._build_episodic_tab` `L3944`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._build_episodic_search_filters` `L6266`
-    - `AuroraControlPanel._build_episodic_visual_search` `L6309`
-    - `AuroraControlPanel._draw_episodic_score_results` `L6410`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel._build_feedback_card` `L3687`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_help_tab` `L5037`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel._write_text` `L14184`
-  - `AuroraControlPanel._build_history_context_tab` `L4655`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_image_context_index_tab` `L4731`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_image_memory_tab` `L4999`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.open_image_memory_popout` `L9346`
-    - `AuroraControlPanel.step_image_memory` `L7492`
-  - `AuroraControlPanel._build_live_harness_tab` `L4760`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.apply_operator_profile` `L6785`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_memory_tab` `L3931`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel._build_overview_tab` `L3708`
-    - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel._build_pending_tab` `L4147`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel._build_portal_intake_tab` `L4684`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_prompt_ledger_tab` `L4449`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_quick_controls` `L2641`
-    - `AuroraControlPanel._draw_chat_head_toggle_button` `L5712`
-    - `AuroraControlPanel._new_settings_section` `L2591`
-    - `AuroraControlPanel._register_widget_locks` `L2248`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel._build_raw_tab` `L5048`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel._build_responses_shadow_tab` `L4794`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_runtime_status_strip` `L2411`
-    - `AuroraControlPanel._load_runtime_orb_assets` `L2303`
-    - `AuroraControlPanel._register_widget_locks` `L2248`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel._build_screenshots_tab` `L4960`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.open_screenshot_popout` `L9250`
-    - `AuroraControlPanel.step_screenshot` `L7473`
-  - `AuroraControlPanel._build_settings_card` `L2809`
-    - `AuroraControlPanel._new_settings_section` `L2591`
-    - `AuroraControlPanel._register_widget_locks` `L2248`
-    - `AuroraControlPanel.apply_additional_settings` `L7078`
-    - `AuroraControlPanel.apply_model_preset` `L6719`
-    - `AuroraControlPanel.apply_operator_profile` `L6785`
-    - `AuroraControlPanel.apply_overlay_preset` `L6766`
-    - `AuroraControlPanel.apply_settings` `L7090`
-    - `AuroraControlPanel.apply_stateful_model_preset` `L6753`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_settings_safety_tab` `L4857`
-    - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.apply_operator_profile` `L6785`
-    - `AuroraControlPanel.confirm_and_send_raw` `L5708`
-    - `AuroraControlPanel.send_raw` `L5243`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._build_sidebar_runtime_details` `L2624`
-    - `AuroraControlPanel._adjust_banner_offset` `L6601`
-    - `AuroraControlPanel._new_settings_section` `L2591`
-    - `AuroraControlPanel._render_runtime_banner` `L6617`
-    - `AuroraControlPanel.open_banner_dialog` `L6667`
-  - `AuroraControlPanel._build_switchboard_tab` `L4432`
-    - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel._build_visual_context_tab` `L4710`
-    - `AuroraControlPanel._new_work_page` `L2585`
-    - `AuroraControlPanel.show_tab` `L14209`
-  - `AuroraControlPanel._expand_all_settings` `L2605`
-  - `AuroraControlPanel._protect_unfocused_combobox_wheel` `L2734`
-  - `AuroraControlPanel._sync_focus_nav_state` `L14224`
-    - `AuroraControlPanel._get_active_tab_name` `L14295`
-  - `AuroraControlPanel.show_tab` `L14209`
-    - `AuroraControlPanel._apply_settings_mode` `L2744`
-    - `AuroraControlPanel._sync_focus_nav_state` `L14224`
+  - `AuroraControlPanel._apply_header_layout` `L2505`
+  - `AuroraControlPanel._apply_settings_mode` `L2810`
+    - `AuroraControlPanel._schedule_sash_clamp` `L2836`
+  - `AuroraControlPanel._build_agents_tab` `L4821`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_chat_tab` `L4472`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_command_drip_tab` `L4452`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_command_tab` `L4722`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_context_files_tab` `L5133`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_conversation_tab` `L4484`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_dashboard_tab` `L3824`
+    - `AuroraControlPanel._build_dashboard_tab.<locals>.add_summary` `L3858`
+    - `AuroraControlPanel._dashboard_detail_widget` `L3957`
+    - `AuroraControlPanel._new_work_page` `L2650`
+    - `AuroraControlPanel._write_text` `L14637`
+  - `AuroraControlPanel._build_episodic_tab` `L4057`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._build_episodic_search_filters` `L6586`
+    - `AuroraControlPanel._build_episodic_stacked_tab` `L4178`
+    - `AuroraControlPanel._build_episodic_tab.<locals>.evidence` `L4111`
+    - `AuroraControlPanel._build_episodic_tab.<locals>.field` `L4073`
+    - `AuroraControlPanel._build_episodic_tab.<locals>.label` `L4067`
+    - `AuroraControlPanel._build_episodic_visual_search` `L6635`
+  - `AuroraControlPanel._build_feedback_card` `L3766`
+  - `AuroraControlPanel._build_help_tab` `L5336`
+    - `AuroraControlPanel._new_work_page` `L2650`
+    - `AuroraControlPanel._write_text` `L14637`
+  - `AuroraControlPanel._build_history_context_tab` `L4952`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_image_context_index_tab` `L5028`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_image_memory_tab` `L5298`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_live_harness_tab` `L5057`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_memory_tab` `L4042`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_overview_tab` `L3787`
+    - `AuroraControlPanel._build_overview_tab.<locals>.add_summary_card` `L3795`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_pending_tab` `L4381`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_portal_intake_tab` `L4981`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_prompt_ledger_tab` `L4734`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_quick_controls` `L2707`
+    - `AuroraControlPanel._build_quick_controls.<locals>.add_quick_group` `L2713`
+    - `AuroraControlPanel._draw_chat_head_toggle_button` `L6032`
+    - `AuroraControlPanel._new_settings_section` `L2657`
+  - `AuroraControlPanel._build_raw_tab` `L5347`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_responses_shadow_tab` `L5091`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_runtime_status_strip` `L2448`
+    - `AuroraControlPanel._load_runtime_orb_assets` `L2337`
+    - `AuroraControlPanel._register_widget_locks` `L2282`
+  - `AuroraControlPanel._build_screenshots_tab` `L5259`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_settings_card` `L2887`
+    - `AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo` `L3477`
+    - `AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry` `L3481`
+    - `AuroraControlPanel._build_settings_card.<locals>.add_section` `L2911`
+    - `AuroraControlPanel._build_settings_card.<locals>.register_lock_widget` `L3060`
+    - `AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets` `L3063`
+  - `AuroraControlPanel._build_settings_safety_tab` `L5154`
+    - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_sidebar_runtime_details` `L2690`
+    - `AuroraControlPanel._new_settings_section` `L2657`
+  - `AuroraControlPanel._build_switchboard_tab` `L4717`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._build_visual_context_tab` `L5007`
+    - `AuroraControlPanel._new_work_page` `L2650`
+  - `AuroraControlPanel._protect_unfocused_combobox_wheel` `L2800`
+  - `AuroraControlPanel.show_tab` `L14662`
+    - `AuroraControlPanel._apply_settings_mode` `L2810`
+    - `AuroraControlPanel._sync_focus_nav_state` `L14679`
 
-## `AuroraControlPanel._build_settings_card` `L2809`
+## `AuroraControlPanel._build_settings_card` `L2887`
 
 - Domain: Layout / Tabs
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._new_settings_section` `L2591`
-  - `AuroraControlPanel._register_widget_locks` `L2248`
-  - `AuroraControlPanel.apply_additional_settings` `L7078`
-    - `AuroraControlPanel._build_additional_settings_commands` `L5280`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel.apply_model_preset` `L6719`
-    - `AuroraControlPanel._build_additional_settings_commands` `L5280`
-    - `AuroraControlPanel.apply_settings` `L7090`
-    - `AuroraControlPanel.apply_turn_scheduler_profile_to_controls` `L6687`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-  - `AuroraControlPanel.apply_operator_profile` `L6785`
-    - `AuroraControlPanel._build_additional_settings_commands` `L5280`
-    - `AuroraControlPanel._build_advanced_context_commands` `L5306`
-    - `AuroraControlPanel._build_episodic_memory_commands` `L6224`
-    - `AuroraControlPanel.apply_overlay_preset` `L6766`
-    - `AuroraControlPanel.apply_settings` `L7090`
-    - `AuroraControlPanel.apply_turn_scheduler_profile_to_controls` `L6687`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-  - `AuroraControlPanel.apply_overlay_preset` `L6766`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel.apply_settings` `L7090`
-    - `AuroraControlPanel._submit_settings_transaction` `L5402`
-  - `AuroraControlPanel.apply_stateful_model_preset` `L6753`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-    - `AuroraControlPanel.send_raw` `L5243`
-  - `AuroraControlPanel.send_raw` `L5243`
-    - `append_external_message` `L1775`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-    - `AuroraControlPanel.sanitize_operator_activity_command` `L5230`
-    - `short` `L1268`
-  - `AuroraControlPanel.show_tab` `L14209`
-    - `AuroraControlPanel._apply_settings_mode` `L2744`
-    - `AuroraControlPanel._sync_focus_nav_state` `L14224`
+  - `AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo` `L3477`
+  - `AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry` `L3481`
+  - `AuroraControlPanel._build_settings_card.<locals>.add_section` `L2911`
+    - `AuroraControlPanel._new_settings_section` `L2657`
+  - `AuroraControlPanel._build_settings_card.<locals>.register_lock_widget` `L3060`
+    - `AuroraControlPanel._register_widget_locks` `L2282`
+  - `AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets` `L3063`
+    - `AuroraControlPanel._register_widget_locks` `L2282`
 
-## `AuroraControlPanel._build_pending_tab` `L4147`
+## `AuroraControlPanel._build_pending_tab` `L4381`
 
 - Domain: Pending Queue UI
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-  - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel.send_raw` `L5243`
-    - `append_external_message` `L1775`
-    - `AuroraControlPanel.mark_operator_activity` `L5239`
-    - `AuroraControlPanel.sanitize_operator_activity_command` `L5230`
-    - `short` `L1268`
+  - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+  - `AuroraControlPanel._new_work_page` `L2650`
 
-## `AuroraControlPanel._build_screenshots_tab` `L4960`
+## `AuroraControlPanel._build_screenshots_tab` `L5259`
 
 - Domain: Screenshot Viewer
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-  - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel.open_screenshot_popout` `L9250`
-    - `AuroraControlPanel.close_screenshot_popout` `L9296`
-    - `AuroraControlPanel.refresh_popout_image` `L9316`
-    - `AuroraControlPanel.set_screenshot_popout_mode` `L9309`
-    - `AuroraControlPanel.step_screenshot` `L7473`
-    - `AuroraControlPanel.toggle_screenshot_popout_mode` `L9313`
-  - `AuroraControlPanel.step_screenshot` `L7473`
-    - `AuroraControlPanel.render_screenshot` `L9166`
+  - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+  - `AuroraControlPanel._new_work_page` `L2650`
 
-## `AuroraControlPanel._build_image_memory_tab` `L4999`
+## `AuroraControlPanel._build_image_memory_tab` `L5298`
 
 - Domain: Image Memory Viewer
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._add_workflow_status_strip` `L3916`
-  - `AuroraControlPanel._new_work_page` `L2585`
-  - `AuroraControlPanel.open_image_memory_popout` `L9346`
-    - `AuroraControlPanel.close_image_memory_popout` `L9392`
-    - `AuroraControlPanel.refresh_image_memory_popout` `L9412`
-    - `AuroraControlPanel.set_image_memory_popout_mode` `L9405`
-    - `AuroraControlPanel.step_image_memory` `L7492`
-    - `AuroraControlPanel.toggle_image_memory_popout_mode` `L9409`
-  - `AuroraControlPanel.step_image_memory` `L7492`
-    - `AuroraControlPanel.render_image_memory` `L9447`
+  - `AuroraControlPanel._add_workflow_status_strip` `L4027`
+  - `AuroraControlPanel._new_work_page` `L2650`
 
-## `AuroraControlPanel.refresh_now` `L7587`
+## `AuroraControlPanel.refresh_now` `L8002`
 
 - Domain: Refresh / State Load
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel._drain_settings_transaction_results` `L5522`
-    - `AuroraControlPanel._handle_settings_transaction_result` `L5530`
-  - `AuroraControlPanel._get_active_tab_name` `L14295`
-  - `decorate_state_processes` `L1590`
-    - `is_windows_pid_running` `L1545`
-    - `read_pid_file` `L1565`
-    - `remove_pid_file` `L1577`
-  - `AuroraControlPanel.render_logs` `L9001`
-    - `AuroraControlPanel._get_active_tab_name` `L14295`
-    - `AuroraControlPanel._render_log_widget` `L9010`
-    - `AuroraControlPanel.render_conversation` `L4394`
-  - `AuroraControlPanel.render_state` `L8449`
-    - `AuroraControlPanel._get_active_tab_name` `L14295`
-    - `AuroraControlPanel._is_dashboard_popout_open` `L5057`
-    - `AuroraControlPanel._is_image_memory_popout_open` `L9088`
-    - `AuroraControlPanel._is_screenshot_popout_open` `L9082`
-    - `AuroraControlPanel._refresh_runtime_status_strip` `L7504`
-    - `AuroraControlPanel._set_runtime_banner_text` `L6609`
-    - `AuroraControlPanel._sync_setting_var` `L7639`
-    - `AuroraControlPanel._update_settings_transaction_surface` `L5384`
-    - `AuroraControlPanel._write_text` `L14184`
-    - `AuroraControlPanel.apply_runtime_locks` `L7143`
-    - `AuroraControlPanel.build_advanced_context_status` `L9629`
-    - `AuroraControlPanel.build_agent_registry_text` `L11136`
-    - `AuroraControlPanel.build_command_drip_text` `L14108`
-    - `AuroraControlPanel.build_context_files_text` `L13432`
-    - `AuroraControlPanel.build_history_context_text` `L12214`
-    - `AuroraControlPanel.build_image_context_index_text` `L12808`
-    - `AuroraControlPanel.build_live_harness_text` `L12959`
-    - `build_model_choices` `L1770`
-    - `AuroraControlPanel.build_model_cost_status` `L9584`
-    - `AuroraControlPanel.build_model_status_text` `L10436`
-    - `AuroraControlPanel.build_next_turn_status` `L9617`
-    - `AuroraControlPanel.build_overview_text` `L13488`
-    - `AuroraControlPanel.build_portal_intake_text` `L11605`
-    - `AuroraControlPanel.build_prompt_ledger_text` `L10914`
-    - `AuroraControlPanel.build_responses_shadow_text` `L13100`
-    - `AuroraControlPanel.build_settings_safety_summary` `L9986`
-    - `AuroraControlPanel.build_settings_safety_text` `L10348`
-    - `AuroraControlPanel.build_visual_context_text` `L12746`
-    - `AuroraControlPanel.refresh_conversation_feedback` `L4359`
-    - `AuroraControlPanel.refresh_dashboard` `L5146`
-    - `AuroraControlPanel.refresh_image_memory_list` `L9129`
-    - `AuroraControlPanel.refresh_model_choice_widgets` `L6944`
-    - `AuroraControlPanel.refresh_overview_summary` `L7679`
-    - `AuroraControlPanel.refresh_recovery_home_vars` `L9879`
-    - `AuroraControlPanel.refresh_screenshot_list` `L9094`
-    - `AuroraControlPanel.refresh_workflow_status` `L8063`
-    - `AuroraControlPanel.render_episodic` `L8841`
-    - `AuroraControlPanel.render_memory` `L8706`
-    - `AuroraControlPanel.render_pending` `L8698`
-    - `AuroraControlPanel.sync_chat_head_visibility` `L5769`
+  - `AuroraControlPanel._drain_settings_transaction_results` `L5829`
+    - `AuroraControlPanel._handle_settings_transaction_result` `L5837`
+  - `AuroraControlPanel._get_active_tab_name` `L14753`
+  - `AuroraControlPanel.render_logs` `L9454`
+    - `AuroraControlPanel._get_active_tab_name` `L14753`
+    - `AuroraControlPanel._render_log_widget` `L9463`
+    - `AuroraControlPanel.render_conversation` `L4675`
+  - `AuroraControlPanel.render_state` `L8869`
+    - `AuroraControlPanel._get_active_tab_name` `L14753`
+    - `AuroraControlPanel._is_dashboard_popout_open` `L5356`
+    - `AuroraControlPanel._is_image_memory_popout_open` `L9541`
+    - `AuroraControlPanel._is_screenshot_popout_open` `L9535`
+    - `AuroraControlPanel._refresh_runtime_status_strip` `L7919`
+    - `AuroraControlPanel._set_runtime_banner_text` `L7024`
+    - `AuroraControlPanel._sync_setting_var` `L8054`
+    - `AuroraControlPanel._update_settings_transaction_surface` `L5684`
+    - `AuroraControlPanel._write_text` `L14637`
+    - `AuroraControlPanel.apply_runtime_locks` `L7558`
+    - `AuroraControlPanel.build_advanced_context_status` `L10082`
+    - `AuroraControlPanel.build_agent_registry_text` `L11589`
+    - `AuroraControlPanel.build_command_drip_text` `L14561`
+    - `AuroraControlPanel.build_context_files_text` `L13885`
+    - `AuroraControlPanel.build_history_context_text` `L12667`
+    - `AuroraControlPanel.build_image_context_index_text` `L13261`
+    - `AuroraControlPanel.build_live_harness_text` `L13412`
+    - `AuroraControlPanel.build_model_cost_status` `L10037`
+    - `AuroraControlPanel.build_model_status_text` `L10889`
+    - `AuroraControlPanel.build_next_turn_status` `L10070`
+    - `AuroraControlPanel.build_overview_text` `L13941`
+    - `AuroraControlPanel.build_portal_intake_text` `L12058`
+    - `AuroraControlPanel.build_prompt_ledger_text` `L11367`
+    - `AuroraControlPanel.build_responses_shadow_text` `L13553`
+    - `AuroraControlPanel.build_settings_safety_summary` `L10439`
+    - `AuroraControlPanel.build_settings_safety_text` `L10801`
+    - `AuroraControlPanel.build_visual_context_text` `L13199`
+    - `AuroraControlPanel.refresh_conversation_feedback` `L4637`
+    - `AuroraControlPanel.refresh_dashboard` `L5445`
+    - `AuroraControlPanel.refresh_image_memory_list` `L9582`
+    - `AuroraControlPanel.refresh_model_choice_widgets` `L7359`
+    - `AuroraControlPanel.refresh_overview_summary` `L8099`
+    - `AuroraControlPanel.refresh_recovery_home_vars` `L10332`
+    - `AuroraControlPanel.refresh_screenshot_list` `L9547`
+    - `AuroraControlPanel.refresh_workflow_status` `L8483`
+    - `AuroraControlPanel.render_episodic` `L9280`
+    - `AuroraControlPanel.render_memory` `L9130`
+    - `AuroraControlPanel.render_pending` `L9122`
+    - `AuroraControlPanel.sync_chat_head_visibility` `L6089`
+    - `build_model_choices` `L1798`
+  - `decorate_state_processes` `L1594`
+    - `is_windows_pid_running` `L1549`
+    - `read_pid_file` `L1569`
+    - `remove_pid_file` `L1581`
 
-## `AuroraControlPanel.refresh_loop` `L7573`
+## `AuroraControlPanel.refresh_loop` `L7988`
 
 - Domain: Refresh / State Load
 - Summary: No docstring summary.
 - Internal calls:
-  - `AuroraControlPanel.refresh_now` `L7587`
-    - `AuroraControlPanel._drain_settings_transaction_results` `L5522`
-    - `AuroraControlPanel._get_active_tab_name` `L14295`
-    - `decorate_state_processes` `L1590`
-    - `AuroraControlPanel.render_logs` `L9001`
-    - `AuroraControlPanel.render_state` `L8449`
+  - `AuroraControlPanel.refresh_now` `L8002`
+    - `AuroraControlPanel._drain_settings_transaction_results` `L5829`
+    - `AuroraControlPanel._get_active_tab_name` `L14753`
+    - `AuroraControlPanel.render_logs` `L9454`
+    - `AuroraControlPanel.render_state` `L8869`
+    - `decorate_state_processes` `L1594`
 
-## `AuroraControlPanel.send_raw` `L5243`
+## `AuroraControlPanel.send_raw` `L5543`
 
 - Domain: Command Sink / Actions
 - Summary: No docstring summary.
 - Internal calls:
-  - `append_external_message` `L1775`
-  - `AuroraControlPanel.mark_operator_activity` `L5239`
-  - `AuroraControlPanel.sanitize_operator_activity_command` `L5230`
-  - `short` `L1268`
+  - `AuroraControlPanel.mark_operator_activity` `L5539`
+  - `AuroraControlPanel.sanitize_operator_activity_command` `L5530`
+  - `append_external_message` `L1803`
+  - `short` `L1272`
 

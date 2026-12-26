@@ -19,6 +19,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from collections import OrderedDict
 from aurora_task_objective import TaskObjective, TaskObjectiveCapacity, decode_steering_text
+from aurora_message_routes import validate_message_route_intent
 
 
 TASK_CONTROL_RESULT_SCHEMA = "aurora_task_control_result_v1"
@@ -262,8 +263,44 @@ class CommandReadbacks:
             self._records[key] = row
             while len(self._records) > self.max_records:
                 _, removed = self._records.popitem(last=False)
-                self.evicted_pending += int(removed["phase"] in {"pending", "prepared"})
+                self.evicted_pending += int(removed["phase"] in {"pending", "prepared", "adopted"})
             return True
+
+    def recovery_capacity(self):
+        """Versioned admission metadata; no automatic wake for adopted records."""
+        with self._lock:
+            value = dict(max_records=self.max_records, record_chars=self.record_chars,
+                request_chars=self.request_chars, retained=len(self._records),
+                records=[(key, row['phase'], row['payload_sha256']) for key,row in self._records.items()])
+            value['version'] = 'rbc1:' + hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+            return value
+
+    def stage_recovered(self, row, *, expected_capacity_version):
+        """Trusted adoption service only: stage exact historical data without eviction/wake."""
+        from aurora_readback_adoption import validate_recovered_row
+        clean = validate_recovered_row(row)
+        key = clean['command_batch_id']
+        with self._lock:
+            if self.recovery_capacity()['version'] != expected_capacity_version:
+                raise ValueError('Readback capacity changed; preview again.')
+            prepared = dict(clean, phase='prepared', included_request_id='x'*160)
+            if (key in self._records or len(self._records) >= self.max_records
+                    or clean['payload_chars'] > self.record_chars
+                    or len(json.dumps(prepared, ensure_ascii=True)) > self.request_chars):
+                raise ValueError('Recovery readback does not fit or already exists; nothing evicted.')
+            self._records[key] = dict(clean, phase='recovery_held')
+            return clean['record_id']
+
+    def activate_recovered(self, record_id):
+        """Release a journalled recovery copy for an eligible request; never wake."""
+        with self._lock:
+            for row in self._records.values():
+                if row['record_id'] == record_id and row.get('record_kind') == 'recovered_receipt':
+                    if row['phase'] != 'recovery_held':
+                        raise ValueError('Recovered record is not held for activation.')
+                    row['phase'] = 'adopted'
+                    return
+            raise ValueError('Staged recovery copy is unavailable; do not reconstruct automatically.')
 
     def pending(self, task_id):
         with self._lock:
@@ -271,7 +308,7 @@ class CommandReadbacks:
 
     def prepare(self, task_id, request_id):
         with self._lock:
-            candidates = [row for row in self._records.values() if row["task_id"] == task_id and row["phase"] == "pending"]
+            candidates = [row for row in self._records.values() if row["task_id"] == task_id and row["phase"] in {"pending", "adopted"}]
             chosen, size = [], 0
             for row in candidates:
                 copy_row = copy.deepcopy(row)
@@ -305,6 +342,12 @@ class CommandReadbacks:
                     "max_records": self.max_records, "record_char_limit": self.record_chars,
                     "request_char_limit": self.request_chars, "evicted_pending_total": self.evicted_pending,
                     "records": copy.deepcopy(rows)}
+
+    def recovery_preview(self, *, source_id, task_id, record_ids, expected_version=None):
+        """Explicit read-only inventory; leaves delivery phases and legacy storage unchanged."""
+        from aurora_readback_recovery import preview_readback_recovery
+        return preview_readback_recovery(self.snapshot(), source_id=source_id, task_id=task_id,
+            record_ids=record_ids, expected_version=expected_version)
 
 
 def _elapsed_ms(start, end):
@@ -358,6 +401,7 @@ class TaskProgress:
         row = self.row(self.batches, identity)
         if "admitted_at" in row:
             return False
+        self.link_response_batch(entry)
         row.update(command_batch_id=identity, origin_request_id=entry.get("inference_request_id", ""),
                    admitted_at=self.now(), status="admitted", binding_count=len(entry.get("prepared_commands") or []))
         # Keep reviewed binding names, never command arguments or input text.
@@ -374,7 +418,10 @@ class TaskProgress:
         row = self.row(self.batches, identity)
         if "receipt_at" in row:
             return False
+        self.link_response_batch(receipt)
         row.update(command_batch_id=identity, receipt_id=receipt.get("receipt_id", ""),
+                   receipt_request_id=receipt.get("inference_request_id", ""),
+                   receipt_status=str(receipt.get("status", "unknown"))[:80],
                    origin_request_id=receipt.get("inference_request_id", ""), receipt_at=self.now(),
                    status=str(receipt.get("status", "unknown"))[:80],
                    executed_count=len(receipt.get("executed_commands") or []),
@@ -384,6 +431,139 @@ class TaskProgress:
         row['receipt_evidence'] = receipt_summary(receipt)
         self.event("command_receipt", identity, status=row["status"])
         return True
+
+    def response_boundary(self, request_id, outcome=None):
+        """Bracket synchronous response routing; never recreate missing requests."""
+        row = self.requests.get(request_id)
+        if row is None or row.get('phase') != 'responded':
+            return False
+        if outcome is None:
+            if 'response_commands' in row:
+                return False
+            row['response_commands'] = dict(state='open', batch_ids=[], coverage='complete',
+                                           parents={}, proposal_routes={})
+        else:
+            boundary = row.get('response_commands')
+            if not boundary or boundary['state'] != 'open':
+                return False
+            boundary['state'] = outcome if outcome in ('closed', 'skipped', 'interrupted') else 'interrupted'
+        self.event('response_commands_' + (outcome or 'open'), request_id)
+        return True
+
+    def link_response_batch(self, entry):
+        boundary = self.requests.get(entry.get('inference_request_id'), {}).get('response_commands')
+        identity = entry.get('command_batch_id')
+        if not boundary or not identity:
+            return
+        parent = entry.get('parent_command_batch_id', '')
+        if not isinstance(parent, str) or (parent and not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', parent)):
+            boundary['coverage'] = 'invalid_parent'
+            return
+        if identity in boundary['batch_ids']:
+            if 'parent_command_batch_id' in entry and parent != boundary['parents'].get(identity, ''):
+                boundary['coverage'] = 'parent_conflict'
+            return
+        parent_open = self.response_parent_open(boundary, entry.get('inference_request_id'), parent)
+        if parent and (parent == identity or not parent_open):
+            boundary['coverage'] = 'unverified_parent'
+        elif boundary['state'] != 'open' and not parent_open:
+            boundary['coverage'] = 'late_submission'
+        if len(boundary['batch_ids']) >= self.capacity:
+            boundary['coverage'] = 'capacity_exceeded'
+        else:
+            boundary['batch_ids'].append(identity)
+            if parent:
+                boundary['parents'][identity] = parent
+
+    def response_parent_open(self, boundary, request_id, parent):
+        row = self.batches.get(parent, {})
+        return bool(parent and parent in boundary['batch_ids'] and
+                    row.get('origin_request_id') == request_id and 'admitted_at' in row and
+                    'receipt_at' not in row)
+
+    def response_proposals(self, request_id, route_id, result, parent=''):
+        """Record router dispositions, not arguments or permission to execute held work."""
+        boundary = self.requests.get(request_id, {}).get('response_commands')
+        if not boundary:
+            return False
+        routes = boundary['proposal_routes']
+        fields = ('executed_count', 'held_count', 'rejected_count', 'suppressed_count')
+        if (not isinstance(route_id, str) or not re.fullmatch(r'proposal-[0-9a-f]{32}', route_id)
+                or not isinstance(parent, str) or (parent and not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', parent))
+                or not isinstance(result, dict) or any(type(result.get(k)) is not int or result[k] < 0 for k in fields)):
+            boundary['coverage'] = 'invalid_proposal_evidence'
+            return False
+        record = {k: result[k] for k in fields}
+        held = result.get('held_commands') or []
+        if not isinstance(held, list):
+            boundary['coverage'] = 'invalid_proposal_evidence'
+            return False
+        ids = [r.get('pending_id') for r in held if isinstance(r, dict)
+               and isinstance(r.get('pending_id'), str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', r['pending_id'])]
+        record.update(parent_command_batch_id=parent, pending_ids=ids[:self.capacity],
+                      pending_ids_omitted=max(0, result['held_count']-min(len(ids), self.capacity)))
+        if route_id in routes:
+            if routes[route_id] != record:
+                boundary['coverage'] = 'proposal_conflict'
+            return False
+        if len(routes) >= self.capacity:
+            boundary['coverage'] = 'proposal_capacity_exceeded'
+            return False
+        parent_open = self.response_parent_open(boundary, request_id, parent)
+        if parent and not parent_open:
+            boundary['coverage'] = 'unverified_parent'
+        elif boundary['state'] != 'open' and not parent_open:
+            boundary['coverage'] = 'late_proposals'
+        routes[route_id] = record
+        self.event('response_proposals', route_id)
+        return True
+
+    def response_completion(self, request_id):
+        """Join exact retained receipts; finished handlers are not verified effects."""
+        result = dict(schema='aurora.response-command-completion.v1', status='not_recorded',
+            inference_request_id=request_id, task_completion='not_established',
+            scope='Observed router dispositions and submitted batches/children; not verified task completion.')
+        boundary = self.requests.get(request_id, {}).get('response_commands')
+        if not boundary:
+            return result
+        proposals = {k: sum(r[k] for r in boundary['proposal_routes'].values()) for k in
+                     ('executed_count', 'held_count', 'rejected_count', 'suppressed_count')}
+        counts = dict(pending=0, missing=0, processed=0, failed=0, blocked=0, cancelled=0, unknown=0)
+        for identity in boundary['batch_ids']:
+            batch = self.batches.get(identity)
+            if batch is None or batch.get('origin_request_id') != request_id:
+                counts['missing'] += 1
+            elif 'receipt_at' not in batch:
+                counts['pending'] += 1
+            elif not batch.get('receipt_id') or batch.get('receipt_request_id') != request_id:
+                counts['unknown'] += 1
+            else:
+                status = batch.get('receipt_status')
+                if status == 'processed' and any(batch.get(key, 0) for key in
+                        ('failed_count', 'blocked_count', 'cancelled_count')):
+                    status = 'failed'
+                counts[status if status in ('processed', 'failed', 'blocked', 'cancelled') else 'unknown'] += 1
+        if boundary['coverage'] != 'complete' or counts['missing'] or counts['unknown']:
+            status = 'incomplete_evidence'
+        elif boundary['state'] != 'closed':
+            status = boundary['state']
+        elif counts['pending']:
+            status = 'waiting_for_receipts'
+        elif proposals['held_count']:
+            status = 'held_proposals_recorded'
+        elif proposals['rejected_count'] and not boundary['batch_ids']:
+            status = 'proposals_rejected'
+        elif proposals['suppressed_count'] and not boundary['batch_ids']:
+            status = 'proposals_suppressed'
+        elif not boundary['batch_ids']:
+            status = 'no_submitted_batches'
+        elif counts['failed'] or counts['blocked'] or counts['cancelled'] or proposals['rejected_count']:
+            status = 'receipts_complete_with_issues'
+        else:
+            status = 'receipts_complete'
+        return dict(result, status=status, routing_state=boundary['state'], coverage=boundary['coverage'],
+                    batch_count=len(boundary['batch_ids']), child_batch_count=len(boundary['parents']),
+                    proposal_routes=len(boundary['proposal_routes']), proposals=proposals, counts=counts)
 
     def await_frame(self, entry, boundary, observation_generation, request_generation):
         identity = entry.get("command_batch_id")
@@ -437,6 +617,13 @@ class TaskProgress:
             return False
         times[phase] = self.now()
         row.update(inference_request_id=identity, phase=phase, model=str(delivery.model)[:160])
+        recovery = getattr(delivery, 'provider_recovery_ticket', {})
+        if recovery:
+            row.update(recovery_from_request_id=recovery['failed_request_id'], recovery_ticket_id=recovery['ticket_id'])
+        from aurora_provider_failures import failure_snapshot
+        failure = failure_snapshot(getattr(delivery, 'provider_failure', None))
+        if failure:
+            row['provider_failure'] = failure
         if hasattr(delivery, 'transport_evidence'):
             from aurora_execution_evidence import transport_snapshot
             row['transport_evidence'] = transport_snapshot(delivery.transport_evidence)
@@ -514,12 +701,15 @@ class TaskProgress:
         if include_records:
             result.update(events=copy.deepcopy(self.events), commands=[self.batch_view(r) for r in self.batches.values()],
                           requests=[self.request_view(r) for r in self.requests.values()])
+            for request in result['requests']:
+                request['command_completion'] = self.response_completion(request['inference_request_id'])
         else:
             # Detailed inspection is operator-only data, not extra per-turn prompt overhead.
             result['latest_command'].pop('binding_names', None)
             result['latest_command'].pop('receipt_evidence', None)
             for key in ('prepared_settings', 'frame_provenance', 'frame_artifact', 'transport_evidence'):
                 result['latest_request'].pop(key, None)
+            result['latest_request'].pop('response_commands', None)
         return result
 
 
@@ -579,6 +769,10 @@ class TaskContinuation:
             return self._recording.close() if self._recording else self.recording_status()
 
     def _reset_accounting(self):
+        from aurora_provider_recovery import ProviderRecovery
+        self._provider_recovery = ProviderRecovery()
+        self._quiet_used = False
+        self._quiet_response_at = None
         self._artifact_transition = {}
         self._progress = TaskProgress(self._clock)
         self._seen_batches, self._seen_requests = set(), set()
@@ -614,7 +808,7 @@ class TaskContinuation:
             return True
 
     def record_request(self, task_id, request_id, *, started, phase, model="", provider_model="", usage=None,
-                       frame_id="", readback_ids=(), progress_errors=0):
+                       frame_id="", readback_ids=(), progress_errors=0, provider_failure=None):
         with self._lock:
             if not task_id or task_id != self._task.get("task_id") or request_id in self._seen_requests:
                 return False
@@ -638,6 +832,13 @@ class TaskContinuation:
             self._accounting["last_request"] = dict(inference_request_id=request_id, phase=phase,
                 request_started=bool(started), requested_model=model, provider_model=provider_model,
                 reported_usage=counts, frame_id=frame_id, readback_ids=list(readback_ids), progress_errors=progress_errors)
+            if self._task.get('route_intent'):
+                self._accounting['last_request']['route_intent'] = copy.deepcopy(self._task['route_intent'])
+            from aurora_provider_failures import failure_snapshot
+            failure = failure_snapshot(provider_failure)
+            if failure:
+                self._accounting['last_request']['provider_failure'] = failure
+            self._quiet_response_at = self._clock() if started and phase == "responded" else None
             self._record_boundary('request_finalized', request_id)
             self._expire()
             limit = self._task.get("max_reported_tokens", 0)
@@ -653,6 +854,56 @@ class TaskContinuation:
         with self._lock:
             return bool(entry.get("task_id") and entry["task_id"] == self._task.get("task_id")
                         and self._progress.admission(entry))
+
+    @contextmanager
+    def response_command_scope(self, delivery):
+        """Observation only, gated by the existing task identity; legacy is a no-op."""
+        task_id, request_id = getattr(delivery, 'task_id', ''), delivery.inference_request_id
+        outcome = {'state': 'closed'}
+        with self._lock:
+            tracked = bool(task_id and task_id == self._task.get('task_id')
+                           and self._progress.response_boundary(request_id))
+        try:
+            yield outcome
+        except BaseException:
+            outcome['state'] = 'interrupted'
+            raise
+        finally:
+            with self._lock:
+                if tracked and task_id == self._task.get('task_id'):
+                    self._progress.response_boundary(request_id, outcome['state'])
+
+    def response_command_completion(self, task_id, request_id):
+        with self._lock:
+            if not task_id or task_id != self._task.get('task_id'):
+                return dict(status='not_recorded_in_current_task', task_completion='not_established')
+            result = self._progress.response_completion(request_id)
+            if self._accounting.get('capacity_exceeded'):
+                result.update(status='incomplete_evidence', coverage='accounting_capacity_exceeded')
+            return result
+
+    def record_response_proposals(self, task_id, request_id, route_id, result, parent=''):
+        with self._lock:
+            return bool(task_id and task_id == self._task.get('task_id') and
+                        self._progress.response_proposals(request_id, route_id, result, parent))
+
+    @contextmanager
+    def response_evidence_guard(self, task_id, request_id):
+        """Detach exact request/batch evidence while holding its publication boundary.
+
+        The caller may briefly publish metadata while this lock is held. This does
+        not restore old tasks or assert that a processed command achieved its goal.
+        """
+        from copy import deepcopy
+        with self._lock:
+            completion = self.response_command_completion(task_id, request_id)
+            evidence = dict(completion=completion, request=None, batches=[])
+            if task_id and task_id == self._task.get('task_id'):
+                request = self._progress.requests.get(request_id)
+                evidence['request'] = deepcopy(request)
+                ids = (request or {}).get('response_commands', {}).get('batch_ids', [])
+                evidence['batches'] = [deepcopy(self._progress.batches.get(key)) for key in ids]
+            yield evidence
 
     def record_observation_wait(self, entries, boundary, observation_generation, request_generation):
         with self._lock:
@@ -703,6 +954,8 @@ class TaskContinuation:
                 reason, code = "Task identity changed; no commands reserved for the newer task.", "stale_task"
             elif self._task.get("status") != "running":
                 reason, code = "Bounded task stopped; automatic work was not admitted.", "task_stopped"
+            elif self.provider_recovery_status()['pending']:
+                reason, code = "Provider recovery is waiting; no automatic batch may bypass it.", "provider_recovery_wait"
             elif batch_id in self._admitted_batches:
                 reason, code = "Batch already reserved; do not submit it again.", "duplicate_batch"
             elif before["max_commands"] and count > before["remaining_commands"]:
@@ -725,6 +978,7 @@ class TaskContinuation:
             self._stop("time_limit")
 
     def _stop(self, reason):
+        self._provider_recovery.abort(reason)
         self._objective.clear()
         if not self._task:
             now = self._clock()
@@ -738,6 +992,27 @@ class TaskContinuation:
     def stop(self, reason):
         with self._lock:
             self._stop(reason)
+
+    @contextmanager
+    def readback_adoption_guard(self, task_id, *, expected_version=None):
+        """Current eligible task comparison plus short in-memory publication only.
+
+        Callers acquire outer recovery-owner locks first. Never perform disk,
+        provider or native I/O under this guard. It does not extend task budgets.
+        """
+        validate_task_id(task_id)
+        with self._lock:
+            task = self._task
+            if (task.get('task_id') != task_id or task.get('status') != 'running'
+                    or self._clock() >= task['deadline'] or task['turns'] >= task['max_turns']
+                    or task.get('max_commands') and self._admitted_commands >= task['max_commands']):
+                raise ValueError('Target task is stale, stopped or out of budget.')
+            value = {key:task.get(key) for key in ('task_id','status','started','deadline','turns','max_turns','max_commands')}
+            value['admitted_commands'] = self._admitted_commands
+            value['version'] = 'rbt1:' + hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+            if expected_version is not None and value['version'] != expected_version:
+                raise ValueError('Target task changed; preview recovery again.')
+            yield copy.deepcopy(value)
 
     def stop_if_current(self, task_id, reason, *, on_stop=None):
         """Compare and stop atomically; rejection never expires an unrelated task.
@@ -780,14 +1055,38 @@ class TaskContinuation:
 
     def reserve(self, *, max_turns, max_seconds, operator_input=False, trigger="manual", outcome_reporting=False,
                 max_commands=0, max_reported_tokens=0, unknown_usage_policy="continue",
-                plan_carry_policy="carry", pending_carry_policy="carry", objective_mode="legacy", operator_messages=()):
+                plan_carry_policy="carry", pending_carry_policy="carry", objective_mode="legacy", operator_messages=(),
+                quiet_recovery="off", quiet_ticket=None, provider_recovery="off", provider_ticket=None, route_intent=None):
         with self._lock:
+            route = validate_message_route_intent(route_intent)
+            if self._task.get('status') == 'running' and self._task.get('route_intent') != route:
+                if operator_input:
+                    self._stop('operator_route_changed')
+                elif route is not None:
+                    raise ValueError('A follow-up cannot change its task route.')
+            pending = self.provider_recovery_status()['pending']
+            if pending and operator_input:
+                self._stop('provider_recovery_superseded_by_operator')
+            elif pending and provider_ticket is None:
+                return False
+            if provider_ticket is not None and (operator_input or provider_ticket != self._provider_recovery.ticket
+                    or self._provider_recovery.status(self._clock())['state'] != 'ready'
+                    or self._task.get('status') != 'running'):
+                return False
+            if quiet_ticket is not None:
+                quiet = self.quiet_recovery_status()
+                if operator_input or quiet["state"] != "ready" or quiet_ticket != quiet.get("ticket"):
+                    return False
             if not self.can_dispatch(operator_input=operator_input):
                 return False
             new_task = not self._task or self._task.get('status') != 'running'
             if not self._task or self._task.get("status") != "running":
                 if objective_mode not in {"legacy", "operator"}:
                     raise ValueError("Unknown task objective mode")
+                if quiet_recovery not in {"off", "once"}:
+                    raise ValueError("Unknown quiet recovery mode")
+                if provider_recovery not in {'off', 'overload_once'}:
+                    raise ValueError('Unknown provider recovery mode')
                 self._objective.clear()
                 now = self._clock()
                 self._task = dict(task_id="task-" + uuid.uuid4().hex, status="running", stop_reason="",
@@ -796,18 +1095,117 @@ class TaskContinuation:
                                   max_commands=int(max_commands), max_reported_tokens=int(max_reported_tokens),
                                   unknown_usage_policy=unknown_usage_policy,
                                   plan_carry_policy=plan_carry_policy, pending_carry_policy=pending_carry_policy,
-                                  objective_mode=objective_mode,
+                                  objective_mode=objective_mode, quiet_recovery=quiet_recovery, provider_recovery=provider_recovery,
                                   started=now, deadline=now + float(max_seconds), trigger=trigger)
                 self._reset_accounting()
+                if route is not None:
+                    self._task['route_intent'] = route
             if self._task.get("objective_mode") == "operator" and operator_input and operator_messages:
                 try:
                     self._objective.append(operator_messages)
                 except TaskObjectiveCapacity:
                     self._stop("objective_capacity")
                     raise
+            if quiet_ticket is not None:
+                self._quiet_used = True
+            if provider_ticket is not None and not self._provider_recovery.reserve(provider_ticket, self._clock()):
+                return False
             self._task["turns"] += 1
             self._record_boundary('task_started' if new_task else 'turn_reserved')
             return True
+
+    def arm_provider_recovery(self, task_id, request_id, *, failure, plan, generations, observation, frame=None):
+        """Charge failed attempt first; admit one ticket only for that final record."""
+        with self._lock:
+            if (task_id != self._task.get('task_id') or self._task.get('provider_recovery') != 'overload_once'
+                    or self._task.get('status') != 'running' or not self.can_dispatch()):
+                return False
+            last = self._accounting['last_request']
+            if last.get('inference_request_id') != request_id or last.get('provider_failure') != failure:
+                return False
+            armed = self._provider_recovery.arm(task_id=task_id, request=last, failure=failure, plan=plan,
+                generations=generations, observation=observation, frame=frame, now=self._clock(), deadline=self._task['deadline'])
+            if armed:
+                self._progress.event('model_provider_recovery_wait', request_id, status='waiting')
+                self._record_boundary('provider_recovery_wait', request_id)
+            return armed
+
+    def provider_recovery_status(self):
+        with self._lock:
+            from aurora_provider_recovery import PENDING
+            value = self._provider_recovery.status(self._clock())
+            return dict(value, mode=self._task.get('provider_recovery', 'off'), pending=value['state'] in PENDING)
+
+    def bind_provider_recovery_capture(self, ticket, generation, boundary):
+        with self._lock:
+            if self._task.get('status') != 'running':
+                return False
+            bound = self._provider_recovery.bind_capture(ticket, generation, boundary, self._clock())
+            if bound:
+                self._progress.event('model_provider_recovery_capture', ticket['failed_request_id'],
+                                     capture_request_generation=generation, status='waiting_capture')
+                self._record_boundary('provider_recovery_capture', ticket['failed_request_id'])
+            return bound
+
+    def provider_recovery_context(self, ticket):
+        """Private controller copy; plans/prompts are never exported as ticket metadata."""
+        with self._lock:
+            if ticket != self._provider_recovery.ticket or self._task.get('status') != 'running':
+                return {}
+            return dict(plan=copy.deepcopy(self._provider_recovery.plan), boundary=copy.deepcopy(self._provider_recovery.boundary),
+                        target=copy.deepcopy(self._provider_recovery.target))
+
+    def accept_provider_recovery_frame(self, ticket, frame, *, fresh):
+        with self._lock:
+            if self._task.get('status') != 'running':
+                return False
+            accepted = self._provider_recovery.accept_frame(ticket, frame, fresh=fresh, now=self._clock())
+            if accepted:
+                self._progress.event('model_provider_recovery_observed', ticket['failed_request_id'],
+                                     frame_id=self._provider_recovery.frame_id, status='ready')
+            return accepted
+
+    def link_provider_recovery_request(self, ticket, request_id):
+        with self._lock:
+            if ticket != self._provider_recovery.ticket or self._provider_recovery.state != 'reserved':
+                return False
+            self._provider_recovery.recovery_request_id = request_id
+            self._progress.event('model_provider_recovery_reserved', request_id, status='reserved')
+            self._record_boundary('provider_recovery_reserved', request_id)
+            return True
+
+    def finish_provider_recovery(self, ticket, phase):
+        with self._lock:
+            if ticket == self._provider_recovery.ticket and self._provider_recovery.state == 'reserved':
+                self._provider_recovery.state = 'completed' if phase == 'responded' else 'stopped'
+                self._provider_recovery.reason = phase
+                self._record_boundary('provider_recovery_finished', self._provider_recovery.recovery_request_id)
+
+    def quiet_recovery_status(self):
+        """Read-only eligibility; the scheduler must additionally prove quiescence.
+
+        One attempt per task, charged atomically at reserve, never at inspection.
+        A ticket binds task, turn and completed response so delayed wakes cannot
+        attach to a replacement or a newer turn. No restart, refund or replay.
+        """
+        with self._lock:
+            result = dict(mode=self._task.get("quiet_recovery", "off"), used=self._quiet_used,
+                          limit=1, delay_seconds=5.0, state="off")
+            if result["mode"] != "once":
+                return result
+            if self._task.get("status") != "running":
+                return dict(result, state="inactive")
+            if self._clock() >= self._task["deadline"] or self._task["turns"] >= self._task["max_turns"]:
+                return dict(result, state="budget_exhausted")
+            if self._quiet_used:
+                return dict(result, state="used")
+            if self._quiet_response_at is None:
+                return dict(result, state="awaiting_response")
+            remaining = max(0.0, 5.0 - (self._clock() - self._quiet_response_at))
+            if remaining:
+                return dict(result, state="waiting", remaining_seconds=round(remaining, 3))
+            return dict(result, state="ready", ticket=dict(task_id=self._task["task_id"],
+                turns=self._task["turns"], request_id=self._accounting["last_request"]["inference_request_id"]))
 
     def objective_projection(self, task_id):
         return self.prepare_objective(task_id)['messages']
@@ -944,6 +1342,8 @@ class TaskContinuation:
             result.update(elapsed_seconds=round(elapsed, 3),
                           remaining_seconds=round(max(0, self._task["max_seconds"] - elapsed), 3))
         result["objective"] = self._objective.snapshot()
+        result["quiet_recovery_status"] = self.quiet_recovery_status()
+        result['provider_recovery_status'] = self.provider_recovery_status()
         result["readback"] = self.readback()
         result["accounting"] = copy.deepcopy(self._accounting)
         result["budgets"] = self.budget_snapshot()

@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import tkinter as tk
 import time
+import json
+from aurora_message_policy import FACETS,SORTS,filter_rows,encode_policy,normalize_policy
 from tkinter import ttk, font as tkfont
 
 from aurora_conversation import (VIEW_MODES, conversation_text, estimate_model_windows,
-                                 select_conversation_rows)
-from aurora_panel_layout import FlowBar, ScrollablePane, fit_popout_window, ui_scale, bind_settled_repaint
+                                 select_conversation_rows, resolve_conversation_source_row)
+from aurora_panel_layout import FlowBar, ScrollablePane, FocusViewport, fit_popout_window, ui_scale, bind_settled_repaint
 from aurora_history_controls import build_update_message_command
+from aurora_conversation_cards import CARD_VIEWS, MISSING_VIEWS, card_preview, card_text
 from aurora_control_plane import journal_offsets, wait_for_command_receipt
 
 BG, CARD, TEXT, MUTED = "#0b1320", "#151f30", "#e1e9f5", "#a0b0c6"
@@ -24,8 +27,9 @@ class MessageEditor(tk.Toplevel):
         self.title("Aurora · Edit / pin message")
         scale = ui_scale(app)
         self.minsize(round(420*scale), round(330*scale))
-        body = ttk.Frame(self, padding=14)
-        body.pack(fill="both", expand=True)
+        self.viewport = FocusViewport(self, background=BG, padding=14)
+        self.viewport.pack(fill="both", expand=True)
+        body = self.viewport.inner
         body.columnconfigure(0, weight=1)
         body.rowconfigure(2, weight=1)
         ttk.Label(body, text="Edit this retained message", font=("Segoe UI Semibold", 12)).grid(row=0, column=0, sticky="w")
@@ -46,14 +50,14 @@ class MessageEditor(tk.Toplevel):
         self.managed = row.get("exemption") not in {None, "", "None", "Pinned"}
         if self.managed:
             self.pin_control.state(["disabled"])
-        self.status = tk.StringVar(self, value="Changes affect future context. Pins still follow configured budgets. Author is preserved; applying cancels stale model work.")
+        self.status = tk.StringVar(self, value="Complete message text, including command sections hidden in the conversation. Editing does not execute those commands. Changes affect future context. Pins still follow configured budgets. Author is preserved; applying cancels stale model work.")
         status = ttk.Label(body, textvariable=self.status, wraplength=500)
         status.grid(row=4, column=0, sticky="ew", pady=6)
         status.bind("<Configure>", lambda e: status.configure(wraplength=max(100,e.width)))
         actions = FlowBar(body)
         actions.grid(row=5, column=0, sticky="ew", pady=8)
         self.apply_button = actions.add(ttk.Button(actions, text="Apply edit / pin", command=self.apply))
-        actions.add(ttk.Button(actions, text="Close", command=self.destroy))
+        self.close_button = actions.add(ttk.Button(actions, text="Close", command=self.destroy))
         self.bind("<Destroy>", self._closed, add="+")
         fit_popout_window(self, round(680*scale), round(560*scale), app)
 
@@ -103,6 +107,91 @@ class MessageEditor(tk.Toplevel):
             self._poll_after = self.after(250, self.poll)
 
 
+class MessagePolicyEditor(MessageEditor):
+    """Separate revision-checked policy editor; existing text/pin editing stays available."""
+    def __init__(self,app,row,*,root,send):
+        tk.Toplevel.__init__(self,app)
+        self.row,self.root_path,self.send=dict(row),root,send
+        self.receipt,self._poll_after=None,None
+        self.title('Aurora · Protection / inclusion / placement')
+        scale=ui_scale(app)
+        self.minsize(round(420*scale),round(320*scale))
+        footer=ttk.Frame(self,padding=10);footer.pack(side='bottom',fill='x')
+        self.status=tk.StringVar(self,value='Apply replaces this message’s overrides; {} restores inherited behavior. Original content/order/role stay unchanged.')
+        label=ttk.Label(footer,textvariable=self.status,wraplength=620);label.pack(fill='x')
+        label.bind('<Configure>',lambda e,widget=label:widget.configure(wraplength=max(200,e.width)))
+        actions=FlowBar(footer);actions.pack(fill='x',pady=6)
+        self.apply_button=actions.add(ttk.Button(actions,text='Apply message policy',command=self.apply))
+        actions.add(ttk.Button(actions,text='Reset draft to inherited',command=self.reset_draft))
+        actions.add(ttk.Button(actions,text='Close',command=self.destroy))
+        scroll=ScrollablePane(self,background=BG,padding=14,fit_width=True);scroll.pack(fill='both',expand=True)
+        body=scroll.inner;body.columnconfigure(1,weight=1)
+        policy=row.get('context_policy') or {};readback=row.get('policy_readback') or {}
+        mode=readback.get('mode','unknown')
+        intro=ttk.Label(body,text=f'Effective runtime mode: {mode}. Legacy keeps saved overrides inactive. Enable context.message_policy=explicit in shared Advanced settings. Settings apply to future context; changes cancel stale model work.',wraplength=620)
+        intro.grid(row=0,column=0,columnspan=2,sticky='ew',pady=(0,12))
+        intro.bind('<Configure>',lambda e:intro.configure(wraplength=max(200,e.width)))
+        self.fields={}
+        choices={'inclusion':('inherit','always','exclude'),'placement':('chronological','prefix','tail')}
+        labels=[('inclusion','Request inclusion'),('placement','Request placement'),('decay_minutes','Age expiry minutes (inherit / -1 off)'),
+                ('importance','Importance (0–10)'),('relevance','Relevance (0–10)'),
+                ('importance_weight','Expiry importance weight (0–10)'),('relevance_weight','Expiry relevance weight (0–10)')]
+        labels += [('protect_'+kind,'Protect from '+kind) for kind in ('clear','delete','compaction','eviction')]
+        for index,(key,label) in enumerate(labels,1):
+            value=policy.get(key,'inherit' if key.startswith('protect_') or key=='decay_minutes' else choices[key][0] if key in choices else 0)
+            if value is None:value='inherit'
+            if type(value) is bool:value='yes' if value else 'no'
+            variable=tk.StringVar(self,value=str(value));self.fields[key]=variable
+            ttk.Label(body,text=label).grid(row=index,column=0,sticky='w',padx=(0,12),pady=5)
+            options=choices.get(key,('inherit','yes','no') if key.startswith('protect_') else None)
+            widget=ttk.Combobox(body,textvariable=variable,values=options,state='readonly',width=20) if options else ttk.Entry(body,textvariable=variable,width=20)
+            widget.grid(row=index,column=1,sticky='ew',pady=5)
+        text='Prefix = early request shelf after source attachments. Tail = after selected historical messages, before current input. Chronological keeps normal history placement. Always bypasses recent-message caps, not explicit omissions or request admission. Age expiry uses original time; -1 does not protect against clears, compaction or image eviction. Scores extend expiry by 1 + importance×weight/10 + relevance×weight/10. Weights default zero. Delete protection rejects explicit deletes/clears atomically. Managed Init/PinnedInfo keep their dedicated controls.'
+        help_label=ttk.Label(body,text=text,wraplength=620)
+        help_label.grid(row=len(labels)+1,column=0,columnspan=2,sticky='ew',pady=12)
+        help_label.bind('<Configure>',lambda e:help_label.configure(wraplength=max(200,e.width)))
+        ttk.Label(body,text='Current effective readback (snapshot):',wraplength=620).grid(row=len(labels)+2,column=0,columnspan=2,sticky='w')
+        preview_frame=ttk.Frame(body)
+        preview_frame.grid(row=len(labels)+3,column=0,columnspan=2,sticky='ew')
+        preview=tk.Text(preview_frame,height=8,wrap='word',bg=CARD,fg=TEXT,width=30)
+        preview_scroll=ttk.Scrollbar(preview_frame,command=preview.yview)
+        preview.configure(yscrollcommand=preview_scroll.set)
+        preview_scroll.pack(side='right',fill='y');preview.pack(fill='both',expand=True)
+        preview.insert('1.0',json.dumps(readback,ensure_ascii=False,indent=2));preview.configure(state='disabled')
+        self.bind('<Destroy>',self._closed,add='+')
+        fit_popout_window(self,round(760*scale),round(800*scale),app)
+
+    def reset_draft(self):
+        for key,var in self.fields.items():
+            var.set('inherit' if key.startswith('protect_') or key in {'decay_minutes','inclusion'} else 'chronological' if key=='placement' else '0')
+
+    def apply(self):
+        if self._poll_after is not None or self.receipt is not None:return
+        try:
+            values={}
+            for key,var in self.fields.items():
+                text=var.get().strip()
+                if text=='inherit':continue
+                if key.startswith('protect_'):values[key]=text=='yes'
+                elif key in {'inclusion','placement'}:
+                    if text!='chronological':values[key]=text
+                else:
+                    number=float(text)
+                    if number or key=='decay_minutes':values[key]=number
+            values=normalize_policy(values)
+            command=f"SET_MESSAGE_POLICY({self.row['message_id']},{self.row['revision']},{encode_policy(values)})"
+        except (ValueError,KeyError) as error:
+            self.status.set('Invalid draft: '+str(error));return
+        try:
+            self.offsets=journal_offsets(self.root_path);self.request=self.send(command)
+            if not self.request.get('request_id'):raise ValueError('No request identity returned')
+        except Exception as error:
+            self.status.set(f'Submission unconfirmed: {error}. Inspect before retrying.');self.apply_button.state(['disabled']);return
+        self.apply_button.state(['disabled'])
+        self.status.set('Queued; waiting for a policy receipt. Legacy mode keeps these overrides inactive.')
+        self.deadline=time.monotonic()+20;self._poll_after=self.after(200,self.poll)
+
+
 class ConversationNavigator(ttk.Frame):
     """Own one transcript and one mini viewer; detaching never duplicates the transcript."""
     def __init__(self, parent, *, preferences, mode, system, times, models, edits, on_change):
@@ -112,6 +201,16 @@ class ConversationNavigator(ttk.Frame):
         self.map_font = tkfont.Font(self, family="Segoe UI", size=8)
         self.preferences, self.mode, self.system = preferences, mode, system
         self.times, self.models, self.edits, self.on_change = times, models, edits, on_change
+        saved_card_view = preferences.get('conversation_card_view', 'Original')
+        self.card_view = tk.StringVar(self, value=saved_card_view if saved_card_view in CARD_VIEWS else 'Original')
+        saved_missing=preferences.get('conversation_card_missing_view','Next available')
+        self.card_missing_view=tk.StringVar(self,value=saved_missing if saved_missing in MISSING_VIEWS else 'Next available')
+        self.card_overrides = {}
+        self.facet=tk.StringVar(self,value=preferences.get('conversation_facet','All'))
+        self.sort=tk.StringVar(self,value=preferences.get('conversation_sort','Original order'))
+        self.query=tk.StringVar(self,value='')
+        if self.facet.get() not in FACETS:self.facet.set('All')
+        if self.sort.get() not in SORTS:self.sort.set('Original order')
         self.metadata = tk.BooleanVar(self, value=preferences.get("conversation_metadata", True))
         self.send_feedback = tk.BooleanVar(self, value=preferences.get("conversation_send_feedback", True))
         self.legacy_popout = tk.BooleanVar(self, value=preferences.get("legacy_chat_popout", False))
@@ -123,6 +222,7 @@ class ConversationNavigator(ttk.Frame):
         self.budgets = dict(saved_budgets) if isinstance(saved_budgets, dict) else {}
         self.snapshot, self.rows, self.map_rows, self.line_ranges = {}, [], [], {}
         self.selected_message_id = None
+        self.navigation_notice = ""
         self.popout = self.settings = self.mini = None
         self._draw_after = None
         self.side = preferences.get("conversation_mini_side", "right")
@@ -133,9 +233,11 @@ class ConversationNavigator(ttk.Frame):
         self.columnconfigure(1, weight=1)
         self.main = ttk.Frame(self)
         self.main.grid(row=0, column=1, sticky="nsew")
-        self.text = tk.Text(self.main, bg=CARD, fg=TEXT, wrap="word", relief="flat", padx=14, pady=12,
-                            height=2, width=20, font=("Segoe UI", 11), state="disabled")
-        self.scrollbar = ttk.Scrollbar(self.main, command=self.text.yview)
+        self._build_filters(self.main)
+        transcript=self.transcript_frame=ttk.Frame(self.main);transcript.pack(fill='both',expand=True)
+        self.text = tk.Text(transcript, bg=CARD, fg=TEXT, wrap="word", relief="flat", padx=14, pady=12,
+                            height=4, width=20, font=("Segoe UI", 11), state="disabled")
+        self.scrollbar = ttk.Scrollbar(transcript, command=self.text.yview)
         self.text.configure(yscrollcommand=self._scrolled)
         self.scrollbar.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
@@ -144,13 +246,72 @@ class ConversationNavigator(ttk.Frame):
         self.text.bind("<Configure>", lambda _event: self.schedule_draw())
         bind_settled_repaint(self.text)
         self.text.bind("<Button-1>", self.select_message, add="+")
+        self.text.bind('<KeyRelease>', self.select_keyboard_message, add='+')
         self.text.tag_configure("selected_message", background="#23364c")
+        self.text.tag_configure('card_notice',foreground='#ff8989')
         self._revision = None
         self._build_mini(self)
         self.bind("<Destroy>", self._destroyed, add="+")
 
+    def _build_filters(self,parent):
+        self.filter_host=ttk.Frame(self.winfo_toplevel())
+        self.filter_host.pack(in_=parent,fill='x')
+        parent=self.filter_host
+        strip=ttk.Frame(parent);strip.pack(fill='x')
+        canvas=tk.Canvas(strip,height=self.px(34),bg=BG,highlightthickness=0)
+        sx=ttk.Scrollbar(strip,orient='horizontal',command=canvas.xview)
+        canvas.configure(xscrollcommand=sx.set);canvas.pack(fill='x');sx.pack(fill='x')
+        inner=ttk.Frame(canvas);canvas.create_window(0,0,window=inner,anchor='nw')
+        inner.bind('<Configure>',lambda _e:canvas.configure(scrollregion=canvas.bbox('all')))
+        for name in FACETS:
+            button=ttk.Radiobutton(inner,text=name,variable=self.facet,value=name,command=self.changed,style='Toolbutton')
+            button.pack(side='left',padx=2)
+            button.bind('<FocusIn>',lambda _e,b=button:canvas.xview_moveto(max(0,b.winfo_x()/max(1,inner.winfo_width()))))
+        canvas.bind('<MouseWheel>',lambda e:canvas.xview_scroll(-1 if e.delta>0 else 1,'units'))
+        tools=FlowBar(parent);tools.pack(fill='x',pady=3)
+        tools.add(ttk.Label(tools,text='View sort'))
+        sorter=ttk.Combobox(tools,textvariable=self.sort,values=SORTS,state='readonly',width=18);tools.add(sorter)
+        sorter.bind('<<ComboboxSelected>>',lambda _e:self.changed())
+        tools.add(ttk.Label(tools,text='Contains'))
+        entry=ttk.Entry(tools,textvariable=self.query,width=18);tools.add(entry)
+        entry.bind('<Return>',lambda _e:self.changed())
+        tools.add(ttk.Button(tools,text='Filter',command=self.changed))
+        tools.add(ttk.Button(tools,text='Clear / surrounding',command=self.show_surrounding))
+        tools.add(ttk.Label(tools,text='Card display'))
+        ttk.Style(self).map('CardView.TCombobox',fieldbackground=[('readonly','#18283c')],foreground=[('readonly','#e1e9f5')])
+        cards=ttk.Combobox(tools,textvariable=self.card_view,values=CARD_VIEWS,state='readonly',width=18,style='CardView.TCombobox')
+        tools.add(cards);cards.bind('<<ComboboxSelected>>',lambda _e:self.changed())
+        tools.add(ttk.Label(tools,text='Missing field'))
+        missing=ttk.Combobox(tools,textvariable=self.card_missing_view,values=tuple(MISSING_VIEWS),state='readonly',width=18,style='CardView.TCombobox')
+        tools.add(missing);missing.bind('<<ComboboxSelected>>',lambda _e:self.changed())
+
+    def move_filters(self, parent):
+        self.filter_host.pack_forget()
+        ancestor=parent
+        while ancestor is not None and not hasattr(ancestor,'_aurora_scroll_owner'):ancestor=getattr(ancestor,'master',None)
+        self.filter_host._aurora_scroll_owner=getattr(ancestor,'_aurora_scroll_owner',None)
+        if parent is not None:
+            options={'in_':parent,'fill':'x'}
+            if parent is self.main:options['before']=self.transcript_frame
+            self.filter_host.pack(**options)
+
+    def set_workspace_mode(self, enabled):
+        self.workspace_mode=bool(enabled)
+        if self.popout is None:
+            if enabled and not self.preferences.get('workspace_mini_visible',False):self.mini.grid_remove()
+            else:self.mini.grid()
+        self.schedule_draw()
+
+    def show_surrounding(self):
+        selected=self.selected_message();self.facet.set('All');self.sort.set('Original order');self.query.set('')
+        if selected and selected.get('role') in {'system','developer'}:self.system.set(True)
+        if selected and selected.get('role')=='command':self.commands.set(True)
+        self.changed()
+        if self.selected_message_id in self.line_ranges:self.text.see(self.line_ranges[self.selected_message_id][0])
+
     def _destroyed(self, event):
         if event.widget is self:
+            if self.filter_host.winfo_exists():self.filter_host.destroy()
             if self._draw_after is not None:
                 self.after_cancel(self._draw_after)
                 self._draw_after = None
@@ -164,6 +325,13 @@ class ConversationNavigator(ttk.Frame):
 
     def select_message(self, event):
         index = self.text.index(f"@{event.x},{event.y}")
+        self.select_message_index(index)
+
+    def select_keyboard_message(self, event):
+        if event.keysym in {'Up','Down','Left','Right','Home','End','Prior','Next'}:
+            self.select_message_index(self.text.index('insert'))
+
+    def select_message_index(self, index):
         self.selected_message_id = next((key for key, (start, end) in self.line_ranges.items()
             if self.text.compare(start, "<=", index) and self.text.compare(index, "<=", end)), None)
         self.highlight_selection()
@@ -174,7 +342,17 @@ class ConversationNavigator(ttk.Frame):
             self.text.tag_add("selected_message", *self.line_ranges[self.selected_message_id])
 
     def selected_message(self):
-        return next((row for row in self.rows if row["message_id"] == self.selected_message_id), None)
+        displayed = next((row for row in self.rows if row["message_id"] == self.selected_message_id), None)
+        return resolve_conversation_source_row(self.snapshot, self.mode.get(), displayed)
+
+    def select_snapshot_message(self, displayed, mode):
+        """Accept a detached viewer selection only at the same current row revision."""
+        self.selected_message_id = None
+        source = resolve_conversation_source_row(self.snapshot, mode, displayed) if mode == self.mode.get() else None
+        if source and sum(row['message_id'] == source['message_id'] for row in self.rows) == 1:
+            self.selected_message_id = source['message_id']
+        self.highlight_selection()
+        return self.selected_message_id is not None
 
     def schedule_draw(self):
         if self._draw_after is None and self.winfo_exists():
@@ -187,6 +365,7 @@ class ConversationNavigator(ttk.Frame):
         if parent is self:
             self.mini.grid(row=0, column=0 if self.side == "left" else 2,
                            sticky="nw" if self.collapsed and self.side == "left" else "nsew", padx=3)
+            if getattr(self,'workspace_mode',False) and not self.preferences.get('workspace_mini_visible',False):self.mini.grid_remove()
         else:
             self.mini.pack(fill="both", expand=True)
         if self.collapsed:
@@ -236,13 +415,20 @@ class ConversationNavigator(ttk.Frame):
         self.schedule_draw()
 
     def _remember(self):
-        self.preferences.update(conversation_metadata=self.metadata.get(), conversation_commands=self.commands.get(),
+        self.preferences['conversation_card_view'] = self.card_view.get()
+        self.preferences['conversation_card_missing_view'] = self.card_missing_view.get()
+        self.preferences.update(conversation_facet=self.facet.get(),conversation_sort=self.sort.get(),conversation_metadata=self.metadata.get(), conversation_commands=self.commands.get(),
             conversation_send_feedback=self.send_feedback.get(), legacy_chat_popout=self.legacy_popout.get(),
             conversation_mini_mode=self.mini_mode.get(), conversation_model_budgets=self.budgets,
             conversation_mini_style=self.mini_style.get(),
             conversation_mini_side=self.side, conversation_mini_collapsed=self.collapsed)
 
     def toggle_collapse(self):
+        if getattr(self,'workspace_mode',False):
+            if self.popout is not None:self.dock('right')
+            self.preferences['workspace_mini_visible']=False
+            self.set_workspace_mode(True)
+            return
         if self.popout is not None:
             self.dock("right")
         self.collapsed = not self.collapsed
@@ -250,6 +436,7 @@ class ConversationNavigator(ttk.Frame):
         self._remember()
 
     def dock(self, side="right"):
+        if getattr(self,'workspace_mode',False):self.preferences['workspace_mini_visible']=True
         self.side, self.collapsed = side, False
         # Destroy the old child before its top-level; keep the main transcript intact.
         if self.mini is not None:
@@ -262,6 +449,7 @@ class ConversationNavigator(ttk.Frame):
         self._remember()
 
     def detach(self):
+        if getattr(self,'workspace_mode',False):self.preferences['workspace_mini_visible']=True
         if self.popout is not None:
             self.popout.lift()
             return
@@ -340,9 +528,11 @@ class ConversationNavigator(ttk.Frame):
         ttk.Button(body, text="Reset view defaults", command=self.reset_view).pack(anchor="w")
 
     def reset_view(self):
+        self.card_view.set('Original');self.card_overrides.clear();self.card_missing_view.set('Next available')
         self.preferences["conversation_awaiting_expanded"] = True
         self.send_feedback.set(True)
         self.legacy_popout.set(False)
+        self.facet.set('All');self.sort.set('Original order');self.query.set('')
         self.mode.set("Current context")
         self.system.set(False)
         self.commands.set(False)
@@ -357,14 +547,24 @@ class ConversationNavigator(ttk.Frame):
         self.changed()
 
     def changed(self):
+        self.navigation_notice = ""
         self._remember()
         self.on_change()
 
     def render(self, snapshot):
         self.snapshot = snapshot
-        self.rows, note = select_conversation_rows(snapshot, self.mode.get(), include_system=self.system.get(), include_commands=self.commands.get())
+        include_system=self.system.get() or self.facet.get()=='Init / System / Handoff'
+        include_commands=self.commands.get() or self.facet.get()=='Commands'
+        source_rows,note=select_conversation_rows(snapshot,self.mode.get(),include_system=include_system,include_commands=include_commands)
+        self.rows=filter_rows(source_rows,facet=self.facet.get(),sort=self.sort.get(),query=self.query.get().strip())
+        note=f"{len(self.rows)} of {len(source_rows)} visible-source rows · {self.facet.get()} · {self.sort.get()} · "+note
+        if self.sort.get()=='Last interaction':note+=' Interaction = recorded text edit/policy change only; unknowns last.'
+        if self.navigation_notice:note += ' ' + self.navigation_notice
+        note += ' Card display: '+self.card_view.get()+'; model input unchanged.'
+
         blocks = [conversation_text({"rows": [row]}, show_time=self.times.get(), show_model=self.models.get(),
-                  show_edits=self.edits.get(), show_metadata=self.metadata.get(), decay=snapshot.get("decay", {})) for row in self.rows]
+                  show_edits=self.edits.get(), show_metadata=self.metadata.get(), decay=snapshot.get("decay", {}),
+                  card_view=self.card_overrides.get(row['message_id'],self.card_view.get()),card_missing=MISSING_VIEWS[self.card_missing_view.get()]) for row in self.rows]
         content = "\n\n".join(blocks) or "No messages in this view. Start the runtime or choose another view."
         revision = (content, tuple(row["message_id"] for row in self.rows))
         changed = revision != self._revision
@@ -383,6 +583,12 @@ class ConversationNavigator(ttk.Frame):
                 end = line + block.count("\n")
                 self.line_ranges[row["message_id"]] = (f"{line}.0", f"{end}.end")
                 self.text.tag_add("assistant_role" if row.get("role") == "assistant" else "user_role", f"{line}.0", f"{line}.end")
+                selected_view=self.card_overrides.get(row['message_id'],self.card_view.get())
+                if selected_view!='Original':
+                    preview=card_preview(row,selected_view,missing_view=MISSING_VIEWS[self.card_missing_view.get()])
+                    for notice in preview['notices']:
+                        marker='['+notice+']';offset=block.rfind(marker)
+                        if offset>=0:self.text.tag_add('card_notice',f'{line}.0+{offset}c',f'{line}.0+{offset+len(marker)}c')
                 line = end + 2
             self.text.configure(state="disabled")
             self.highlight_selection()
@@ -404,7 +610,8 @@ class ConversationNavigator(ttk.Frame):
             mini_mode = "SHOW_ALL" if snapshot.get("archive", {}).get("enabled") else "Retained messages"
         elif mini_mode == "Follow conversation":
             mini_mode = self.mode.get()
-        map_rows, _ = select_conversation_rows(snapshot, mini_mode, include_system=self.system.get(), include_commands=self.commands.get())
+        map_rows, _ = select_conversation_rows(snapshot, mini_mode, include_system=include_system, include_commands=include_commands)
+        if self.mini_mode.get()=='Follow conversation':map_rows=list(self.rows)
         windows = estimate_model_windows(map_rows, snapshot.get("models", {}), self.budgets)
         viewable = bool(self.text.winfo_viewable())
         redraw = changed or map_rows != self.map_rows or windows != getattr(self, "windows", []) or viewable != getattr(self, "_viewable", None)
@@ -521,7 +728,7 @@ class ConversationNavigator(ttk.Frame):
             if excluded:
                 label += " · outside context"
             label = self._preview_lines(label, text_width, 1)
-            preview = self._preview_lines(row.get("text", ""), text_width)
+            preview = self._preview_lines(card_text(row,self.card_overrides.get(key,self.card_view.get()),missing_view=MISSING_VIEWS[self.card_missing_view.get()]), text_width)
             bottom = y + (preview.count("\n") + 2) * line_height + self.px(16)
             canvas.create_rectangle(self.px(5), y, right, bottom-self.px(3), fill=CARD, outline=color)
             canvas.create_text(self.px(12), y+self.px(5), text=label, anchor="nw", fill=color,
@@ -573,7 +780,8 @@ class ConversationNavigator(ttk.Frame):
     def _hover(self, event):
         row = self._row_at(event.y)
         if row:
-            text = conversation_text({"rows": [row]}, show_metadata=True, decay=self.snapshot.get("decay", {}))
+            text = conversation_text({"rows": [row]}, show_metadata=True, decay=self.snapshot.get("decay", {}),
+                                     card_view=self.card_overrides.get(row['message_id'],self.card_view.get()),card_missing=MISSING_VIEWS[self.card_missing_view.get()])
             self.hover.set(text[:280].replace("\n", " "))
         else:
             self.hover.set(" · ".join(f"{w['slot']}: {w['model']} ({w['budget'] or '?'} text tokens)" for w in getattr(self, "windows", [])))
@@ -583,10 +791,27 @@ class ConversationNavigator(ttk.Frame):
         if not row:
             return
         key = row["message_id"]
+        self.selected_message_id = None
+        self.navigation_notice = ""
         if key not in self.line_ranges:
-            self.mode.set("SHOW_ALL_FULL_TRANSCRIPT" if key.startswith("event:") else "SHOW_ALL" if self.snapshot.get("archive", {}).get("enabled") else "Retained messages")
+            source_rows, _ = select_conversation_rows(self.snapshot, self.mode.get(), include_system=True, include_commands=True)
+            if not any(source.get('message_id') == key for source in source_rows):
+                self.mode.set("SHOW_ALL_FULL_TRANSCRIPT" if key.startswith("event:") else "SHOW_ALL" if self.snapshot.get("archive", {}).get("enabled") else "Retained messages")
+            if self.facet.get() != 'All' or self.query.get().strip():
+                self.facet.set('All')
+                self.query.set('')
+                self.navigation_notice = "Mini viewer: display filters cleared to reveal the selected message."
+            if row.get('role') in {'system', 'developer'}:self.system.set(True)
+            if row.get('role') == 'command':self.commands.set(True)
+            self._remember()
             self.on_change()
         if key in self.line_ranges:
+            self.selected_message_id = key
             self.text.see(self.line_ranges[key][0])
             self.text.yview(self.line_ranges[key][0])
             self.schedule_draw()
+        else:
+            self.navigation_notice = "Mini-view message is no longer available in this snapshot. No message is selected; refresh and choose again."
+            self.hover.set(self.navigation_notice)
+            self.on_change()
+        self.highlight_selection()

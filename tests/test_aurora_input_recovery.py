@@ -1,3 +1,4 @@
+import ast
 import copy
 import json
 from pathlib import Path
@@ -6,9 +7,41 @@ import os
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
-from aurora_input_recovery import InputRecovery, identity_key, parse_arguments
+from aurora_input_recovery import InputRecovery, InputRecoveryDeliveryError, identity_key, parse_arguments
+
+
+class RuntimeDeliveryGuardTests(unittest.TestCase):
+    def test_required_durability_failure_is_typed_and_terminal_failure_retains_evidence(self):
+        tree = ast.parse((Path(__file__).resolve().parents[1]/'aurora2.py').read_text(encoding='utf-8-sig'))
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'guard_input_delivery')
+        store = SimpleNamespace(delivery=Mock(side_effect=OSError('private failure detail')))
+        diagnostics = Mock()
+        state = {}
+        scope = dict(validate_provider_recovery_delivery=lambda value: None,
+            get_input_recovery=lambda: store, INPUT_RECOVERY_DIAGNOSTICS=diagnostics,
+            set_runtime_value=lambda key, value: state.update({key:value}), InputRecoveryDeliveryError=InputRecoveryDeliveryError)
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'runtime-delivery-guard','exec'),scope)
+        delivery = SimpleNamespace(references=[{'request_id':'fixture'}],inference_request_id='turn',sequence=1,request_started=False)
+        for phase in ('preparing','prepared','submitted'):
+            with self.subTest(phase=phase), self.assertRaises(InputRecoveryDeliveryError) as caught:
+                scope['guard_input_delivery'](delivery,phase)
+            self.assertEqual(caught.exception.phase,phase)
+            self.assertNotIn('private failure detail',str(caught.exception))
+        for phase in ('responded','failed','cancelled','not_sent'):
+            scope['guard_input_delivery'](delivery,phase)
+        self.assertEqual(diagnostics.failure.call_count,7)
+        self.assertNotIn('private failure detail',str(state))
+        store.delivery.reset_mock()
+        delivery.references=[]
+        scope['guard_input_delivery'](delivery,'preparing')
+        store.delivery.assert_not_called()
+        scope['get_input_recovery']=lambda:None
+        delivery.references=[{'request_id':'fixture'}]
+        scope['guard_input_delivery'](delivery,'preparing')
+        store.delivery.assert_not_called()
 
 
 class RecoveryTests(unittest.TestCase):

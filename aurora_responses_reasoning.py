@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import threading
 import uuid
 from dataclasses import dataclass
@@ -107,6 +108,10 @@ class PreparedResponsesRequest:
     payload: dict
     effective_effort: str
     configuration_update_sent: bool
+    navigation_identity: str = ""
+    fresh_chain: bool = False
+    card_identity: str = ""
+    horizon_identity: str = ""
 
 
 class ResponsesReasoningSession:
@@ -133,6 +138,12 @@ class ResponsesReasoningSession:
         self._last_request = {}
         self._blocked_reason = ""
         self._reset_reason = reason
+        self._navigation_identity = ""
+        self._card_identity = ""
+        self._horizon_identity = ""
+        self._horizon_reseeds = 0
+        self._card_reseeds = 0
+        self._navigation_reseeds = 0
 
     def reset(self, reason="explicit_reset"):
         with self._lock:
@@ -152,7 +163,71 @@ class ResponsesReasoningSession:
                 self._pending = None
                 self._blocked_reason = str(reason)[:240]
 
-    def prepare(self, chat_payload, *, base_effort, current_messages=None):
+    def navigation_transition(self, identity="", policy="reject"):
+        """Inspect an explicit context transition; never reset, send or unblock work."""
+        with self._lock:
+            if policy not in {"reject", "fresh_chain_on_change"}:
+                raise ValueError("Unknown Responses navigation policy.")
+            if not isinstance(identity, str) or (identity and not re.fullmatch(r"[0-9a-f]{64}", identity)):
+                raise ValueError("Navigation identity must be an exact SHA-256 or empty for off.")
+            if identity and policy == "reject":
+                raise ResponsesReasoningError("Selected navigation requires explicit fresh_chain_on_change policy on Responses.")
+            changed = bool(self._previous_response_id and identity != self._navigation_identity)
+            if changed and policy != "fresh_chain_on_change":
+                raise ResponsesReasoningError("Retained navigation differs. Choose fresh_chain_on_change or explicitly RESET_RESPONSES_SESSION; no request sent.")
+            if self._pending or self._blocked_reason:
+                raise ResponsesReasoningError("Responses session is busy or blocked; a navigation change cannot reset uncertain work.")
+            return dict(policy=policy, action=("replace" if identity else "remove") if changed else
+                        "continue" if self._previous_response_id else "initial",
+                        navigation_identity=identity, prior_navigation_identity=self._navigation_identity,
+                        prior_response_id=self._previous_response_id, fresh_chain=changed,
+                        inherits_previous_response=bool(self._previous_response_id and not changed),
+                        remote_history_deleted=False)
+
+    def context_transition(self, navigation_identity="", navigation_policy="reject", *, card_identity="", card_policy="reject",
+                           horizon_identity="", horizon_policy="reject"):
+        """One chain decision for independently opted-in navigation, cards and horizons."""
+        with self._lock:
+            transition = self.navigation_transition(navigation_identity, navigation_policy)
+            if card_policy not in ("reject", "fresh_chain_on_change"):
+                raise ValueError("Unknown Responses card policy.")
+            if not isinstance(card_identity,str) or (card_identity and not re.fullmatch(r"[0-9a-f]{64}",card_identity)):
+                raise ValueError("Card identity must be an exact SHA-256 or empty for off.")
+            if card_identity and card_policy == "reject":
+                raise ResponsesReasoningError("Selected cards require explicit fresh_chain_on_change on Responses.")
+            changed = bool(self._previous_response_id and card_identity != self._card_identity)
+            if changed and card_policy != "fresh_chain_on_change":
+                raise ResponsesReasoningError("Retained cards differ; choose fresh_chain_on_change or explicitly RESET_RESPONSES_SESSION.")
+            if changed:
+                transition.update(fresh_chain=True, inherits_previous_response=False,
+                    action="replace" if navigation_identity or card_identity else "remove")
+            transition.update(card_identity=card_identity,prior_card_identity=self._card_identity,card_policy=card_policy,
+                card_action=("replace" if card_identity else "remove") if changed else
+                    "continue" if self._previous_response_id else "initial")
+            if horizon_policy not in ("reject", "fresh_chain_on_change"):
+                raise ValueError("Unknown Responses horizon policy.")
+            if not isinstance(horizon_identity,str) or (horizon_identity and not re.fullmatch(r"[0-9a-f]{64}",horizon_identity)):
+                raise ValueError("Horizon identity must be an exact SHA-256 or empty for legacy.")
+            if horizon_identity and horizon_policy == "reject":
+                raise ResponsesReasoningError("Selected horizons require explicit fresh_chain_on_change on Responses.")
+            horizon_changed = bool(self._previous_response_id and horizon_identity != self._horizon_identity)
+            if horizon_changed and horizon_policy != "fresh_chain_on_change":
+                raise ResponsesReasoningError("Retained horizons differ; choose fresh_chain_on_change or explicitly RESET_RESPONSES_SESSION.")
+            if horizon_changed:
+                transition.update(fresh_chain=True, inherits_previous_response=False,
+                    action="replace" if navigation_identity or card_identity or horizon_identity else "remove")
+            # Keep legacy transition output intact. With horizons present, removing
+            # another selected component still reseeds a selected context.
+            if horizon_identity and transition['fresh_chain']:
+                transition['action'] = 'replace'
+            transition.update(horizon_identity=horizon_identity,prior_horizon_identity=self._horizon_identity,
+                horizon_policy=horizon_policy,
+                horizon_action=("replace" if horizon_identity else "remove") if horizon_changed else
+                    "continue" if self._previous_response_id else "initial")
+            return transition
+
+    def prepare(self, chat_payload, *, base_effort, current_messages=None, navigation_identity="", navigation_policy="reject",
+                card_identity="", card_policy="reject", horizon_identity="", horizon_policy="reject"):
         with self._lock:
             if self._pending:
                 raise ResponsesReasoningError("Only one Responses request may own this session.")
@@ -160,6 +235,8 @@ class ResponsesReasoningSession:
                 raise ResponsesReasoningError("Responses session is blocked; inspect Model Status and RESET_RESPONSES_SESSION().")
             if self._last_input_tokens >= self.max_input_tokens:
                 raise ResponsesReasoningError("Responses context budget reached; explicitly reset the session. Automatic truncation is disabled.")
+            transition = self.context_transition(navigation_identity, navigation_policy,card_identity=card_identity,card_policy=card_policy,
+                horizon_identity=horizon_identity,horizon_policy=horizon_policy)
             if chat_payload.get("model") != ASTRA_MODEL:
                 raise ValueError("The adaptive Responses transport requires exactly gpt-6-astra.")
             allowed = {"model", "messages", "reasoning_effort", "verbosity", "max_tokens", "max_completion_tokens"}
@@ -168,9 +245,11 @@ class ResponsesReasoningSession:
             desired = chat_payload.get("reasoning_effort") or base_effort
             build_reasoning_configuration_update(base_effort)
             update = build_reasoning_configuration_update(desired)
-            original = self._base_effort or base_effort
-            effective_before = self._effective_effort or original
-            continuing = bool(self._previous_response_id)
+            original = base_effort if transition['fresh_chain'] else self._base_effort or base_effort
+            effective_before = original if transition['fresh_chain'] else self._effective_effort or original
+            continuing = transition['inherits_previous_response']
+            if continuing and (navigation_identity or card_identity or horizon_identity) and current_messages is None:
+                raise ValueError("Continuing selected context requires explicit incremental messages; no full-history append fallback.")
             messages = current_messages if continuing and current_messages is not None else chat_payload.get("messages")
             items = responses_input_messages(messages)
             output_limit = self.max_output_tokens
@@ -197,12 +276,14 @@ class ResponsesReasoningSession:
                 payload["text"] = {"verbosity": verbosity}
             if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > self.max_request_bytes:
                 raise ValueError("Responses request exceeds the byte budget; no request sent.")
-            request = PreparedResponsesRequest(uuid.uuid4().hex, self._generation, payload, desired, changed)
+            request = PreparedResponsesRequest(uuid.uuid4().hex, self._generation, payload, desired, changed,
+                                              navigation_identity, transition['fresh_chain'], card_identity, horizon_identity)
             self._pending = request.request_id
             self._last_request = {"request_id": request.request_id, "status": "prepared",
                                   "request_level_effort": original, "selected_effort": desired,
                                   "configuration_update_sent": changed,
-                                  "continued_from": self._previous_response_id}
+                                  "continued_from": self._previous_response_id if continuing else "",
+                                  "context_transition": transition}
             return request
 
     def complete(self, request, data):
@@ -227,6 +308,14 @@ class ResponsesReasoningSession:
             self._effective_effort = request.effective_effort
             self._reported_effort = reasoning.get("effort", "") if isinstance(reasoning, dict) else ""
             self._previous_response_id = response_id
+            if request.fresh_chain:
+                if self._navigation_identity != request.navigation_identity:self._navigation_reseeds += 1
+                if self._card_identity != request.card_identity:self._card_reseeds += 1
+                if self._horizon_identity != request.horizon_identity:self._horizon_reseeds += 1
+                self._completed_responses = 0
+            self._navigation_identity = request.navigation_identity
+            self._card_identity = request.card_identity
+            self._horizon_identity = request.horizon_identity
             self._completed_responses += 1
             self._last_input_tokens = input_tokens
             self._last_cached_tokens = cached if isinstance(cached, int) and not isinstance(cached, bool) and cached >= 0 else None
@@ -261,6 +350,9 @@ class ResponsesReasoningSession:
                     "api_reported_effort": self._reported_effort, "completed_responses": self._completed_responses,
                     "last_input_tokens": self._last_input_tokens, "last_cached_tokens": self._last_cached_tokens,
                     "last_request": copy.deepcopy(self._last_request), "blocked_reason": blocked_reason,
+                    "navigation_identity": self._navigation_identity, "navigation_reseeds": self._navigation_reseeds,
+                    "card_identity": self._card_identity, "card_reseeds": self._card_reseeds,
+                    "horizon_identity": self._horizon_identity, "horizon_reseeds": self._horizon_reseeds,
                     "reset_reason": self._reset_reason, "max_output_tokens": self.max_output_tokens,
                     "max_input_tokens": self.max_input_tokens, "max_request_bytes": self.max_request_bytes,
                     "provider_history": "previous_response_id; store=true; ids remain in this process only",

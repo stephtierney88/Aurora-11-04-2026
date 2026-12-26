@@ -63,6 +63,8 @@ SHELL_BUILTINS = (
     "settings",
     "history",
     "complete",
+    "direct",
+    "chats",
     "exit",
     "quit",
 )
@@ -203,6 +205,9 @@ def shell_history_is_sensitive(command_line: Any) -> bool:
         not normalized
         or len(normalized) > SHELL_HISTORY_MAX_LINE_CHARS
         or SHELL_SENSITIVE_PATTERN.search(normalized)
+        or normalized.lower() == "chats"
+        or normalized.lower().startswith(("direct ", "chats ", "chat_workspace("))
+        or "CHAT_WORKSPACE(" in normalized.upper()
     )
 
 
@@ -500,6 +505,21 @@ def command_command(args: argparse.Namespace) -> int:
     if not command_text:
         raise SystemExit("aurora command requires command text")
     return submit_command(args, command_text)
+
+
+def chats_command(args: argparse.Namespace) -> int:
+    """Submit one bounded structured Chat operation to the existing controller."""
+    from aurora_chat_operator import MAX_REQUEST_BYTES, encode_request, validate_request
+    from aurora_agent_manifest import _unique_object
+    value={"action":"status"}
+    if args.request_file is not None:
+        with args.request_file.open('rb') as handle:raw=handle.read(MAX_REQUEST_BYTES+1)
+        if len(raw)>MAX_REQUEST_BYTES:raise ValueError('Chat request file exceeds24 KiB.')
+        value=validate_request(json.loads(raw,object_pairs_hook=_unique_object))
+    status=build_operator_status(args.root)
+    if not status.get('runtime',{}).get('running'):
+        raise ValueError('Start the intended runtime before sending a Chat operation; nothing queued.')
+    return submit_command(args,encode_request(**value),subject='[AURORA CLI CHATS]')
 
 
 def capture_command(args: argparse.Namespace) -> int:
@@ -973,6 +993,11 @@ def complete_shell_line(
                     candidates = ["--json"]
                 else:
                     candidates = []
+        elif head == "direct":
+            candidates = (["policy", "preview", "run", "inspect"] if len(prior) == 1 else
+                          ["--binding", "--request", "--state-root", "--expected-review", "--request-id", "--disk-only-writes"])
+        elif head == "chats":
+            candidates = ["--request-file", "--wait", "--no-wait", "--timeout", "--request-id", "--json"]
         elif head == "commands":
             if lowered[-1:] == ["--category"]:
                 candidates = sorted(
@@ -1038,6 +1063,8 @@ def _print_shell_help() -> None:
     print("  command <RAW> | send <RAW> | or enter a known Aurora command directly")
     print("  commands [query] | settings list|get|describe|version|preview|apply|rollback")
     print("  history [show] | history clear --yes | complete <partial line>")
+    print("  direct policy|preview|run|inspect (explicit file/Python route; no history logging)")
+    print("  chats [--request-file FILE] (operator Chat status/action; no shell-history logging)")
     print("  help [command] | exit [code] | quit")
     print("Tab completes shell commands, Aurora commands, setting keys, and enum/boolean values.")
     print("The shell has no operating-system command escape and never replays uncertain mutations.")
@@ -1336,6 +1363,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
+    from aurora_direct_commands import add_direct_parser
+    add_direct_parser(subparsers)
 
     status_parser = subparsers.add_parser("status", help="Read the exported Aurora runtime status.")
     status_parser.add_argument("--watch", action="store_true")
@@ -1362,6 +1391,11 @@ def build_parser() -> argparse.ArgumentParser:
     command_parser.add_argument("command_text", nargs="+")
     _add_wait_options(command_parser)
     command_parser.set_defaults(handler=command_command)
+
+    chats_parser = subparsers.add_parser("chats", help="Scoped Chat status or a structured operator request file.")
+    chats_parser.add_argument("--request-file", type=Path)
+    _add_wait_options(chats_parser)
+    chats_parser.set_defaults(handler=chats_command)
 
     capture_parser = subparsers.add_parser("capture", help="Request a one-off Aurora screenshot capture.")
     capture_parser.add_argument("action", nargs="?", choices=["now"], default="now")

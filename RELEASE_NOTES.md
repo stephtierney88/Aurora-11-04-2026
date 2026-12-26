@@ -1,29 +1,23 @@
-# Aurora 2 · Preview 84 · November 6, 2026
+# Aurora 2 · Preview 388 · December 26, 2026
 
-Annotated tag: `preview-2026.11.06-r84`. This cumulative preview includes implementations 55–84 after public Preview 54. [Upgrade instructions](UPGRADING.md) and [version identity](VERSIONING.md).
+This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.26-r388`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
 
-## Changes since the previous public snapshot
+## What changed since Preview 84
 
-- Dynamic task flow: retained operator objectives, exact-task cancellation/context steering, clearer progress/outcomes, optional batch-end capture, capture-only handling and bounded observation waits. Legacy modes remain available.
-- Memory: selectable recent-journal ordering, stale-goal/completion reconciliation and explicit horizon-to-goal identity. Planning entries remain plans rather than automatically executed commands.
-- Recovery: optional durable queued input, restart holding, explicit cancellation/retry, terminal-text compaction preserving identity hashes, exact-receipt reconciliation, readiness/diagnostic acknowledgement and capacity reporting.
-- Execution inspector: frozen correlated task/request/frame/action/receipt evidence, exact artifact checks, explicit saved snapshots, opt-in bounded recording, historical browsing and explicit previewed retention. Historical inspection never replays desktop actions.
-- New archive command: `PREVIEW_INPUT_RECOVERY_ARCHIVE([limit=1000])` reports deterministic selected identity records, bytes/digest and hypothetical capacity savings. No archive is written or activated; no duplicate hashes are removed and no migration occurs.
-- Saved-defaults repair: capture-command policy now round-trips through the shared profile contract; omitted fields in old partial profiles retain their effective values.
-- Consistent release title/build metadata, annotated-tag conventions and a file-hashed sanitized public snapshot. Shorter public setup guides explain paused startup, cancellation, defaults and separate-folder upgrades.
+- Open **Chats** to keep drafts, saved context, history, queue entries and route choices by conversation. Check the effective Subscription or API route before sending. A new request can use the shared sequential model slot once it is free.
+- Inspect the context shelf before sending. Review available sources, draft and queued versions, and recorded evidence. Description and Summary views can link back to bounded originals. Request inclusion is a separate choice.
+- Use the docked or pop-out console to discover and inspect Chat data. Moving the console preserves drafts, selections and pending observations.
+- Select files under an authorized workspace root for bounded reading. Review a single-file proposal, compare the diff, then explicitly preview and apply it. Inspect the resulting receipt and backup. Direct file and Python tools require their own configuration.
+- Search historical messages, annotations and transcript metadata. Optional recording, verified archives, compact history and expanded planning horizons provide additional ways to manage long sessions.
+- Durable recovery now supports verified archive activation. The original read-only preview remains available. Restart and cancellation handling preserve evidence of uncertain delivery. A concurrent first-open fix protects transcript initialization.
+- The optional **Support Aurora** reminder has a weekly cap, a 30-day snooze and a permanent opt-out. Profile links open on request. Reminders run in the Control Panel and stay out of model requests.
 
-Inventory: **410 bindings / 180 reviewed contracts / 54 settings / 24 views**. These counts describe breadth; reviewed contracts are a subset of command bindings. Existing commands, aliases, legacy states and optional settings remain.
+## Operating boundaries
 
-## Evidence and limits
+The catalogue contains 445 runtime and 19 desktop bindings. The panel exposes 27 views and 76 registered settings. Existing legacy controls and command aliases remain available. Use [the operator guide](README_FOR_AI.md) for discovery and [the human guide](README_FOR_HUMANS.md) for setup.
 
-Earlier production-loop subscription tests used provider-reported `gpt-6.1-sol` at low effort. A scoped 20-minute comparison completed parcel delivery and used 173 game commands, including 25 two-game-command batches, with no failed assistant batches or reviewed memory commands. One Init, retained operator projection and image were present in each of 161 requests. Batch-end capture retained 162 frames versus 303 for the matched legacy-policy run; selected frames remained fresh. This is one stochastic comparison, not proof of general speed or full game completion. Pewter was not reached; ledges/dialogue still exposed hesitant behavior.
+Checks covered isolated installation, guarded synthetic runtime and panel workflows, duplicate handling, archive recovery, and snapshot integrity. Test inputs and providers were synthetic. Live provider endurance, broad display scaling and desktop calibration remain separate checks. Temporary child reviewers and concurrent agent workspaces are planned in the [roadmap](docs/notes/aurora_runtime_roadmap.md).
 
-Prior subscription inference and one-turn Sol → Astra → Sol restoration were verified in scoped tests. Long-session OAuth refresh, account/model availability and broad desktop/browser acceptance remain open. No automatic API-billing fallback is promised.
+## Release verification
 
-Preview 84 is checked with unit tests, guarded fake-provider/synthetic-capture runtime fixtures, hidden-Tk regressions and sanitized-export checks. Native input/capture/gameplay is currently paused after reported lag. Offline success does not qualify visible layout, display calibration or extended gameplay. No new live run is claimed for this release.
-
-Next recovery stage: verified archive activation/lookup with migration and interruption tests. Then granular memory/projection and outstanding retrieval/command contracts. Exact historical inference replay, complete message/person search and fully editable flow graphs remain later work. See [roadmap](docs/notes/aurora_runtime_roadmap.md).
-
-## Distribution
-
-Windows-first technical preview. Python 3.11/3.12 recommended. Public history is separate from private development. Personal notes/reviews, credentials, runtime state, screenshots, recordings, ROMs and saves are excluded; only named UI artwork ships. Automated pattern/configured-secret scans reduce risk but are not a formal security audit.
+The public snapshot includes a file list, SHA-256 digests and the release identity in `SNAPSHOT.json`. See [versioning](VERSIONING.md) for the relationship between the source revision, snapshot and tag.

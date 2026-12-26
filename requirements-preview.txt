@@ -19,3 +19,5 @@ ffmpeg-python==0.2.0
 tzdata>=2024.1
 # Included optional OBS read-only adapter and its offline protocol tests.
 websockets>=15,<16
+# Local file drag-and-drop in Summary View; file-picker fallback remains available.
+tkinterdnd2==0.4.4.1

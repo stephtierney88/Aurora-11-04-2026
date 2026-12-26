@@ -61,7 +61,17 @@ class CommandCatalogTests(unittest.TestCase):
             self.assertEqual(contract["result"]["receipt_field"], "setting_results")
         self.assertIn("SET_REASONING_EFFORT", rows["SET_SESSION_REASONING_EFFORT"]["aliases"])
         self.assertIn("SET_SESSION_REASONING_EFFORT", rows["SET_REASONING_EFFORT"]["aliases"])
-        self.assertEqual(sum(row["contract"]["parameter_validation"] == "pre_dispatch" for row in rows.values()), 180)
+        self.assertEqual(sum(row["contract"]["parameter_validation"] == "pre_dispatch" for row in rows.values()), 257)
+        for name in ("SHOW_DIRECT_TOOLS", "RUN_DIRECT_TOOL", "READ_DIRECT_OUTPUT", "SEARCH_ARCHIVED_MESSAGES"):
+            self.assertEqual(rows[name]["contract"]["parameter_validation"], "pre_dispatch")
+        self.assertEqual(rows['APPLY_HORIZON_REFRESH']['contract']['max_arguments'], 2)
+        self.assertIn('aurora_horizon_publication_commands.py', self.catalog['source_hashes'])
+        self.assertIn('aurora_selected_source_commands.py', self.catalog['source_hashes'])
+        self.assertIn('aurora_message_card_reads.py', self.catalog['source_hashes'])
+        self.assertIn('aurora_message_card_search.py', self.catalog['source_hashes'])
+        self.assertEqual(rows['SEARCH_MESSAGE_CARDS']['contract']['max_arguments'], 1)
+        self.assertEqual(rows['READ_MESSAGE_CARD']['contract']['max_arguments'], 5)
+        self.assertEqual(rows['READ_SELECTED_SOURCE']['contract']['max_arguments'], 6)
         self.assertEqual(rows['STEER_TASK']['contract']['actor'], 'operator_only')
         self.assertEqual(rows['SHOW_TASK_CONTEXT']['contract']['max_arguments'], 1)
         self.assertEqual(rows['CANCEL_ACTIVE_WORK_IF_TASK']['signature'], 'CANCEL_ACTIVE_WORK_IF_TASK(task_id)')
@@ -83,6 +93,60 @@ class CommandCatalogTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "stale"):
                 load_command_catalog(root)
 
+    def test_context_mark_contract_changes_invalidate_published_catalog(self):
+        with tempfile.TemporaryDirectory(prefix="aurora-context-mark-catalog-") as folder:
+            root = Path(folder)
+            path = root / "aurora_reference_maps/commands/commands.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.catalog), encoding="utf-8")
+            authority = root / "aurora_context_mark_controls.py"
+            authority.write_bytes((ROOT / authority.name).read_bytes())
+            self.assertEqual(len(load_command_catalog(root)), len(self.catalog["commands"]))
+            with authority.open("a", encoding="utf-8") as handle:
+                handle.write("\n# changed mark contract\n")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                load_command_catalog(root)
+
+    def test_image_policy_contract_changes_invalidate_published_catalog(self):
+        with tempfile.TemporaryDirectory(prefix="aurora-image-policy-catalog-") as folder:
+            root = Path(folder)
+            path = root / "aurora_reference_maps/commands/commands.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.catalog), encoding="utf-8")
+            authority = root / "aurora_image_history_controls.py"
+            authority.write_bytes((ROOT / authority.name).read_bytes())
+            self.assertEqual(len(load_command_catalog(root)), len(self.catalog["commands"]))
+            with authority.open("a", encoding="utf-8") as handle:
+                handle.write("\n# changed image policy contract\n")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                load_command_catalog(root)
+
+    def test_retention_policy_contract_changes_invalidate_published_catalog(self):
+        with tempfile.TemporaryDirectory(prefix="aurora-retention-policy-catalog-") as folder:
+            root = Path(folder)
+            path = root / "aurora_reference_maps/commands/commands.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.catalog), encoding="utf-8")
+            authority = root / "aurora_retention_controls.py"
+            authority.write_bytes((ROOT / authority.name).read_bytes())
+            self.assertEqual(len(load_command_catalog(root)), len(self.catalog["commands"]))
+            with authority.open("a", encoding="utf-8") as handle:
+                handle.write("\n# changed image policy contract\n")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                load_command_catalog(root)
+
+    def test_summary_contract_changes_invalidate_published_catalog(self):
+        with tempfile.TemporaryDirectory(prefix="aurora-summary-catalog-") as folder:
+            root=Path(folder)
+            path=root/"aurora_reference_maps/commands/commands.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(self.catalog),encoding="utf-8")
+            authority=root/"aurora_summary_context.py"
+            authority.write_bytes((ROOT/authority.name).read_bytes())
+            self.assertEqual(len(load_command_catalog(root)),len(self.catalog['commands']))
+            with authority.open('a',encoding='utf-8') as handle:handle.write('\n# changed summary contract\n')
+            with self.assertRaisesRegex(ValueError,'stale'):load_command_catalog(root)
+
     def test_task_contract_changes_invalidate_published_catalog(self):
         with tempfile.TemporaryDirectory(prefix="aurora-task-catalog-") as folder:
             root = Path(folder)
@@ -96,6 +160,20 @@ class CommandCatalogTests(unittest.TestCase):
                 handle.write("\n# changed task outcome contract\n")
             with self.assertRaisesRegex(ValueError, "stale"):
                 load_command_catalog(root)
+
+    def test_horizon_draft_contract_changes_invalidate_published_catalog(self):
+        for name in ('aurora_horizon_draft.py', 'aurora_horizon_draft_commands.py'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory(prefix='aurora-draft-catalog-') as folder:
+                root = Path(folder)
+                path = root / 'aurora_reference_maps/commands/commands.json'
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(self.catalog), encoding='utf-8')
+                authority = root / name
+                authority.write_bytes((ROOT / name).read_bytes())
+                self.assertEqual(len(load_command_catalog(root)), len(self.catalog['commands']))
+                authority.write_text(authority.read_text(encoding='utf-8') + '\n# changed draft contract\n', encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'stale'):
+                    load_command_catalog(root)
 
     def test_goal_contract_changes_invalidate_published_catalog(self):
         with tempfile.TemporaryDirectory(prefix="aurora-goal-catalog-") as folder:

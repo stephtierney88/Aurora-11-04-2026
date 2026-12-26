@@ -13,12 +13,22 @@ from aurora_command_catalog import build_command_catalog, load_generated_catalog
 from aurora_command_protocol import split_command_batch
 from aurora_control_plane import journal_offsets, wait_for_command_receipt
 from aurora_conversation import conversation_text
-from aurora_panel_layout import CollapsibleSection, FlowBar, ui_scale, wrap_packed_labels
+from aurora_panel_layout import CollapsibleSection, FlowBar, bind_label_wrap, ui_scale, wrap_packed_labels
 from aurora_settings_registry import SETTING_DEFINITIONS, coerce_setting_value
 from aurora_task_continuation import task_outcome_summary, task_budget_summary
 
 BG, CARD, INK, MUTED = "#0b1020", "#131c2b", "#e9eef5", "#a9b8cb"
 GREEN, YELLOW, PURPLE = "#8ce0b5", "#f2cd70", "#c2adf5"
+RECEIPT_PAGE_CHARACTERS = 32000
+
+
+def receipt_text_page(text, page=0):
+    """Bound rendering without discarding any part of the received document."""
+    count = max(1, (len(text) + RECEIPT_PAGE_CHARACTERS - 1) // RECEIPT_PAGE_CHARACTERS)
+    index = max(0, min(count - 1, page))
+    start = index * RECEIPT_PAGE_CHARACTERS
+    end = min(len(text), start + RECEIPT_PAGE_CHARACTERS)
+    return dict(text=text[start:end], index=index, pages=count, start=start, end=end, total=len(text))
 
 
 def preview_default_changes():
@@ -246,6 +256,8 @@ class Switchboard(ttk.Frame):
         self.rows = load_switchboard_catalog(root)
         self.variables, self.observed, self.readbacks, self.dirty = {}, {}, {}, set()
         self.readback_labels, self._readback_details = {}, {}
+        self.setting_help_labels = {}
+        self.setting_controls = {}
         self.sliders = {}
         self.receipts, self.pending = queue.Queue(), None
         self._flow_signature = None
@@ -348,6 +360,10 @@ class Switchboard(ttk.Frame):
         self.graph.bind("<Button-1>", self.graph_click)
         self.graph.bind("<Motion>", self.graph_hover)
         self.graph.bind("<Leave>", self.hide_init_tip)
+        from aurora_summary_panel import SummaryPanel
+        self.summary_panel = SummaryPanel(self.winfo_toplevel(), self)
+        self.summary_panel.pack(in_=self, fill='x', pady=8)
+        self.context_workspace_link = ttk.Button(self,text='Context workspace → sources, summaries and pinned controls',command=lambda:self.app.show_tab('Context'))
 
         commands = CollapsibleSection(self, "Command desk — prepare in yellow, run in green", expanded=False)
         self.commands_section = commands
@@ -365,22 +381,26 @@ class Switchboard(ttk.Frame):
         self.category.trace_add("write", self.filter_commands)
         table = ttk.Frame(commands.body)
         table.pack(fill="x", pady=8)
+        table.columnconfigure(0, weight=1)
+        table.rowconfigure(0, weight=1)
         self.tree = ttk.Treeview(table, columns=("command", "category"), show="headings", height=7, selectmode="browse")
         self.tree.heading("command", text="Command (select to inspect)")
         self.tree.heading("category", text="Subsystem")
         self.tree.column("command", width=370, minwidth=180)
         self.tree.column("category", width=180, minwidth=100)
         scroll = ttk.Scrollbar(table, command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scroll.set)
-        scroll.pack(side="right", fill="y")
-        self.tree.pack(fill="both", expand=True)
+        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
+        scroll.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        self.tree.grid(row=0, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", self.select_command)
         self.tree.bind("<Double-1>", lambda _e: self.prepare_selected())
         self.command_detail = tk.StringVar(value="Choose a command. Selecting is read-only; double-click prepares it.")
         ttk.Label(commands.body, textvariable=self.command_detail, wraplength=800, foreground=MUTED).pack(fill="x")
         actions = FlowBar(commands.body)
         actions.pack(fill="x", pady=8)
-        actions.add(ttk.Button(actions, text="Prepare selected", style="SwitchPrepare.TButton", command=self.prepare_selected))
+        self.prepare_selected_button = actions.add(ttk.Button(actions, text="Prepare selected", style="SwitchPrepare.TButton", command=self.prepare_selected))
         self.run_selected_button = actions.add(ttk.Button(actions, text="Run selected", style="SwitchRun.TButton", command=self.run_selected))
         actions.add(ttk.Button(actions, text="Commands help", command=lambda: app.show_tab("Commands")))
         actions.add(ttk.Button(actions, text="Reset to preview defaults", command=self.open_defaults))
@@ -397,12 +417,23 @@ class Switchboard(ttk.Frame):
         ttk.Label(commands.body, textvariable=self.command_status, wraplength=800, style="Muted.TLabel").pack(fill="x")
         details = CollapsibleSection(commands.body, "Receipt & output details", expanded=False)
         details.pack(fill="x", pady=8)
+        self._receipt_text, self._receipt_source, self._receipt_page = "", "", 0
+        self.receipt_page_status = tk.StringVar(value="No receipt received yet.")
+        page_label = ttk.Label(details.body, textvariable=self.receipt_page_status, wraplength=800, style="Muted.TLabel")
+        page_label.pack(fill="x", pady=(0, 4))
+        bind_label_wrap(page_label)
+        pages = FlowBar(details.body)
+        pages.pack(fill="x", pady=(0, 4))
+        self.receipt_previous = pages.add(ttk.Button(pages, text="Previous receipt page", state="disabled", command=lambda: self.move_receipt_page(-1)))
+        self.receipt_next = pages.add(ttk.Button(pages, text="Next receipt page", state="disabled", command=lambda: self.move_receipt_page(1)))
         self.output = tk.Text(details.body, height=9, wrap="word", bg=CARD, fg=INK, relief="flat", state="disabled")
+        self.output.bind('<Tab>', lambda _event: (self.output.tk_focusNext().focus_set(), 'break')[1])
+        self.output.bind('<Shift-Tab>', lambda _event: (self.output.tk_focusPrev().focus_set(), 'break')[1])
         outscroll = ttk.Scrollbar(details.body, command=self.output.yview)
         self.output.configure(yscrollcommand=outscroll.set)
         outscroll.pack(side="right", fill="y")
         self.output.pack(fill="both", expand=True)
-        ttk.Label(details.body, text="Receipts show delivery/execution evidence. Read-command prose remains in Chat / terminal; no replay on timeout.",
+        ttk.Label(details.body, text="Pages contain the latest received receipt JSON; each page may be a fragment. Earlier upstream omissions remain unknown. Receipts show delivery/execution evidence, not independent outcome verification. No replay on timeout.",
                   style="Muted.TLabel", wraplength=800).pack(fill="x")
         self.filter_commands()
         graph_section.pack_forget()
@@ -426,7 +457,7 @@ class Switchboard(ttk.Frame):
         self._init_tip = None
         jump = FlowBar(self)
         jump.pack(fill="x", before=graph_section, pady=(0, 8))
-        for label, section in (("Overview", graph_section), ("Switches", self.controls), ("Commands", commands)):
+        for label, section in (("Overview", graph_section), ("Context / summaries", self.summary_panel), ("Switches", self.controls), ("Commands", commands)):
             jump.add(ttk.Button(jump, text=label, command=lambda s=section: self.jump(s)))
         self.init_button = jump.add(ttk.Button(jump, text="Init · contents", command=lambda: self.show_contents("init")))
         self.init_button.bind("<Enter>", self.show_init_tip)
@@ -435,6 +466,10 @@ class Switchboard(ttk.Frame):
         self.bind("<Destroy>", self.hide_init_tip, add="+")
 
     def jump(self, section):
+        workspace=getattr(self.app,'open_workspace',None)
+        if workspace is not None and workspace.enabled and section is self.summary_panel:
+            self.app.show_tab('Context')
+            return
         section.set_expanded(True)
         self.update_idletasks()
         page = self.app.page_views["The Switchboard"]
@@ -486,18 +521,30 @@ class Switchboard(ttk.Frame):
         row.pack(fill="x", pady=(3, 5))
         var = tk.StringVar(value="")
         self.variables[definition.key] = var
-        ttk.Label(row, text=definition.title, foreground=PURPLE).pack(anchor="w")
-        if definition.key.startswith("task.") or definition.key in {"context.init_delivery", "scheduler.readback_wake_enabled", "conversation.input_recovery", "execution.recording"}:
-            ttk.Label(row, text=definition.description + (" Operator only." if definition.operator_only else ""),
-                      style="Muted.TLabel", wraplength=800).pack(fill="x")
+        title = ttk.Label(row, text=definition.title, foreground=PURPLE, wraplength=800)
+        title.pack(fill="x")
+        bind_label_wrap(title)
+        horizon_context_keys = {"goals.horizon_extension", "goals.near_capacity", "goals.extra_long_capacity",
+                                "goals.horizon_context", "goals.horizon_context_rows",
+                                "goals.horizon_context_chars", "goals.horizon_responses"}
+        if definition.key.startswith("task.") or definition.key in horizon_context_keys | {"context.init_delivery", "scheduler.readback_wake_enabled", "conversation.input_recovery", "execution.recording", "goals.horizon_provenance", "goals.horizon_append"}:
+            help_text = definition.description
+            if definition.key in horizon_context_keys:
+                help_text += " " + definition.notes
+            label = ttk.Label(row, text=help_text + (" Operator only." if definition.operator_only else ""),
+                              style="Muted.TLabel", wraplength=800)
+            label.pack(fill="x")
+            bind_label_wrap(label)
+            self.setting_help_labels[definition.key] = label
         controls = FlowBar(row)
         controls.pack(fill="x")
         if definition.value_type == "boolean":
-            controls.add(ttk.Checkbutton(controls, text="Enabled", variable=var, onvalue="true", offvalue="false"))
+            control = ttk.Checkbutton(controls, text="Enabled", variable=var, onvalue="true", offvalue="false")
         elif definition.allowed_values:
-            controls.add(ttk.Combobox(controls, textvariable=var, values=definition.allowed_values, state="readonly", width=23))
+            control = ttk.Combobox(controls, textvariable=var, values=definition.allowed_values, state="readonly", width=23)
         else:
-            controls.add(ttk.Entry(controls, textvariable=var, width=23))
+            control = ttk.Entry(controls, textvariable=var, width=23)
+        self.setting_controls[definition.key] = controls.add(control)
         if definition.key in {"capture.screenshot_interval", "scheduler.heartbeat_seconds", "scheduler.min_gap_seconds"}:
             minimum = float(definition.minimum or 0)
             dial_value = tk.DoubleVar(value=max(minimum, .1))
@@ -511,7 +558,8 @@ class Switchboard(ttk.Frame):
         readback = tk.StringVar(value="Observed: unknown")
         self.readbacks[definition.key] = readback
         label = ttk.Label(row, textvariable=readback, style="Muted.TLabel", wraplength=800)
-        label.pack(anchor="w")
+        label.pack(fill="x")
+        bind_label_wrap(label)
         self.readback_labels[definition.key] = label
         var.trace_add("write", lambda *_a, key=definition.key: self.mark_dirty(key))
 
@@ -532,6 +580,8 @@ class Switchboard(ttk.Frame):
     def refresh_setting_feedback(self, key):
         """Show unsubmitted edits beside the control without changing readback authority."""
         observed = self._readback_details.get(key, "Observed: unknown")
+        if not self._fresh and key in self._readback_details:
+            observed = "Inactive / stale — historical readback. " + observed
         draft = self.variables[key].get()
         dirty = key in self.dirty
         prefix = f"Draft: {draft or '(empty)'} — not applied. " if dirty else ""
@@ -563,6 +613,7 @@ class Switchboard(ttk.Frame):
         page = self.app.page_views["The Switchboard"]
         offset = row.winfo_rooty() - page.inner.winfo_rooty()
         page.canvas.yview_moveto(max(0, offset / max(1, page.inner.winfo_height())))
+        self.setting_controls[key].focus_set()
 
     def open_defaults(self):
         self.app.show_tab("The Switchboard")
@@ -606,6 +657,7 @@ class Switchboard(ttk.Frame):
         if current and self.tree.exists(current):
             self.tree.selection_set(current)
         self.count.set(f"{len(self.tree.get_children())} / {len(self.rows)} bindings")
+        self.select_command()
 
     def selected(self):
         selected = self.tree.selection()
@@ -615,6 +667,11 @@ class Switchboard(ttk.Frame):
         row = self.selected()
         if row:
             self.command_detail.set(f"{row['signature']}\n{row['summary']}\nSource: {row['source']['file']}:{row['source']['line']} · {row['signature_source']}")
+        else:
+            self.command_detail.set("No commands match these filters. Clear or change the search; your command draft is unchanged."
+                                    if not self.tree.get_children() else "Choose a command. Selecting is read-only; double-click prepares it.")
+        self.prepare_selected_button.state(["!disabled"] if row else ["disabled"])
+        self.run_selected_button.state(["!disabled"] if row and self._fresh and not self.pending else ["disabled"])
 
     def prepare_selected(self):
         row = self.selected()
@@ -640,6 +697,12 @@ class Switchboard(ttk.Frame):
         text = self.editor.get("1.0", "end-1c").strip() if text is None else text
         try:
             validate_switchboard_batch(text, self.rows)
+            # Context dialogs use this shared command route even when the
+            # Switchboard has never been displayed. Recheck the authority at
+            # submission rather than trusting a hidden view's cached flag.
+            status, _snapshot = self.app._get_control_panel_settings_snapshot()
+            age = (status.get("state") or {}).get("age_seconds")
+            self._fresh = bool((status.get("runtime") or {}).get("running")) and age is not None and age <= 10
             if not self._fresh:
                 raise ValueError("Runtime inactive or state stale. Start / refresh it before running commands.")
             if self.pending:
@@ -657,12 +720,43 @@ class Switchboard(ttk.Frame):
     def wait_receipt(self, record, offsets):
         try:
             result = wait_for_command_receipt(self.root, record["request_id"], client_id=record["client_id"],
-                                              offsets=offsets, timeout_seconds=20, poll_interval_seconds=.1)
+                                              offsets=offsets, timeout_seconds=120 if any(name in str(record.get('text','')).upper() for name in ('AURORA_COMPACTION','COMPACT_CONTEXT','REFERENCE_SUMMARY')) else 20, poll_interval_seconds=.1)
         except Exception as error:
             result = {"status": "unknown", "reason": str(error), "request_id": record["request_id"]}
         self.receipts.put(result)
 
+    def set_receipt_output(self, result, source):
+        """Freeze the received document; identical refreshes preserve reading state."""
+        text = json.dumps(result, indent=2, ensure_ascii=False)
+        if (text, source) == (self._receipt_text, self._receipt_source):
+            return
+        self._receipt_text, self._receipt_source, self._receipt_page = text, source, 0
+        self.render_receipt_page()
+
+    def move_receipt_page(self, direction):
+        page = receipt_text_page(self._receipt_text, self._receipt_page + direction)
+        if page['index'] != self._receipt_page:
+            self._receipt_page = page['index']
+            self.render_receipt_page()
+
+    def render_receipt_page(self):
+        page = receipt_text_page(self._receipt_text, self._receipt_page)
+        self.receipt_page_status.set(
+            f"{self._receipt_source} · Page {page['index'] + 1} of {page['pages']} · "
+            f"characters {page['start'] + 1 if page['total'] else 0:,}–{page['end']:,} of {page['total']:,}. "
+            + ("More received text is on the other pages." if page['pages'] > 1 else "Entire received receipt is shown."))
+        self.output.configure(state="normal")
+        self.output.delete("1.0", "end")
+        self.output.insert("1.0", page['text'])
+        self.output.tag_remove("sel", "1.0", "end")
+        self.output.mark_set("insert", "1.0")
+        self.output.configure(state="disabled")
+        self.output.yview_moveto(0)
+        self.receipt_previous.state(["!disabled"] if page['index'] > 0 else ["disabled"])
+        self.receipt_next.state(["!disabled"] if page['index'] + 1 < page['pages'] else ["disabled"])
+
     def update_state(self, force=False):
+        self.summary_panel.update_state()
         # Full transaction/version evidence remains in expanded switches and
         # Dashboard; long hashes should not dominate the compact model picker.
         self.model_status.configure(text=self.app.settings_transaction_status_var.get().split(" | version ")[0])
@@ -688,18 +782,13 @@ class Switchboard(ttk.Frame):
         receipt_signature = json.dumps(transaction, sort_keys=True)
         if transaction and receipt_signature != self._settings_receipt_signature:
             self._settings_receipt_signature = receipt_signature
-            self.output.configure(state="normal")
-            self.output.delete("1.0", "end")
-            self.output.insert("1.0", json.dumps(transaction, indent=2, ensure_ascii=False)[:32000])
-            self.output.configure(state="disabled")
+            self.set_receipt_output(transaction, 'Settings receipt')
         while not self.receipts.empty():
             result = self.receipts.get_nowait()
             self.pending = None
+            self.summary_panel.receive_receipt(result)
             self.command_status.set(f"Receipt: {result.get('status', result.get('outcome_status', 'unknown'))} · {result.get('reason', '')} · inspect details / Dashboard")
-            self.output.configure(state="normal")
-            self.output.delete("1.0", "end")
-            self.output.insert("1.0", json.dumps(result, indent=2, ensure_ascii=False)[:32000])
-            self.output.configure(state="disabled")
+            self.set_receipt_output(result, 'Command receipt')
         try:
             status, snapshot = self.app._get_control_panel_settings_snapshot()
             active = bool((status.get("runtime") or {}).get("running"))
@@ -728,12 +817,14 @@ class Switchboard(ttk.Frame):
         except (OSError, ValueError) as error:
             self._fresh = False
             self.hint.set(f"Observed settings unavailable: {error}")
+            for key in self.variables:
+                self.refresh_setting_feedback(key)
         available = self._fresh and self.app.settings_transaction_pending is None
         for button in (self.preview_button, self.apply_button, self.model_apply_button):
             button.state(["!disabled"] if available else ["disabled"])
         self.rollback_button.state(["!disabled"] if available and self.app.settings_transaction_last_rollback_handle else ["disabled"])
-        for button in (self.run_button, self.run_selected_button):
-            button.state(["!disabled"] if self._fresh and not self.pending else ["disabled"])
+        self.run_button.state(["!disabled"] if self._fresh and not self.pending else ["disabled"])
+        self.select_command()
         self.draw_flow()
 
     def draw_flow(self, force=False):

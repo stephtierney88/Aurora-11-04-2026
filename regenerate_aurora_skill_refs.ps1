@@ -20,11 +20,13 @@ function Sync-InstalledSkillReferences {
         $exportSkillRoot = Join-Path $exportCodexRoot 'skills'
     }
     $layout = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'tools\aurora_maps\reference_layout.json') -Raw | ConvertFrom-Json
+    $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'aurora_reference_maps\manifest.json') -Raw | ConvertFrom-Json
+    $navigationFiles = @($manifest.output_sha256.PSObject.Properties.Name | Where-Object { $_ -like 'runtime/symbols-*' -or $_ -like 'runtime/skeleton-*' })
     $groups = @(
         @{Name='aurora2-command-catalog'; Files=@($layout.commands.PSObject.Properties.Value)},
         @{Name='aurora2-program-map-lite'; Files=@($layout.runtime.lite)},
-        @{Name='aurora2-program-map-deep'; Files=@($layout.runtime.PSObject.Properties | Where-Object Name -NE 'lite' | ForEach-Object Value)},
-        @{Name='aurora2-control-panel-map'; Files=@($layout.ui.PSObject.Properties.Value)}
+        @{Name='aurora2-program-map-deep'; Files=@($layout.runtime.PSObject.Properties | Where-Object Name -NE 'lite' | ForEach-Object Value) + $navigationFiles},
+        @{Name='aurora2-control-panel-map'; Files=@($layout.ui.PSObject.Properties.Value) + $navigationFiles}
     )
     foreach ($group in $groups) {
         $target = Join-Path (Join-Path $exportSkillRoot $group.Name) 'references'

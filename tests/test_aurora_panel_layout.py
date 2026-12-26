@@ -140,6 +140,19 @@ class LayoutTests(unittest.TestCase):
             window.after_idle.call_args.args[0]()
         self.assertEqual(window.geometry.call_count, 1)
 
+    def test_popout_destroy_cancels_pending_placement_only_for_its_window(self):
+        window = Mock()
+        window.after_idle.return_value = 'owned-placement'
+        with patch("aurora_panel_layout.monitor_work_areas", return_value=[(0, 0, 1280, 720)]):
+            fit_popout_window(window, 1000, 800)
+        destroy = window.bind.call_args.args[1]
+        destroy(SimpleNamespace(widget=Mock()))
+        window.after_cancel.assert_not_called()
+        destroy(SimpleNamespace(widget=window))
+        window.after_cancel.assert_called_once_with('owned-placement')
+        destroy(SimpleNamespace(widget=window))
+        window.after_cancel.assert_called_once()
+
     def test_removed_monitor_and_oversized_window_stay_reachable(self):
         result = clamp_window_geometry({"x": 5000, "y": -2000, "width": 4000, "height": 3000},
                                        [(0, 0, 1280, 720)])

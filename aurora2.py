@@ -31,6 +31,12 @@ import multiprocessing
 from scipy.io.wavfile import write
 import tempfile
 import uuid
+from aurora_context_accounting import AccountingLedger, RequestAccounting, inspect_payload, source_manifest
+import aurora_card_projection as card_projection
+from aurora_navigation_context import prepare_navigation, navigation_preparation_audit, responses_navigation_identity, with_retained_attachments, NavigationContextError
+import aurora_transcript_runtime as transcript_runtime
+import aurora_message_policy as message_policy
+CONTEXT_ACCOUNTING_LEDGER = AccountingLedger()
 import ffmpeg
 from getpass import getpass
 import json
@@ -54,8 +60,16 @@ from aurora_codex_oauth import CodexOAuthError, CodexOAuthManager
 from aurora_conversation import (build_conversation_snapshot, build_init_context, build_prompt_materials,
     ensure_message_ids, CONVERSATION_ARCHIVE)
 from aurora_history_controls import current_history_actor, history_actor_scope
-from aurora_delivery_receipts import TrackedInput, queued_input_identities, delivery_turn, current_delivery
-from aurora_input_recovery import InputRecovery, RecoveryDiagnostics, recovery_readiness, identity_key as recovery_identity_key, parse_arguments as parse_input_recovery_arguments
+from aurora_image_history_controls import parse_image_history_arguments, image_history_policy_snapshot
+from aurora_retention_controls import parse_retention_arguments, retention_policy_snapshot
+from aurora_context_mark_controls import (TYPE_ALIASES as CONTEXT_MARK_TYPE_ALIASES,
+    APPROVAL_STATES as CONTEXT_MARK_APPROVAL_STATES, parse_context_mark_arguments,
+    validate_mark_type, validate_mark_approval, parse_inclusion_boolean, review_timestamp_fresh,
+    context_publication_scope, context_publication_started, context_publication_completed,
+    context_state_evidence, finish_context_result)
+from aurora_delivery_receipts import TrackedInput, queued_input_identities, delivery_turn, current_delivery, validate_response_origin, bind_response_origin
+from aurora_message_routes import validate_message_route_intent, MessageRouteError
+from aurora_input_recovery import InputRecovery, InputRecoveryDeliveryError, RecoveryArchiveCommitUncertain, RecoveryDiagnostics, recovery_readiness, identity_key as recovery_identity_key, parse_arguments as parse_input_recovery_arguments
 from aurora_task_continuation import (TaskContinuation, CommandReadbacks, prepare_init_delivery,
                                       TASK_CONTROL_COMMANDS, TASK_CONTROL_RESULT_SCHEMA, parse_task_control_arguments,
                                       TASK_BUDGET_RESULT_SCHEMA, USAGE_BUDGET_STOP_REASONS,
@@ -81,8 +95,19 @@ from aurora_default_profiles import (
 from aurora_runtime_work import BoundedModelIO, CancellationDomain, WorkCancelled
 from aurora_gameplay_scene import classify_scene
 from aurora_goal_store import Goal, GOAL_LOCK, LIST_FIELDS as GOAL_LIST_FIELDS, encode_goals, decode_goals, read_document as read_goal_document, write_document as write_goal_document, validate_document as validate_goal_document, parse_task_file_arguments
+from aurora_horizon_provenance import make_write_evidence
 from aurora_goal_store import MEMORY_COMMANDS, MEMORY_RESULT_SCHEMA, parse_memory_command_arguments
 from aurora_horizon_identity import HorizonIdentityLedger, HORIZON_FIELDS, parse_identity_arguments
+from aurora_horizon_preview import build_horizon_refresh_preview
+from aurora_horizon_draft import build_horizon_preservation_draft
+from aurora_horizon_draft_commands import parse_draft_arguments, preservation_draft_view
+from aurora_horizon_publication import publish_horizon_selection, HorizonPublicationUncertain
+from aurora_horizon_publication import publish_horizon_append, horizon_append_snapshot_version
+from contextlib import nullcontext
+from aurora_horizon_publication_commands import parse_publication_arguments
+import aurora_horizon_bundle as horizon_bundle
+from aurora_horizon_publication import horizon_extension_snapshot, inspect_horizon_extension, publish_horizon_extension
+from aurora_horizon_extension_commands import parse_extension_arguments
 from aurora_command_contracts import parse_boolean_command_arguments
 from aurora_episodic_retrieval import (
     RETRIEVAL_OPTION_DEFAULTS, finite_number, normalize_retrieval_options,
@@ -102,6 +127,7 @@ from aurora_retrieval_results import (
 from aurora_history_controls import (
     HISTORY_RESULT_SCHEMA, parse_history_arguments, history_exemption, history_text,
     history_summary, plan_history_change, save_history_export,
+    prompt_history_entry, read_handoff_source, handoff_duplicate,
 )
 from aurora_pending_commands import (
     PENDING_WRAPPER_MODES, PendingCommandLedger, pending_entry_available,
@@ -426,6 +452,9 @@ MODEL_WORK = CancellationDomain()
 COMMAND_WORK = CancellationDomain()
 TASK_CONTINUATION = TaskContinuation()
 COMMAND_READBACKS = CommandReadbacks()
+DIRECT_TOOLS = None  # Explicit startup selection; never inferred from model text.
+CHAT_OPERATOR = None  # Explicit operator catalog selection; no automatic reopen/run.
+READBACK_OPERATOR = None  # Explicit operator-owned recovery lifetime; never automatic.
 HELD_INPUTS = HeldInputLedger()
 MODEL_IO = BoundedModelIO()
 MODEL_TRANSPORT = 'chat_completions'
@@ -534,12 +563,25 @@ READONLY_OPERATOR_COMMANDS = {
     "SHOW_SECURITY",
 }
 READONLY_OPERATOR_COMMANDS.update({
+    "SHOW_DIRECT_TOOLS", "READ_DIRECT_OUTPUT",
+    "READ_SELECTED_SOURCE",
+    "READ_MESSAGE_CARD",
+    "SEARCH_MESSAGE_CARDS",
+    "SEARCH_ARCHIVED_MESSAGES",
+    "SHOW_MESSAGE_POLICY",
+    "SHOW_SUMMARY_CONTEXT",
     "SHOW_INPUT_RECOVERY",
     "SHOW_INPUT_RECOVERY_STATUS",
+    "INSPECT_INPUT_RECOVERY_STORAGE",
     "PREVIEW_INPUT_RECOVERY_COMPACTION",
     "PREVIEW_INPUT_RECOVERY_ARCHIVE",
+    "PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION",
     "PREVIEW_INPUT_RECONCILIATION",
     "SHOW_HORIZON_ENTRIES",
+    "SHOW_EXTENDED_HORIZONS",
+    "PREVIEW_HORIZON_CONTEXT",
+    "PREVIEW_HORIZON_REFRESH",
+    "DRAFT_HORIZON_REFRESH",
     "SHOW_TASK_STATUS",
     "SHOW_TASK_CONTEXT",
     "SHOW_REFERENCE_TOPICS",
@@ -747,6 +789,8 @@ def create_default_runtime_state():
         "episodic_memory_last_summary_hash": "",
         "episodic_memory_last_snapshot_at_epoch": 0.0,
         "episodic_memory_last_search_query": "",
+        "episodic_memory_last_retrieval_query": "",
+        "episodic_memory_last_lexical_search": {},
         "episodic_memory_last_retrieval_count": 0,
         "episodic_memory_last_retrieval_summary": "",
         "episodic_memory_last_retrieval_items": [],
@@ -760,6 +804,10 @@ def create_default_runtime_state():
         "episodic_memory_planning_assist_cooldown_turns": EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS,
         "episodic_memory_planning_last_query": "",
         "episodic_memory_planning_last_query_source_mix": [],
+        "episodic_memory_planning_last_retrieval_sources": [],
+        "episodic_memory_planning_sources_known": False,
+        "episodic_memory_planning_last_retrieval_id": "",
+        "episodic_memory_planning_last_decision_retrieval_id": "",
         "episodic_memory_planning_last_count": 0,
         "episodic_memory_planning_last_summary": "",
         "episodic_memory_planning_last_backend": "",
@@ -936,6 +984,7 @@ class AgentState:
         self.known_failures = []
         self.candidate_alternatives = []
         self.horizon_identity = None
+        self.horizon_extension = None
         self.pinned_immediate_actions = []
         self.pinned_short_term_actions = []
         self.mid_term_context = []
@@ -1687,17 +1736,37 @@ def build_registered_settings_runtime_state():
             "capture_command_policy": CAPTURE_COMMAND_POLICY,
             "capture_geometry_policy": CAPTURE_GEOMETRY_POLICY,
             "capture_target": CAPTURE_TARGET,
+            "capture_resize_policy": CAPTURE_RESIZE_POLICY,
             "capture_request_timeout_seconds": CAPTURE_REQUEST_TIMEOUT_SECONDS,
             "capture_request_max_attempts": CAPTURE_REQUEST_MAX_ATTEMPTS,
             "gameplay_scene_policy": GAMEPLAY_SCENE_POLICY,
             "goal_save_format": GOAL_SAVE_FORMAT,
             "hierarchy_dispatch": HIERARCHY_DISPATCH,
             "horizon_sync": HORIZON_SYNC,
+            "horizon_provenance": HORIZON_PROVENANCE,
+            "horizon_append": HORIZON_APPEND,
+            "horizon_extension": HORIZON_EXTENSION,
+            "horizon_context": HORIZON_CONTEXT,
+        "horizon_responses": HORIZON_RESPONSES,
+            "horizon_context_rows": HORIZON_CONTEXT_ROWS,
+            "horizon_context_chars": HORIZON_CONTEXT_CHARS,
+            "near_horizon_capacity": NEAR_HORIZON_CAPACITY,
+            "extra_long_horizon_capacity": EXTRA_LONG_HORIZON_CAPACITY,
             "journal_order": JOURNAL_ORDER,
             "completed_projection": COMPLETED_GOAL_PROJECTION,
+            "inferred_goal_policy": INFERRED_GOAL_POLICY,
             "input_recovery": INPUT_RECOVERY_MODE,
+            "input_recovery_archives": INPUT_RECOVERY_ARCHIVES,
             "assistant_policy": ASSISTANT_POLICY,
             "init_delivery": INIT_DELIVERY_MODE,
+            "context_accounting": CONTEXT_ACCOUNTING_MODE,
+            "message_policy": MESSAGE_POLICY_MODE,
+            "transcript": TRANSCRIPT_MODE,
+            "context_model_limits": CONTEXT_MODEL_LIMITS,
+            "context_navigation": CONTEXT_NAVIGATION,
+            "card_projection": CONTEXT_CARD_PROJECTION,
+            "selected_source_reads": SELECTED_SOURCE_READS,
+            "compaction_advisory_percent": COMPACTION_ADVISORY_PERCENT,
             "load_live_init_prompt": bool(LOAD_LIVE_INIT_PROMPT),
         },
         "models": {
@@ -2578,6 +2647,7 @@ def perform_model_http_request(packet, cancellation_token):
     request_headers, resolved_mode, source = headers()
     cancellation_token.check()
     evidence.attempt(packet["payload"], "responses" if packet["url"].endswith("/responses") else "chat_completions", resolved_mode)
+    cancellation_token.check()
     response = requests.post(
         packet["url"], headers=request_headers,
         json=packet["payload"], timeout=packet["timeout"],
@@ -2588,6 +2658,7 @@ def perform_model_http_request(packet, cancellation_token):
         request_headers, resolved_mode, source = headers(force_refresh=True)
         cancellation_token.check()
         evidence.attempt(packet["payload"], "responses" if packet["url"].endswith("/responses") else "chat_completions", resolved_mode)
+        cancellation_token.check()
         response = requests.post(
             packet["url"], headers=request_headers,
             json=packet["payload"], timeout=packet["timeout"],
@@ -2607,12 +2678,35 @@ def service_runtime_control_during_model_wait():
     write_control_panel_state_snapshot()
 
 
+def current_turn_auth_mode():
+    """Use this turn's explicit selection without changing global auth settings."""
+    route = getattr(current_delivery(), 'route_intent', None)
+    return route['mode'] if route is not None else AUTH_MODE
+
+
+def validate_message_route_permission(route):
+    route = validate_message_route_intent(route)
+    if route is None:
+        return
+    if not is_operator_authorized():
+        raise MessageRouteError('Operator authorization is required for an explicit message route.')
+    if route['mode'] != AUTH_MODE:
+        try:
+            require_runtime_setting_unlocked('auth', 'Message route override')
+        except (ValueError, RuntimeError) as error:
+            raise MessageRouteError(str(error)) from error
+
+
 def post_openai_model_request(payload, endpoint, timeout=None, *, selection=None):
     global _last_auth_resolution
+    selected_route = getattr(current_delivery(), 'route_intent', None)
+    if selected_route is not None:
+        validate_message_route_permission(selected_route)
+    payload = copy.deepcopy(payload)
     packet = {
         "payload": payload, "timeout": timeout if timeout is not None else 60,
         "url": f"https://api.openai.com/v1/{endpoint}",
-        "auth": {"mode": AUTH_MODE, "api_key": API_KEY, "subscription_policy": SUBSCRIPTION_POLICY,
+        "auth": {"mode": current_turn_auth_mode(), "api_key": API_KEY, "subscription_policy": SUBSCRIPTION_POLICY,
                  "cache_path": str(CODEX_OAUTH_CACHE_FILE or codex_oauth_cache_path),
                  "auth_path": str(CODEX_OAUTH_AUTH_FILE or "")},
     }
@@ -2621,7 +2715,20 @@ def post_openai_model_request(payload, endpoint, timeout=None, *, selection=None
     delivery = current_delivery()
     tracked = delivery is not None and delivery.phase == "prepared" and endpoint in {"chat/completions", "responses"}
     from aurora_execution_evidence import TransportEvidence, observe_transport
-    evidence = TransportEvidence(payload, selection)
+    accounting = None
+    if CONTEXT_ACCOUNTING_MODE == 'request':
+        try:
+            accounting = RequestAccounting(payload,
+                request_id=delivery.inference_request_id if tracked else 'aux-'+uuid.uuid4().hex,
+                task_id=getattr(delivery,'task_id','') if tracked else '', purpose='turn' if tracked else 'auxiliary',
+                sources=getattr(delivery,'context_sources',()) if tracked else (),
+                assembled=getattr(delivery,'assembled_accounting',None) if tracked else None,
+                limits=CONTEXT_MODEL_LIMITS, advisory_percent=COMPACTION_ADVISORY_PERCENT)
+            CONTEXT_ACCOUNTING_LEDGER.add(accounting)
+            runtime_state['context_accounting_error']=''
+        except Exception as error:
+            runtime_state['context_accounting_error']=type(error).__name__
+    evidence = TransportEvidence(payload, selection, accounting=accounting)
     if tracked:
         # ContextVars do not cross the network-thread boundary. Carry only frozen
         # local identities in the internal envelope, never in the provider body.
@@ -2641,11 +2748,22 @@ def post_openai_model_request(payload, endpoint, timeout=None, *, selection=None
         response, resolved_mode, source = MODEL_IO.call(
             transport, packet, token, service_control=service_runtime_control_during_model_wait,
         )
+        if accounting is not None:
+            try:accounting.response(response.json())
+            except Exception:pass
     finally:
         snapshot = evidence.snapshot(close=True)
         if tracked:
             delivery.transport_evidence = snapshot
+        if accounting is not None:
+            accounting.close()
+            try:write_chat_history_log('request_context_accounting', context=accounting.snapshot())
+            except Exception:pass  # Observability must not replay or fail an inference.
     token.check()
+    if tracked:
+        delivery.resolved_auth_mode = resolved_mode
+        if delivery.route_intent and resolved_mode != delivery.route_intent['mode']:
+            raise ValueError('Provider route differs from the frozen message route; no fallback or replay.')
     _last_auth_resolution = {"mode": resolved_mode, "source": source, "error": ""}
     update_auth_runtime_state(resolved_mode, source, "")
     if resolved_mode == "openai_chatgpt":
@@ -2657,10 +2775,23 @@ def post_openai_chat_completions(payload, timeout=None):
     return post_openai_model_request(payload, "chat/completions", timeout=timeout)
 
 
-def post_openai_turn_request(payload, *, current_messages, prompt_inclusion_effective=False):
+def post_openai_turn_request(payload, *, current_messages, prompt_inclusion_effective=False, navigation_context_enabled=False, navigation_audit=None, card_projection_enabled=False, card_audit=None, horizon_context_enabled=False, horizon_audit=None, horizon_messages=None):
     """Use one explicit model transport; never fall back or replay after failure."""
     token = MODEL_WORK.current()
-    if AUTH_MODE == "openai_chatgpt":
+    turn_auth_mode = current_turn_auth_mode()
+    horizon_policy=(horizon_audit or {}).get('responses_policy','reject')
+    if horizon_context_enabled and horizon_policy!='fresh_chain_on_change' and not (turn_auth_mode == 'openai_chatgpt' or MODEL_TRANSPORT == 'chat_completions'):
+        raise ResponsesReasoningError('Selected horizon context requires full history or explicit fresh_chain_on_change; route changed before dispatch. No request or fallback.')
+    horizon_identity=''
+    if horizon_audit is not None:
+        from aurora_horizon_context import horizon_request_identity
+        horizon_identity=horizon_request_identity(dict(messages=horizon_messages, audit=horizon_audit))
+        if horizon_identity!=horizon_audit.get('responses_identity'):
+            raise ResponsesReasoningError('Frozen horizon identity changed before dispatch. No request sent.')
+    card_policy=(card_audit or {}).get('responses_policy','reject')
+    if card_projection_enabled and card_policy!='fresh_chain_on_change' and not (turn_auth_mode == "openai_chatgpt" or MODEL_TRANSPORT == "chat_completions"):
+        raise ResponsesReasoningError("Message-card projection requires full history or explicit fresh_chain_on_change; transport changed before dispatch. No fallback.")
+    if turn_auth_mode == "openai_chatgpt":
         RESPONSES_REASONING.invalidate("Subscription route uses explicit full history; adaptive API-key session remains separate.")
         return post_openai_chat_completions(payload, timeout=180)
     if payload.get("service_tier"):
@@ -2668,12 +2799,39 @@ def post_openai_turn_request(payload, *, current_messages, prompt_inclusion_effe
     if MODEL_TRANSPORT == "chat_completions":
         RESPONSES_REASONING.invalidate("An intervening Chat Completions turn requires an explicit Responses reset.")
         return post_openai_chat_completions(payload, timeout=60)
-    if AUTH_MODE != "api_key":
+    if turn_auth_mode != "api_key":
         raise ResponsesReasoningError("Adaptive Responses requires Aurora API-key auth mode.")
+    navigation_policy=(navigation_audit or {}).get('responses_policy','reject')
+    if navigation_context_enabled and navigation_policy=='reject':
+        raise ResponsesReasoningError("Selected navigation context requires full-history transport; the current route changed before dispatch. No request sent or fallback attempted.")
     if prompt_inclusion_effective:
         raise ResponsesReasoningError("Active prompt inclusion/omission filters require the Chat Completions lane until Responses filter parity is proved.")
     base_effort = normalize_reasoning_effort_for_model(DEFAULT_REASONING_EFFORT, ASTRA_MODEL, fallback="low")
-    request = RESPONSES_REASONING.prepare(payload, base_effort=base_effort, current_messages=current_messages)
+    navigation_identity=responses_navigation_identity(navigation_audit) if navigation_audit else ''
+    token.check()
+    request = RESPONSES_REASONING.prepare(payload, base_effort=base_effort, current_messages=current_messages,
+        navigation_identity=navigation_identity,navigation_policy=navigation_policy,
+        card_identity=(card_audit or {}).get('responses_identity',''),card_policy=card_policy,
+        horizon_identity=horizon_identity,horizon_policy=horizon_policy)
+    delivery=current_delivery()
+    if delivery is not None and horizon_audit is not None:
+        transition=RESPONSES_REASONING.snapshot()['last_request']['context_transition']
+        delivery.horizon_context=dict(delivery.horizon_context,responses_transition=transition)
+        runtime_state['last_horizon_context']=dict(delivery.horizon_context,inference_request_id=delivery.inference_request_id)
+        if getattr(delivery,'assembled_accounting',None) is not None:
+            delivery.assembled_accounting['horizon_context']=copy.deepcopy(delivery.horizon_context)
+    if delivery is not None and card_audit is not None:
+        transition=RESPONSES_REASONING.snapshot()['last_request']['context_transition']
+        delivery.card_projection=dict(delivery.card_projection,responses_transition=transition)
+        runtime_state['last_card_projection']=dict(delivery.card_projection,inference_request_id=delivery.inference_request_id)
+        if getattr(delivery,'assembled_accounting',None) is not None:
+            delivery.assembled_accounting['card_projection']=copy.deepcopy(delivery.card_projection)
+    if delivery is not None and navigation_audit is not None:
+        transition=RESPONSES_REASONING.snapshot()['last_request']['context_transition']
+        delivery.navigation_context=dict(delivery.navigation_context,responses_transition=transition)
+        runtime_state['last_navigation_context']=dict(delivery.navigation_context,inference_request_id=delivery.inference_request_id)
+        if getattr(delivery,'assembled_accounting',None) is not None:
+            delivery.assembled_accounting['navigation_context']=copy.deepcopy(delivery.navigation_context)
     try:
         response, mode = post_openai_model_request(request.payload, "responses", timeout=180,
             selection={"effective_effort": request.effective_effort, "configuration_update_sent": request.configuration_update_sent})
@@ -6092,7 +6250,7 @@ def prepare_command_batch(command_text, *, _pending_depth=0, _action_mode=""):
             elif cmd_name.upper() not in command_dispatch:
                 raise CommandSyntaxError(f"Unknown command: {cmd_name}")
             validate_command_arguments(cmd_name, args)
-            if cmd_name.upper() == "OBSERVE_SCREEN_CHANGE" and _pending_depth:
+            if cmd_name.upper() in {"OBSERVE_SCREEN_CHANGE", "OBSERVE_SCREEN_QUIET"} and _pending_depth:
                 raise CommandSyntaxError("Observation waits cannot be stored in pending wrappers; their frame identity is current-only.")
             if cmd_name.upper() in TASK_CONTROL_COMMANDS and _pending_depth:
                 raise CommandSyntaxError("Task controls must run directly in the controller, not inside a pending wrapper.")
@@ -6102,8 +6260,21 @@ def prepare_command_batch(command_text, *, _pending_depth=0, _action_mode=""):
             action_mode = projected_action_mode(cmd_name, args, action_mode)
     if not prepared:
         raise CommandSyntaxError("The request contains no commands.")
-    if len(prepared) != 1 and any(item[1].upper() == "OBSERVE_SCREEN_CHANGE" for item in prepared):
-        raise CommandSyntaxError("OBSERVE_SCREEN_CHANGE requires a standalone batch; inspect its result before issuing input.")
+    if any(item[1].upper() == 'READBACK_RECOVERY' for item in prepared):
+        if len(prepared) != 1 or _pending_depth:
+            raise CommandSyntaxError('Readback recovery requires one direct operator command, not a pending wrapper.')
+    if any(item[1].upper() == 'CHAT_WORKSPACE' for item in prepared):
+        if len(prepared) != 1 or _pending_depth:
+            raise CommandSyntaxError('Chat workspace requires one direct operator command, not a pending wrapper.')
+    if any(item[1].upper() in {'SHOW_DIRECT_TOOLS','RUN_DIRECT_TOOL','READ_DIRECT_OUTPUT'} for item in prepared):
+        if len(prepared) != 1 or _pending_depth:
+            raise CommandSyntaxError('Direct tools require a standalone controller command, not a pending wrapper.')
+    if len(prepared) != 1 and any(item[1].upper() in {'READ_SELECTED_SOURCE','READ_MESSAGE_CARD','SEARCH_MESSAGE_CARDS','SEARCH_ARCHIVED_MESSAGES','FREEZE_MESSAGE_CARD','PUBLISH_MESSAGE_CARD'} for item in prepared):
+        raise CommandSyntaxError('Source/message reads require one command per batch to preserve exact bounded readbacks.')
+    if len(prepared) != 1 and any(item[1].upper() in {"OBSERVE_SCREEN_CHANGE", "OBSERVE_SCREEN_QUIET"} for item in prepared):
+        raise CommandSyntaxError("Observation waits require a standalone batch; inspect its result before issuing input.")
+    if len(prepared) != 1 and any(item[1].upper() in {'AURORA_COMPACTION','COMPACT_CONTEXT','REFERENCE_SUMMARY','CONTEXT_SOURCE'} for item in prepared):
+        raise CommandSyntaxError('Context summary/source operations require a standalone batch; inspect the receipt before continuing.')
     if len(prepared) != 1 and any(item[1].upper() in TASK_CONTROL_COMMANDS for item in prepared):
         raise CommandSyntaxError("Task controls require a standalone batch. Inspect earlier receipts before reporting an outcome.")
     return tuple(prepared)
@@ -6257,6 +6428,13 @@ def extract_command_arguments(command):
     if "(" not in cleaned or ")" not in cleaned:
         return []
     args_str = cleaned[cleaned.find("(") + 1: cleaned.rfind(")")]
+    # This new JSON setting accepts an exact JSON-string wrapper as well as a raw
+    # object. Preserve legacy quoting for every existing command.
+    if cleaned.split('(',1)[0].strip().upper() in {'SET_NAVIGATION_CONTEXT','SET_CARD_PROJECTION'} and args_str.lstrip().startswith('"'):
+        try:value=json.loads(args_str)
+        except ValueError as error:raise CommandSyntaxError('Navigation context wrapper must be one valid JSON string.') from error
+        if not isinstance(value,str):raise CommandSyntaxError('Navigation context requires a JSON object or JSON string.')
+        return [value]
     args = []
     current = []
     quote_char = None
@@ -6725,6 +6903,12 @@ def _build_episodic_embedding_context(query, request, records, check_cancel=None
     )
 
 
+# Lock order: snapshot storage -> retrieval publication. Query readers release
+# storage before publishing results; panel readers never acquire storage here.
+EPISODIC_SNAPSHOT_LOCK = threading.RLock()
+RETRIEVAL_PUBLICATION_LOCK = threading.RLock()
+
+
 def _coerce_episodic_snapshot_count(value):
     try:
         return max(0, int(value))
@@ -6735,18 +6919,19 @@ def _coerce_episodic_snapshot_count(value):
 def _apply_episodic_snapshot_runtime_record(record, snapshot_count=None):
     if not isinstance(record, dict):
         return
-    if snapshot_count is not None:
-        set_runtime_value("episodic_memory_snapshot_count", _coerce_episodic_snapshot_count(snapshot_count))
-    set_runtime_value("episodic_memory_last_snapshot_id", normalize_text_content(record.get("snapshot_id", "")).strip())
-    set_runtime_value("episodic_memory_last_snapshot_timestamp", normalize_text_content(record.get("timestamp", "")).strip())
-    set_runtime_value("episodic_memory_last_snapshot_reason", normalize_text_content(record.get("reason", "")).strip())
-    set_runtime_value("episodic_memory_last_snapshot_summary", normalize_text_content(record.get("summary_text", "")).strip())
-    set_runtime_value("episodic_memory_last_summary_hash", normalize_text_content(record.get("summary_hash", "")).strip())
-    try:
-        last_epoch = float(record.get("created_at_epoch", 0.0) or 0.0)
-    except (TypeError, ValueError):
-        last_epoch = 0.0
-    set_runtime_value("episodic_memory_last_snapshot_at_epoch", last_epoch)
+    with RETRIEVAL_PUBLICATION_LOCK:
+        if snapshot_count is not None:
+            set_runtime_value("episodic_memory_snapshot_count", _coerce_episodic_snapshot_count(snapshot_count))
+        set_runtime_value("episodic_memory_last_snapshot_id", normalize_text_content(record.get("snapshot_id", "")).strip())
+        set_runtime_value("episodic_memory_last_snapshot_timestamp", normalize_text_content(record.get("timestamp", "")).strip())
+        set_runtime_value("episodic_memory_last_snapshot_reason", normalize_text_content(record.get("reason", "")).strip())
+        set_runtime_value("episodic_memory_last_snapshot_summary", normalize_text_content(record.get("summary_text", "")).strip())
+        set_runtime_value("episodic_memory_last_summary_hash", normalize_text_content(record.get("summary_hash", "")).strip())
+        try:
+            last_epoch = float(record.get("created_at_epoch", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            last_epoch = 0.0
+        set_runtime_value("episodic_memory_last_snapshot_at_epoch", last_epoch)
 
 
 def initialize_episodic_memory_runtime_state():
@@ -6761,21 +6946,22 @@ def initialize_episodic_memory_runtime_state():
     set_runtime_value("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)
     set_runtime_value("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K)
     set_runtime_value("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
-    snapshot_count = 0
-    last_record = None
-    if os.path.exists(episodic_memory_path):
-        with open(episodic_memory_path, "r", encoding="utf-8") as memory_file:
-            for raw_line in memory_file:
-                line = raw_line.lstrip("\ufeff").strip()
-                if not line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                snapshot_count += 1
-                last_record = record
-    _apply_episodic_snapshot_runtime_record(last_record or {}, snapshot_count=snapshot_count)
+    with EPISODIC_SNAPSHOT_LOCK:
+        snapshot_count = 0
+        last_record = None
+        if os.path.exists(episodic_memory_path):
+            with open(episodic_memory_path, "r", encoding="utf-8") as memory_file:
+                for raw_line in memory_file:
+                    line = raw_line.lstrip("\ufeff").strip()
+                    if not line:
+                        continue
+                    try:
+                        record = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    snapshot_count += 1
+                    last_record = record
+        _apply_episodic_snapshot_runtime_record(last_record or {}, snapshot_count=snapshot_count)
 
 
 initialize_episodic_memory_runtime_state()
@@ -7220,7 +7406,7 @@ def acquire_runtime_frame(source="capture_worker", replaces_frame_id="", parent_
                 target = ("primary" if options.get("native_cursor_screenshot") else
                           "foreground" if options.get("current_window") else
                           "virtual" if options.get("entire_screen") else "primary")
-            image, geometry = capture_geometry.capture_pixels(ImageGrab.grab, target)
+            image, geometry = capture_geometry.capture_pixels(ImageGrab.grab, target, resize_policy=CAPTURE_RESIZE_POLICY)
         else:
             image = ImageGrab.grab()
             geometry = capture_geometry.FrameGeometry(tuple(image.size), tuple(image.size))
@@ -7395,7 +7581,168 @@ def should_request_turn_after_command_result(action_entry):
     )
 
 
+def provider_recovery_gate(ticket):
+    """Pure live-gate readback; no retries or settings changes."""
+    state = TASK_CONTINUATION.snapshot()
+    if state.get('task_id') != ticket.get('task_id') or state.get('status') != 'running':
+        return 'task_changed_or_stopped'
+    if not (is_agent_running() and SEND_TO_MODEL and ENABLE_MODEL_RESPONSES and
+            TASK_CONTINUATION_MODE == 'bounded' and TASK_PROVIDER_RECOVERY == 'overload_once'):
+        return 'disabled_or_paused'
+    if (MODEL_WORK.snapshot()['generation'] != ticket.get('model_generation') or
+            COMMAND_WORK.snapshot()['generation'] != ticket.get('command_generation')):
+        return 'cancelled_generation'
+    if not get_input_queue_store().empty():
+        return 'operator_input'
+    context = TASK_CONTINUATION.provider_recovery_context(ticket)
+    plan = context.get('plan', {})
+    route_auth = (state.get('route_intent') or {}).get('mode', AUTH_MODE)
+    if route_auth != plan.get('configured_auth') or MODEL_TRANSPORT != plan.get('configured_transport'):
+        return 'route_changed'
+    if plan.get('recovery_readbacks') and READBACK_SCOPE != 'reviewed':
+        return 'readback_scope_changed'
+    current_context = TASK_CONTINUATION.inspect_context(ticket['task_id']).get('context', {})
+    if current_context.get('context_version') != ticket.get('context_version'):
+        return 'task_context_changed'
+    return ''
+
+
+def stop_provider_recovery(ticket, reason):
+    """Stop only this ticket's task and its owned capture request."""
+    with CAPTURE_SERVICE.lock:
+        status = TASK_CONTINUATION.provider_recovery_status()
+        if status.get('ticket') != ticket:
+            return
+        generation = status.get('capture_request_generation')
+        if generation:
+            CAPTURE_SERVICE.cancel_request(generation, 'provider recovery: ' + reason)
+            mirror_capture_service_state()
+        TASK_CONTINUATION.stop_if_current(ticket['task_id'], 'provider_recovery_' + reason)
+
+
+def arm_provider_recovery(delivery, kwargs, token):
+    """An exact failed request may wait; never replay its response or commands."""
+    with SETTINGS_TRANSACTION_LOCK, CAPTURE_SERVICE.lock:
+        if (TASK_PROVIDER_RECOVERY != 'overload_once' or delivery.phase != 'failed'
+                or not SEND_TO_MODEL or not ENABLE_MODEL_RESPONSES or not is_agent_running()
+                or getattr(delivery, 'provider_recovery_ticket', None)):
+            return False
+        token.check()
+        generations = getattr(delivery, 'recovery_generations', {})
+        if generations.get('command_generation') != COMMAND_WORK.snapshot()['generation']:
+            return False
+        plan = getattr(delivery, 'frozen_turn_plan', {})
+        route_auth = (getattr(delivery, 'route_intent', None) or {}).get('mode', AUTH_MODE)
+        if plan.get('configured_auth') != route_auth or plan.get('configured_transport') != MODEL_TRANSPORT:
+            return False
+        frame = kwargs.get('capture_frame') if kwargs.get('image_path') else None
+        manifest = getattr(delivery, 'command_readbacks', {})
+        observation = 'visual' if frame else 'readback' if (
+            kwargs.get('wake_reason') == 'command_readback' and manifest.get('records')) else ''
+        if observation == 'visual' and (CAPTURE_PROVENANCE_POLICY != 'verified' or CAPTURE_GEOMETRY_POLICY != 'verified'
+                or not CAPTURE_SERVICE.is_fresh(frame, dict(CAPTURE_SERVICE.boundary(), after_monotonic=0))
+                or not bool(runtime_state.get('demand_capture_enabled', DEMAND_CAPTURE_ENABLED))):
+            return False
+        generations = dict(generations, context_version=getattr(delivery, 'task_context', {}).get('context_version'))
+        if observation == 'readback':
+            plan = dict(plan, recovery_readbacks=copy.deepcopy(manifest))
+        armed = TASK_CONTINUATION.arm_provider_recovery(delivery.task_id, delivery.inference_request_id,
+            failure=delivery.provider_failure, plan=plan, generations=generations, observation=observation, frame=frame)
+        if armed:
+            set_runtime_value('last_model_turn_status', 'provider_recovery_wait')
+            append_runtime_feedback('Classified overload: one bounded recovery waits five seconds. No actions replayed; task budgets still apply.')
+        return armed
+
+
+def evaluate_provider_recovery(input_pending=False):
+    """Nonblocking scheduler lane; old heartbeat wakes cannot bypass its wait."""
+    with SETTINGS_TRANSACTION_LOCK, CAPTURE_SERVICE.lock:
+        status = TASK_CONTINUATION.provider_recovery_status()
+        if not status['pending']:
+            return None
+        ticket = status['ticket']
+        reason = provider_recovery_gate(ticket)
+        if input_pending:
+            reason = 'operator_input'
+        if not reason and not TASK_CONTINUATION.can_dispatch():
+            reason = 'budget_exhausted'
+        if not reason and status['expired']:
+            reason = 'observation_timeout'
+        if reason:
+            stop_provider_recovery(ticket, reason)
+            return None  # Normal scheduler exposes stopped task, or handles new input.
+        waiting = dict(should_run=False, reasons=[], state='provider_recovery_' + status['state'],
+                       detail='One overload recovery; waiting without replaying commands.')
+        command_busy = (active_command_queue is not None and
+            (bool(getattr(active_command_queue, 'unfinished_tasks', 0)) or not active_command_queue.empty()))
+        result_busy = active_runtime_context is not None and not active_runtime_context.command_result_queue.empty()
+        if command_busy or result_busy or COMMAND_WORK.snapshot()['active_scopes']:
+            return dict(waiting, state='provider_recovery_commands_running')
+        if status['state'] == 'waiting':
+            return dict(waiting, detail=f"Overload recovery in {status['remaining_seconds']:.1f}s; failed usage remains charged/unknown.")
+        capture = CAPTURE_SERVICE.snapshot()
+        if status['state'] == 'observation_needed':
+            if (CAPTURE_PROVENANCE_POLICY != 'verified' or CAPTURE_GEOMETRY_POLICY != 'verified'
+                    or not bool(runtime_state.get('demand_capture_enabled', DEMAND_CAPTURE_ENABLED))
+                    or capture['pending'] or runtime_state.get('turn_scheduler_pending_command_result')):
+                stop_provider_recovery(ticket, 'capture_unavailable')
+                return None
+            boundary = CAPTURE_SERVICE.boundary()
+            generation = CAPTURE_SERVICE.request('provider_recovery', 0, timeout_seconds=10, max_attempts=1)
+            if not TASK_CONTINUATION.bind_provider_recovery_capture(ticket, generation, boundary):
+                CAPTURE_SERVICE.cancel_request(generation, 'provider recovery lost ownership')
+                return None
+            mirror_capture_service_state()
+            screenshot_capture_wake_event.set()
+            return dict(waiting, state='provider_recovery_waiting_capture')
+        frame = copy.deepcopy(runtime_state.get('last_capture_frame') or {})
+        if status['observation'] == 'visual':
+            context = TASK_CONTINUATION.provider_recovery_context(ticket)
+            generation = status['capture_request_generation']
+            if capture['request_generation'] != generation or (capture['current_failure'] or {}).get('generation') == generation:
+                stop_provider_recovery(ticket, 'capture_replaced_or_failed')
+                return None
+            fresh = CAPTURE_SERVICE.is_fresh(frame, context['boundary'])
+            if status['state'] == 'waiting_capture':
+                if not TASK_CONTINUATION.accept_provider_recovery_frame(ticket, frame, fresh=fresh):
+                    return waiting
+                status = TASK_CONTINUATION.provider_recovery_status()
+            if not fresh or frame.get('provenance', {}).get('frame_id') != status['frame_id']:
+                stop_provider_recovery(ticket, 'frame_changed')
+                return None
+        else:
+            frame = {}
+        return dict(should_run=True, reasons=['provider_recovery'], state='ready', provider_ticket=ticket,
+                    capture_frame=frame, omit_capture=not bool(frame), detail='Single bounded overload recovery from current evidence.')
+
+
+def validate_provider_recovery_delivery(delivery):
+    ticket = getattr(delivery, 'provider_recovery_ticket', None)
+    if not ticket:
+        return
+    with SETTINGS_TRANSACTION_LOCK, CAPTURE_SERVICE.lock:
+        reason = provider_recovery_gate(ticket)
+        status = TASK_CONTINUATION.provider_recovery_status()
+        if not reason and (status['ticket'] != ticket or status['state'] != 'reserved'):
+            reason = 'reservation_changed'
+        if not reason and status['observation'] == 'visual':
+            frame = getattr(delivery, 'recovery_frame', {})
+            context = TASK_CONTINUATION.provider_recovery_context(ticket)
+            if (CAPTURE_PROVENANCE_POLICY != 'verified' or CAPTURE_GEOMETRY_POLICY != 'verified'
+                    or frame.get('provenance', {}).get('frame_id') != status['frame_id']
+                    or CAPTURE_SERVICE.snapshot()['request_generation'] != status['capture_request_generation']
+                    or not CAPTURE_SERVICE.is_fresh(frame, context['boundary'])):
+                reason = 'frame_changed'
+        if reason:
+            stop_provider_recovery(ticket, reason)
+            raise WorkCancelled('Provider recovery stopped: ' + reason)
+
+
 def evaluate_turn_scheduler(input_pending=False):
+    recovery_decision = (evaluate_provider_recovery(input_pending=input_pending)
+                         if TASK_CONTINUATION.provider_recovery_status()['pending'] else None)
+    if recovery_decision is not None:
+        return recovery_decision
     if not (SEND_TO_MODEL and ENABLE_MODEL_RESPONSES):
         set_runtime_value("turn_scheduler_pending_reasons", [])
         return {"should_run": False, "reasons": [], "state": "paused", "detail": "live responses disabled"}
@@ -7500,9 +7847,20 @@ def evaluate_turn_scheduler(input_pending=False):
     set_runtime_value("turn_scheduler_pending_reasons", ordered)
 
     if not ordered:
-        waiting = "waiting_capture" if capture_status["pending"] or CAPTURE_MODE == "heartbeat" else "waiting_timer" if TURN_SCHEDULER_HEARTBEAT_SECONDS > 0 else "quiescent"
+        waiting = "waiting_capture" if capture_status["pending"] or capture_status.get("acquisitions_inflight") or CAPTURE_MODE == "heartbeat" else "waiting_timer" if TURN_SCHEDULER_HEARTBEAT_SECONDS > 0 else "quiescent"
         detail = ("no scheduled wake; inspect pending work, request a fresh capture or send operator input" if waiting == "quiescent"
                   else "no wake condition met; waiting for the configured capture/timer event")
+        if waiting == "quiescent" and TASK_CONTINUATION_MODE == "bounded" and TASK_QUIET_RECOVERY == "once" and not MODEL_IO.busy:
+            quiet = TASK_CONTINUATION.quiet_recovery_status()
+            if quiet["state"] == "ready" and (not last_turn_completed_at or now - last_turn_completed_at >= TURN_SCHEDULER_MIN_GAP_SECONDS):
+                set_runtime_value("turn_scheduler_pending_reasons", ["quiet_recovery"])
+                return {"should_run": True, "reasons": ["quiet_recovery"], "state": "ready",
+                        "detail": "one text-only quiet-task reassessment; no automatic action replay",
+                        "quiet_ticket": quiet["ticket"], "omit_capture": True}
+            if quiet["state"] == "waiting":
+                waiting, detail = "quiet_recovery_wait", f"quiet recheck available in {quiet['remaining_seconds']:.1f}s if no normal work arrives"
+            elif quiet["state"] == "used":
+                waiting, detail = "quiet_needs_operator", "one quiet recheck already used; inspect receipts, send guidance, request a fresh capture or Cancel work"
         return {"should_run": False, "reasons": [], "state": waiting, "detail": detail}
 
     if last_turn_completed_at and (now - last_turn_completed_at) < TURN_SCHEDULER_MIN_GAP_SECONDS:
@@ -8147,32 +8505,37 @@ def _history_context_content_type(entry):
     content = entry.get("content")
     if isinstance(content, dict):
         return normalize_text_content(content.get("type", "")).strip()
+    if isinstance(content, str):
+        return "text"
     return ""
 
 
-def _select_recent_prompt_history_from_store(history_store=None):
+def _select_recent_prompt_history_from_store(history_store=None, selection_config=None):
     recent_text_entries = []
     recent_image_entries = []
+    config=selection_config or dict(message_policy=MESSAGE_POLICY_MODE,max_text_messages=MAX_TEXT_CONTEXT_MESSAGES,max_image_messages=MAX_IMAGE_CONTEXT_MESSAGES)
     if history_store is None:
         history_store = get_chat_history_store()
-    history_store = [entry for entry in (history_store or []) if isinstance(entry, dict)]
+    history_store = [prompt_history_entry(entry) for entry in (history_store or []) if isinstance(entry, dict)]
 
     for entry in reversed(history_store):
         content = entry.get("content", {})
-        if content.get("type") == "text" and len(recent_text_entries) < MAX_TEXT_CONTEXT_MESSAGES:
+        if not isinstance(content, dict):
+            continue
+        if content.get("type") == "text" and len(recent_text_entries) < config['max_text_messages']:
             recent_text_entries.append(entry)
-        elif content.get("type") == "image" and len(recent_image_entries) < MAX_IMAGE_CONTEXT_MESSAGES:
+        elif content.get("type") == "image" and len(recent_image_entries) < config['max_image_messages']:
             recent_image_entries.append(entry)
 
         if (
-            len(recent_text_entries) >= MAX_TEXT_CONTEXT_MESSAGES
-            and len(recent_image_entries) >= MAX_IMAGE_CONTEXT_MESSAGES
+            len(recent_text_entries) >= config['max_text_messages']
+            and len(recent_image_entries) >= config['max_image_messages']
         ):
             break
 
     selected_entries = list(reversed(recent_text_entries)) + list(reversed(recent_image_entries))
     selected_entries.sort(key=lambda entry: entry.get("timestamp", ""))
-    return selected_entries
+    return message_policy.select_history(history_store,selected_entries,config['message_policy'])
 
 
 def _build_history_context_read_state(recent_prompt_history=None, prompt_diagnostics=None):
@@ -8184,9 +8547,14 @@ def _build_history_context_read_state(recent_prompt_history=None, prompt_diagnos
         history_store = [entry for entry in get_chat_history_store() if isinstance(entry, dict)]
         ensure_message_ids(history_store)
         CONVERSATION_ARCHIVE.observe(history_store)
+        projected = {id(entry): prompt_history_entry(entry) for entry in history_store}
+        history_store = [projected[id(entry)] for entry in history_store]
+        selection_config=dict(message_policy=MESSAGE_POLICY_MODE,max_text_messages=MAX_TEXT_CONTEXT_MESSAGES,max_image_messages=MAX_IMAGE_CONTEXT_MESSAGES)
+        selection_captured_at_epoch=time.time()
         if recent_prompt_history is None:
-            recent_prompt_history = _select_recent_prompt_history_from_store(history_store=history_store)
-        recent_prompt_history = [entry for entry in (recent_prompt_history or []) if isinstance(entry, dict)]
+            recent_prompt_history = _select_recent_prompt_history_from_store(history_store=history_store,selection_config=selection_config)
+        recent_prompt_history = [projected.get(id(entry), prompt_history_entry(entry))
+                                 for entry in (recent_prompt_history or []) if isinstance(entry, dict)]
         # Copy together so selected-row identity survives in the detached snapshot.
         history_store, recent_prompt_history = copy.deepcopy((history_store, recent_prompt_history))
         text_entries = [entry for entry in history_store if _history_context_content_type(entry) == "text"]
@@ -8206,6 +8574,8 @@ def _build_history_context_read_state(recent_prompt_history=None, prompt_diagnos
             "source": "history_context_service",
             "prompt_diagnostics": dict(prompt_diagnostics),
             "history_store": history_store,
+            "selection_captured_at_epoch": selection_captured_at_epoch,
+            "selection_config": selection_config,
             "text_entries": text_entries,
             "image_entries": image_entries,
             "recent_prompt_history": recent_prompt_history,
@@ -8999,28 +9369,7 @@ def _prompt_context_ledger_row(lane, label, *, count=0, status="", reason="", so
     }
 
 
-CONTEXT_MARK_TYPE_ALIASES = {
-    "prompt": "prompt_pin",
-    "promptpin": "prompt_pin",
-    "prompt_pin": "prompt_pin",
-    "pin": "operator_pin",
-    "local_pin": "operator_pin",
-    "operator_pin": "operator_pin",
-    "operator/local_pin": "operator_pin",
-    "search": "search_pin",
-    "search_pin": "search_pin",
-    "retention": "retention_class",
-    "retention_class": "retention_class",
-    "importance": "importance_score",
-    "importance_score": "importance_score",
-    "retrieval_boost": "retrieval_relevance_boost",
-    "retrieval_relevance": "retrieval_relevance_boost",
-    "retrieval_relevance_boost": "retrieval_relevance_boost",
-    "drop": "do_not_include",
-    "omit": "do_not_include",
-    "do_not_include": "do_not_include",
-    "do-not-include": "do_not_include",
-}
+# Context mark aliases/states are shared with pre-dispatch validation.
 CONTEXT_MARK_LABELS = {
     "prompt_pin": "Prompt Pin",
     "operator_pin": "Operator / Local Pin",
@@ -9030,7 +9379,7 @@ CONTEXT_MARK_LABELS = {
     "retrieval_relevance_boost": "Retrieval Relevance Boost",
     "do_not_include": "Do Not Include / Drop",
 }
-CONTEXT_MARK_APPROVAL_STATES = {"draft", "requested", "approved", "rejected"}
+# Context mark aliases/states are shared with pre-dispatch validation.
 
 
 def _normalize_context_mark_type(value):
@@ -9047,34 +9396,44 @@ def _normalize_context_mark_approval(value):
     return "draft"
 
 
-def _read_context_mark_events(limit=CONTEXT_MARK_STORE_MAX_EVENTS):
+def _read_context_mark_events(limit=CONTEXT_MARK_STORE_MAX_EVENTS, *, strict=False):
     if not os.path.exists(context_marks_path):
         return []
     try:
         with open(context_marks_path, "r", encoding="utf-8") as handle:
             lines = handle.readlines()
     except Exception:
+        if strict:
+            raise
         return []
     if limit and len(lines) > limit:
         lines = lines[-limit:]
     events = []
     for line in lines:
+        if strict and line.strip() and not line.endswith("\n"):
+            raise ValueError("Incomplete context mark event; preserve and inspect the original.")
         line = line.strip()
         if not line:
             continue
         try:
             event = json.loads(line)
         except Exception:
+            if strict:
+                raise ValueError("Unreadable context mark event; preserve and inspect the original.") from None
             continue
         if isinstance(event, dict):
             events.append(event)
+        elif strict:
+            raise ValueError("Context mark event must be a JSON object.")
     return events
 
 
 def _append_context_mark_event(event):
+    publication = context_publication_started('mark_event', event, mark_id=(event.get('mark') or {}).get('mark_id', ''))
     os.makedirs(os.path.dirname(context_marks_path), exist_ok=True)
     with open(context_marks_path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(event, ensure_ascii=True, sort_keys=True) + "\n")
+    context_publication_completed(publication)
 
 
 def _context_mark_matches(mark, target, mark_type=""):
@@ -9095,10 +9454,10 @@ def _context_mark_matches(mark, target, mark_type=""):
     return any(value == normalized_target for value in candidate_values if value)
 
 
-def _build_context_mark_store_snapshot():
+def _build_context_mark_store_snapshot(*, strict=False):
     active = {}
     cleared_count = 0
-    events = _read_context_mark_events()
+    events = _read_context_mark_events(strict=strict)
     for event in events:
         action = normalize_text_content(event.get("action", "")).strip().lower()
         if action == "mark":
@@ -9194,7 +9553,7 @@ def create_context_mark(target_type, target, pairs):
     normalized_target = normalize_text_content(target).strip()
     if not normalized_target:
         raise ValueError("Context mark requires a target.")
-    mark_type = _normalize_context_mark_type(
+    mark_type = validate_mark_type(
         pairs.get("mark_type", "") or pairs.get("type", "") or pairs.get("mark", "")
     )
     if not mark_type:
@@ -9204,7 +9563,7 @@ def create_context_mark(target_type, target, pairs):
     target_type = normalize_text_content(target_type).strip().lower() or "context"
     if target_type not in {"context", "turn", "reply", "image", "file", "memory", "command"}:
         target_type = "context"
-    approval_state = _normalize_context_mark_approval(
+    approval_state = validate_mark_approval(
         pairs.get("approval", "") or pairs.get("approval_state", "") or pairs.get("status", "")
     )
     value = normalize_text_content(
@@ -9276,7 +9635,7 @@ def clear_context_mark(target, pairs=None):
     normalized_target = normalize_text_content(target).strip()
     if not normalized_target:
         raise ValueError("CLEAR_CONTEXT_MARK requires a mark id, target, or all.")
-    mark_type = _normalize_context_mark_type(pairs.get("mark_type", "") or pairs.get("type", "") or pairs.get("mark", ""))
+    mark_type = validate_mark_type(pairs.get("mark_type", "") or pairs.get("type", "") or pairs.get("mark", ""))
     before = _build_context_mark_store_snapshot()
     event = {
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -9306,8 +9665,8 @@ def set_context_mark_approval(target, approval_state, pairs=None, prompt_pin_onl
         raise ValueError("Context mark approval requires a mark id or target.")
     if normalized_target.lower() == "all":
         raise ValueError("Approval updates require a specific mark id or target; refusing all.")
-    normalized_approval = _normalize_context_mark_approval(approval_state)
-    mark_type = "prompt_pin" if prompt_pin_only else _normalize_context_mark_type(
+    normalized_approval = validate_mark_approval(approval_state, default=None)
+    mark_type = "prompt_pin" if prompt_pin_only else validate_mark_type(
         pairs.get("mark_type", "") or pairs.get("type", "") or pairs.get("mark", "")
     )
     before = _build_context_mark_store_snapshot()
@@ -9420,21 +9779,16 @@ def set_prompt_inclusion_activation_state(state):
         and normalized.get("live_model_payload_mutation_allowed", False)
     )
     normalized["status"] = "on" if normalized["enabled"] else "off"
+    publication = context_publication_started("activation_state", normalized)
     set_runtime_value("prompt_inclusion_activation", normalized)
+    context_publication_completed(publication)
     return normalized
 
 
 def _prompt_inclusion_bool_from_pairs(pairs, key, default=False):
     if not isinstance(pairs, dict):
         return bool(default)
-    raw_value = normalize_text_content(pairs.get(key, "")).strip().lower()
-    if not raw_value:
-        return bool(default)
-    if raw_value in {"1", "true", "yes", "on", "enabled", "enable"}:
-        return True
-    if raw_value in {"0", "false", "no", "off", "disabled", "disable"}:
-        return False
-    return bool(default)
+    return parse_inclusion_boolean(pairs.get(key, ""), default=default)
 
 
 def _prompt_inclusion_activation_is_effective(state=None, *, require_offline_proof=True):
@@ -15037,8 +15391,8 @@ def _build_context_marks_snapshot(prompt_context_ledger=None, context_files=None
             "Prompt Pin",
             "writable_approval_gated",
             ["prompt_inclusion", "prompt_ledger"],
-            "Prompt-pin marks can now be recorded as metadata and shown in Prompt Ledger, but they are not packed into model context yet.",
-            "Prompt Pins must remain approval-gated and visible in Prompt Ledger before a later inclusion slice makes any of them model-visible.",
+            "Prompt Pins remain metadata unless approved and the separate Prompt Inclusion activation/proof gates are effective; then bounded snippets enter requests.",
+            "Inspect effective Prompt Inclusion and the request ledger; approval alone does not activate packing.",
         ),
         _context_mark_policy_row(
             "operator_pin",
@@ -15085,7 +15439,7 @@ def _build_context_marks_snapshot(prompt_context_ledger=None, context_files=None
             "Do Not Include / Drop",
             "writable_metadata",
             ["prompt_omission", "operator_safety"],
-            "Do-not-include marks can now be recorded as metadata; current prompt omission is still enforced by caps, disabled shelves, and disabled history toggles.",
+            "Approved Do Not Include marks omit matching recent history only when the separate Prompt Inclusion activation/proof gates are effective. They do not erase retained history.",
             "Drop marks should be auditable and should not erase local evidence unless separately requested.",
         ),
     ]
@@ -24682,6 +25036,83 @@ def format_operator_risk_summary_status(snapshot=None):
     return "\n".join(lines)
 
 
+def snapshot_episodic_publication_state():
+    """Copy episodic evidence together; preserve the legacy any-search query too.
+
+    Only publication-locked writers form coherent groups. Settings and live
+    memory retain their separate lifecycle contracts.
+    """
+    with RETRIEVAL_PUBLICATION_LOCK:
+        state = copy.deepcopy({key: runtime_state[key] for key in tuple(runtime_state)
+                               if key.startswith("episodic_memory_")})
+        legacy_query = state.get("episodic_memory_last_search_query", "")
+        state["episodic_memory_legacy_last_search_query"] = legacy_query
+        state["episodic_memory_last_search_query"] = state.get("episodic_memory_last_retrieval_query", legacy_query)
+        # Preparation keeps its legacy diagnostic side effect, but cannot
+        # relabel the sources of a completed retrieval.
+        if state.get("episodic_memory_planning_last_retrieval_id"):
+            state["episodic_memory_planning_last_query_source_mix"] = state.get(
+                "episodic_memory_planning_last_retrieval_sources", [])
+        return state
+
+
+def build_episodic_memory_state_snapshot():
+    """Detach the panel memory view while retrieval completion publication is locked.
+
+    Publication groups are coherent; this is not a global settings/history lock.
+    """
+    with RETRIEVAL_PUBLICATION_LOCK:
+        state = snapshot_episodic_publication_state()
+        return copy.deepcopy({
+            "enabled": bool(state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED)),
+            "interval_seconds": float(state.get("episodic_memory_interval_seconds", EPISODIC_MEMORY_INTERVAL_SECONDS) or EPISODIC_MEMORY_INTERVAL_SECONDS),
+            "periodic_trigger_enabled": bool(state.get("episodic_memory_periodic_trigger_enabled", EPISODIC_MEMORY_PERIODIC_TRIGGER_ENABLED)),
+            "scene_trigger_enabled": bool(state.get("episodic_memory_scene_trigger_enabled", EPISODIC_MEMORY_SCENE_TRIGGER_ENABLED)),
+            "embeddings_mode": normalize_text_content(state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE,
+            "embedding_model": normalize_text_content(state.get("episodic_memory_embedding_model", EPISODIC_MEMORY_EMBEDDING_MODEL)).strip() or EPISODIC_MEMORY_EMBEDDING_MODEL,
+            "embedding_cache_entries": int(state.get("episodic_memory_embedding_cache_entries", 0) or 0),
+            "planning_assist_mode": normalize_text_content(state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)).strip() or EPISODIC_PLANNING_ASSIST_MODE,
+            "planning_assist_k": int(state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K),
+            "planning_assist_cooldown_turns": int(
+                state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
+                or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
+            ),
+            "snapshot_count": _coerce_episodic_snapshot_count(state.get("episodic_memory_snapshot_count", 0)),
+            "last_snapshot_id": normalize_text_content(state.get("episodic_memory_last_snapshot_id", "")).strip(),
+            "last_snapshot_timestamp": normalize_text_content(state.get("episodic_memory_last_snapshot_timestamp", "")).strip(),
+            "last_snapshot_reason": normalize_text_content(state.get("episodic_memory_last_snapshot_reason", "")).strip(),
+            "last_search_query": normalize_text_content(state.get("episodic_memory_last_search_query", "")).strip(),
+            "legacy_last_search_query": normalize_text_content(state.get("episodic_memory_legacy_last_search_query", "")).strip(),
+            "last_lexical_search": state.get("episodic_memory_last_lexical_search", {}),
+            "last_retrieval_count": int(state.get("episodic_memory_last_retrieval_count", 0) or 0),
+            "last_retrieval_summary": normalize_text_content(state.get("episodic_memory_last_retrieval_summary", "")).strip(),
+            "last_retrieval_backend": normalize_text_content(state.get("episodic_memory_last_retrieval_backend", "lexical")).strip() or "lexical",
+            "last_retrieval_items": list(state.get("episodic_memory_last_retrieval_items", []) or []),
+            "last_retrieval_search": dict(state.get("episodic_memory_last_retrieval_search", {}) or {}),
+            "planning_last_query": normalize_text_content(state.get("episodic_memory_planning_last_query", "")).strip(),
+            "planning_last_query_source_mix": list(state.get("episodic_memory_planning_last_query_source_mix", []) or []),
+            "planning_sources_known": bool(state.get("episodic_memory_planning_sources_known", False)),
+            "planning_last_retrieval_id": state.get("episodic_memory_planning_last_retrieval_id", ""),
+            "planning_last_decision_retrieval_id": state.get("episodic_memory_planning_last_decision_retrieval_id", ""),
+            "planning_last_count": int(state.get("episodic_memory_planning_last_count", 0) or 0),
+            "planning_last_summary": normalize_text_content(state.get("episodic_memory_planning_last_summary", "")).strip(),
+            "planning_last_backend": normalize_text_content(state.get("episodic_memory_planning_last_backend", "")).strip(),
+            "planning_last_items": list(state.get("episodic_memory_planning_last_items", []) or []),
+            "planning_last_reason": normalize_text_content(state.get("episodic_memory_planning_last_reason", "")).strip(),
+            "planning_last_turn": int(state.get("episodic_memory_planning_last_turn", 0) or 0),
+            "planning_last_error": normalize_text_content(state.get("episodic_memory_planning_last_error", "")).strip(),
+            "planning_last_decision": normalize_text_content(state.get("episodic_memory_planning_last_decision", "")).strip(),
+            "planning_last_decision_turn": int(state.get("episodic_memory_planning_last_decision_turn", 0) or 0),
+            "planning_cooldown_remaining_turns": int(state.get("episodic_memory_planning_cooldown_remaining_turns", 0) or 0),
+            "planning_next_eligible_turn": int(state.get("episodic_memory_planning_next_eligible_turn", 0) or 0),
+            "planning_turns_since_last": int(state.get("episodic_memory_planning_turns_since_last", 0) or 0),
+            "last_promoted_target": normalize_text_content(state.get("episodic_memory_last_promoted_target", "")).strip(),
+            "last_promoted_summary": normalize_text_content(state.get("episodic_memory_last_promoted_summary", "")).strip(),
+            "last_promoted_snapshot_id": normalize_text_content(state.get("episodic_memory_last_promoted_snapshot_id", "")).strip(),
+            "last_promoted_timestamp": normalize_text_content(state.get("episodic_memory_last_promoted_timestamp", "")).strip(),
+        })
+
+
 def _build_control_panel_state_snapshot_unlocked():
     model_catalog = get_model_catalog_snapshot()
     model_status = build_model_status_snapshot()
@@ -24892,6 +25323,14 @@ def _build_control_panel_state_snapshot_unlocked():
             "live_init_filename": LIVE_INIT_FILENAME,
             "command_discovery_context": COMMAND_DISCOVERY_CONTEXT,
             "init_delivery": INIT_DELIVERY_MODE,
+            "context_accounting": CONTEXT_ACCOUNTING_MODE,
+            "message_policy": MESSAGE_POLICY_MODE,
+            "context_model_limits": CONTEXT_MODEL_LIMITS,
+            "context_navigation": CONTEXT_NAVIGATION,
+            "card_projection": CONTEXT_CARD_PROJECTION,
+            "selected_source_reads": SELECTED_SOURCE_READS,
+            "transcript": TRANSCRIPT_MODE,
+            "compaction_advisory_percent": COMPACTION_ADVISORY_PERCENT,
             "sound_effects": ENABLE_SOUND_EFFECTS,
             "time_logging": TIME_LOGGING_ENABLED,
             "chat_log_echo": CHAT_LOG_ECHO_ENABLED,
@@ -24901,15 +25340,27 @@ def _build_control_panel_state_snapshot_unlocked():
             "capture_command_policy": CAPTURE_COMMAND_POLICY,
             "capture_geometry_policy": CAPTURE_GEOMETRY_POLICY,
             "capture_target": CAPTURE_TARGET,
+            "capture_resize_policy": CAPTURE_RESIZE_POLICY,
             "capture_request_timeout_seconds": CAPTURE_REQUEST_TIMEOUT_SECONDS,
             "capture_request_max_attempts": CAPTURE_REQUEST_MAX_ATTEMPTS,
             "gameplay_scene_policy": GAMEPLAY_SCENE_POLICY,
             "goal_save_format": GOAL_SAVE_FORMAT,
             "hierarchy_dispatch": HIERARCHY_DISPATCH,
             "horizon_sync": HORIZON_SYNC,
+            "horizon_provenance": HORIZON_PROVENANCE,
+            "horizon_append": HORIZON_APPEND,
+            "horizon_extension": HORIZON_EXTENSION,
+            "horizon_context": HORIZON_CONTEXT,
+        "horizon_responses": HORIZON_RESPONSES,
+            "horizon_context_rows": HORIZON_CONTEXT_ROWS,
+            "horizon_context_chars": HORIZON_CONTEXT_CHARS,
+            "near_horizon_capacity": NEAR_HORIZON_CAPACITY,
+            "extra_long_horizon_capacity": EXTRA_LONG_HORIZON_CAPACITY,
             "journal_order": JOURNAL_ORDER,
             "completed_projection": COMPLETED_GOAL_PROJECTION,
+            "inferred_goal_policy": INFERRED_GOAL_POLICY,
             "input_recovery": INPUT_RECOVERY_MODE,
+            "input_recovery_archives": INPUT_RECOVERY_ARCHIVES,
             "assistant_policy": ASSISTANT_POLICY,
             "effective_screenshot_interval": get_effective_screenshot_interval(),
             "idle_screenshot_interval_floor": idle_screenshot_interval,
@@ -25026,49 +25477,7 @@ def _build_control_panel_state_snapshot_unlocked():
         "continuity": {
             "default_handoff_filename": f"handoff_{datetime.date.today().strftime('%Y-%m-%d')}.txt",
         },
-        "episodic_memory": {
-            "enabled": bool(runtime_state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED)),
-            "interval_seconds": float(runtime_state.get("episodic_memory_interval_seconds", EPISODIC_MEMORY_INTERVAL_SECONDS) or EPISODIC_MEMORY_INTERVAL_SECONDS),
-            "periodic_trigger_enabled": bool(runtime_state.get("episodic_memory_periodic_trigger_enabled", EPISODIC_MEMORY_PERIODIC_TRIGGER_ENABLED)),
-            "scene_trigger_enabled": bool(runtime_state.get("episodic_memory_scene_trigger_enabled", EPISODIC_MEMORY_SCENE_TRIGGER_ENABLED)),
-            "embeddings_mode": normalize_text_content(runtime_state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE,
-            "embedding_model": normalize_text_content(runtime_state.get("episodic_memory_embedding_model", EPISODIC_MEMORY_EMBEDDING_MODEL)).strip() or EPISODIC_MEMORY_EMBEDDING_MODEL,
-            "embedding_cache_entries": int(runtime_state.get("episodic_memory_embedding_cache_entries", 0) or 0),
-            "planning_assist_mode": normalize_text_content(runtime_state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)).strip() or EPISODIC_PLANNING_ASSIST_MODE,
-            "planning_assist_k": int(runtime_state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K),
-            "planning_assist_cooldown_turns": int(
-                runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
-                or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
-            ),
-            "snapshot_count": _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0)),
-            "last_snapshot_id": normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_id", "")).strip(),
-            "last_snapshot_timestamp": normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_timestamp", "")).strip(),
-            "last_snapshot_reason": normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_reason", "")).strip(),
-            "last_search_query": normalize_text_content(runtime_state.get("episodic_memory_last_search_query", "")).strip(),
-            "last_retrieval_count": int(runtime_state.get("episodic_memory_last_retrieval_count", 0) or 0),
-            "last_retrieval_summary": normalize_text_content(runtime_state.get("episodic_memory_last_retrieval_summary", "")).strip(),
-            "last_retrieval_backend": normalize_text_content(runtime_state.get("episodic_memory_last_retrieval_backend", "lexical")).strip() or "lexical",
-            "last_retrieval_items": list(runtime_state.get("episodic_memory_last_retrieval_items", []) or []),
-            "last_retrieval_search": dict(runtime_state.get("episodic_memory_last_retrieval_search", {}) or {}),
-            "planning_last_query": normalize_text_content(runtime_state.get("episodic_memory_planning_last_query", "")).strip(),
-            "planning_last_query_source_mix": list(runtime_state.get("episodic_memory_planning_last_query_source_mix", []) or []),
-            "planning_last_count": int(runtime_state.get("episodic_memory_planning_last_count", 0) or 0),
-            "planning_last_summary": normalize_text_content(runtime_state.get("episodic_memory_planning_last_summary", "")).strip(),
-            "planning_last_backend": normalize_text_content(runtime_state.get("episodic_memory_planning_last_backend", "")).strip(),
-            "planning_last_items": list(runtime_state.get("episodic_memory_planning_last_items", []) or []),
-            "planning_last_reason": normalize_text_content(runtime_state.get("episodic_memory_planning_last_reason", "")).strip(),
-            "planning_last_turn": int(runtime_state.get("episodic_memory_planning_last_turn", 0) or 0),
-            "planning_last_error": normalize_text_content(runtime_state.get("episodic_memory_planning_last_error", "")).strip(),
-            "planning_last_decision": normalize_text_content(runtime_state.get("episodic_memory_planning_last_decision", "")).strip(),
-            "planning_last_decision_turn": int(runtime_state.get("episodic_memory_planning_last_decision_turn", 0) or 0),
-            "planning_cooldown_remaining_turns": int(runtime_state.get("episodic_memory_planning_cooldown_remaining_turns", 0) or 0),
-            "planning_next_eligible_turn": int(runtime_state.get("episodic_memory_planning_next_eligible_turn", 0) or 0),
-            "planning_turns_since_last": int(runtime_state.get("episodic_memory_planning_turns_since_last", 0) or 0),
-            "last_promoted_target": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_target", "")).strip(),
-            "last_promoted_summary": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_summary", "")).strip(),
-            "last_promoted_snapshot_id": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_snapshot_id", "")).strip(),
-            "last_promoted_timestamp": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_timestamp", "")).strip(),
-        },
+        "episodic_memory": build_episodic_memory_state_snapshot(),
         "rehydration": rehydration,
         "monitors": monitors,
         "runtime_health": runtime_health,
@@ -25097,7 +25506,7 @@ def _build_control_panel_state_snapshot_unlocked():
         },
         "locks": get_runtime_lock_snapshot(),
         "settings": build_settings_transaction_runtime_snapshot(),
-        "hierarchy_policy": {"dispatch": HIERARCHY_DISPATCH, "armed": HIERARCHY_DISPATCH_ARMED, "sync": HORIZON_SYNC},
+        "hierarchy_policy": {"dispatch": HIERARCHY_DISPATCH, "armed": HIERARCHY_DISPATCH_ARMED, "sync": HORIZON_SYNC, "provenance": HORIZON_PROVENANCE, "append": HORIZON_APPEND},
         "route_state": json.loads(json.dumps(agent_state.route_state)),
         "goals": _trim_panel_goals(agent_state.tasks_list, limit=10),
         "apriority_goals": _trim_panel_items(agent_state.apriority_tasks, limit=10),
@@ -25133,11 +25542,18 @@ def _build_control_panel_state_snapshot_unlocked():
         "worker_shutdown_survivors": list(runtime_state.get("worker_shutdown_survivors", [])),
         "last_capture_frame": copy.deepcopy(runtime_state.get("last_capture_frame", {})),
         "prompt_materials": copy.deepcopy(runtime_state.get("last_prompt_materials", {})),
+        "context_accounting": dict(CONTEXT_ACCOUNTING_LEDGER.snapshot(), mode=CONTEXT_ACCOUNTING_MODE,
+            diagnostic_error=runtime_state.get('context_accounting_error',''),
+            last_compaction=copy.deepcopy(runtime_state.get('last_compaction_stats',{}))),
+        "navigation_context": copy.deepcopy(runtime_state.get("last_navigation_context", {})),
+        "card_projection": copy.deepcopy(runtime_state.get("last_card_projection", {})),
+        "horizon_context": copy.deepcopy(runtime_state.get("last_horizon_context", {})),
+        "transcript": transcript_runtime.snapshot(sys.modules[__name__]),
         "conversation": build_conversation_snapshot(
             history_read_state,
             build_prompt_inclusion_effects(history_read_state["recent_prompt_history"])
                 .get("filtered_recent_prompt_history", history_read_state["recent_prompt_history"]),
-            archive=CONVERSATION_ARCHIVE,
+            archive=CONVERSATION_ARCHIVE, policy_mode=MESSAGE_POLICY_MODE,
             decay={"ordinary_enabled": bool(CHECK_UMSGS_DECAY), "ordinary_minutes": UMSGS_DECAY,
                    "important_enabled": bool(CHECK_IMSGS_DECAY), "important_minutes": IMGS_DECAY,
                    "check_trigger": "history_append", "observed_at": datetime.datetime.now().astimezone().isoformat()},
@@ -25198,8 +25614,14 @@ def build_control_panel_state_snapshot():
     snapshot["work"] = {"model_io": MODEL_IO.snapshot(), "model_turns": MODEL_WORK.snapshot(),
                         "commands": COMMAND_WORK.snapshot(), "held_inputs": HELD_INPUTS.snapshot()}
     snapshot["build"] = release_info()
+    from aurora_direct_startup import runtime_direct_state
+    snapshot["direct_tools"] = runtime_direct_state(DIRECT_TOOLS)
+    from aurora_summary_runtime import snapshot as summary_context_snapshot
+    snapshot['context_workspace'] = summary_context_snapshot(sys.modules[__name__])
     snapshot["conversation_io"] = {
+        "api_key_configured": bool(API_KEY),
         "input_recovery_mode": INPUT_RECOVERY_MODE,
+        "input_recovery_archives": INPUT_RECOVERY_ARCHIVES,
         "input_recovery": INPUT_RECOVERY.summary() if INPUT_RECOVERY is not None else {},
         "input_recovery_last_error": runtime_state.get('input_recovery_error', ''),
         "input_recovery_readiness": get_input_recovery_readiness(),
@@ -25207,6 +25629,18 @@ def build_control_panel_state_snapshot():
         "queued_input_count": get_input_queue_store().qsize(),
     }
     return snapshot
+
+
+def _write_control_panel_json(state_file, snapshot):
+    """Write the existing pretty JSON in small batches of encoder fragments."""
+    from itertools import islice
+
+    chunks = json.JSONEncoder(indent=2).iterencode(snapshot)
+    while True:
+        block = "".join(islice(chunks, 64))
+        if not block:
+            break
+        state_file.write(block)
 
 
 def write_control_panel_state_snapshot(force=False):
@@ -25220,7 +25654,7 @@ def write_control_panel_state_snapshot(force=False):
     try:
         snapshot = build_control_panel_state_snapshot()
         with open(temp_state_path, "w", encoding="utf-8") as state_file:
-            json.dump(snapshot, state_file, indent=2)
+            _write_control_panel_json(state_file, snapshot)
         os.replace(temp_state_path, control_panel_state_path)
         completed_at = time.time()
         try:
@@ -25255,6 +25689,9 @@ def write_command_execution_log(event_type, **fields):
         "event": event_type,
     }
     record.update(fields)
+    delivery = current_delivery() if event_type == 'model_turn' else None
+    if delivery is not None and getattr(delivery, 'route_intent', None):
+        record.update(route_intent=copy.deepcopy(delivery.route_intent), resolved_auth_mode=delivery.resolved_auth_mode)
     record = sanitize_sensitive_record(record)
     with open(command_execution_log_path, "a", encoding="utf-8") as log_file:
         log_file.write(json.dumps(record, ensure_ascii=True) + "\n")
@@ -25321,8 +25758,14 @@ def load_external_bridge_state():
 def save_external_bridge_state():
     ensure_external_bridge_files()
     temporary_path = external_bridge_state_path + ".tmp"
+    saved_state = dict(external_bridge_state)
+    pending_poll = getattr(poll_external_inbox_messages, "_pending_cursor", None)
+    if pending_poll is not None:
+        # Nested control polling may advance the scan, but cannot acknowledge an
+        # unfinished outer command on disk. Restart retains admission/duplicate proof.
+        saved_state.update(pending_poll)
     with open(temporary_path, "w", encoding="utf-8") as state_file:
-        json.dump(external_bridge_state, state_file, ensure_ascii=True, indent=2)
+        json.dump(saved_state, state_file, ensure_ascii=True, indent=2)
         state_file.flush()
         os.fsync(state_file.fileno())
     os.replace(temporary_path, external_bridge_state_path)
@@ -25474,6 +25917,31 @@ def ingest_external_drop_file():
 
 
 def poll_external_inbox_messages():
+    """Allow control reentry without rereading work or durably skipping unfinished input."""
+    cursor = {key: external_bridge_state.get(key, default) for key, default in (
+        ("inbox_offset", 0), ("inbox_file_identity", ""), ("inbox_discarding_record", False))}
+    outer = not hasattr(poll_external_inbox_messages, "_pending_cursor")
+    if outer:
+        poll_external_inbox_messages._pending_cursor = cursor
+    try:
+        count = _poll_external_inbox_batch()
+    except BaseException:
+        external_bridge_state.update(cursor)
+        raise
+    finally:
+        if outer:
+            del poll_external_inbox_messages._pending_cursor
+    if outer and external_bridge_state.get("inbox_cursor_save_pending"):
+        try:
+            save_external_bridge_state()
+        except OSError as error:
+            append_runtime_feedback(f"External inbox cursor save will be retried: {type(error).__name__}")
+        else:
+            external_bridge_state.pop("inbox_cursor_save_pending", None)
+    return count
+
+
+def _poll_external_inbox_batch():
     ensure_external_bridge_files()
     offset = int(external_bridge_state.get("inbox_offset", 0) or 0)
     ingested_count = 0
@@ -25489,7 +25957,21 @@ def poll_external_inbox_messages():
 
     if batch["reset"]:
         write_external_bridge_log("inbox_cursor_reset", source="external_inbox", previous_offset=offset)
+        poll_external_inbox_messages._scan_generation = getattr(poll_external_inbox_messages, "_scan_generation", 0) + 1
+        external_bridge_state.update(inbox_offset=0, inbox_file_identity=batch["file_identity"],
+                                     inbox_discarding_record=False)
+    scan_generation = getattr(poll_external_inbox_messages, "_scan_generation", 0)
     for entry in batch["entries"]:
+        if scan_generation != getattr(poll_external_inbox_messages, "_scan_generation", 0):
+            break  # Includes truncation of the same inode during nested control polling.
+        current_identity = external_bridge_state.get("inbox_file_identity", "")
+        if current_identity and current_identity != batch["file_identity"]:
+            break  # A nested poll saw a replaced file; don't dispatch this old batch.
+        if int(external_bridge_state.get("inbox_offset", 0) or 0) > entry["offset"]:
+            continue  # A nested control poll already handled this entry.
+        external_bridge_state.update(inbox_offset=entry["next_offset"],
+            inbox_file_identity=batch["file_identity"], inbox_discarding_record=False,
+            inbox_cursor_save_pending=True)
         record = entry["record"]
         envelope_error = entry["error"] or validate_bridge_request(record)
         if envelope_error:
@@ -25511,7 +25993,7 @@ def poll_external_inbox_messages():
         client_id = identity["client_id"]
         metadata = record.get("metadata") or {}
         ingest_mode = normalize_text_content(metadata.get("ingest_mode", "")).strip().lower()
-        if (INPUT_RECOVERY_MODE != 'durable' and ingest_mode != "raw" and message_id
+        if (INPUT_RECOVERY_MODE != 'durable' and 'route_intent' not in metadata and ingest_mode != "raw" and message_id
                 and message_id == external_bridge_state.get("last_ingested_message_id", "")):
             continue
 
@@ -25686,7 +26168,7 @@ def poll_external_inbox_messages():
             try:
                 newly_queued = queue_recoverable_input(queued_text, {
                     "request_id": request_id, "message_id": message_id, "client_id": client_id,
-                })
+                }, route_intent=metadata.get('route_intent'))
                 if not newly_queued:
                     duplicate_suppressed = True
                     command_delivery_status = 'recovery_retained'
@@ -25729,6 +26211,7 @@ def poll_external_inbox_messages():
                 else "routed_as_input"
             ),
             preview=summarize_runtime_text(text, max_chars=120),
+            **({'route_intent': metadata['route_intent']} if 'route_intent' in metadata else {}),
         )
 
     cursor_changed = (
@@ -25736,18 +26219,16 @@ def poll_external_inbox_messages():
         or external_bridge_state.get("inbox_file_identity", "") != batch["file_identity"]
         or external_bridge_state.get("inbox_discarding_record", False) != batch["discarding_record"]
     )
-    external_bridge_state.update(
-        inbox_offset=batch["next_offset"], inbox_file_identity=batch["file_identity"],
-        inbox_discarding_record=batch["discarding_record"],
-    )
+    # Never roll a newer nested scan back to the end of this older batch.
+    if (scan_generation == getattr(poll_external_inbox_messages, "_scan_generation", 0)
+            and external_bridge_state.get("inbox_file_identity", "") in ("", batch["file_identity"])
+            and int(external_bridge_state.get("inbox_offset", 0) or 0) <= batch["next_offset"]):
+        external_bridge_state.update(
+            inbox_offset=batch["next_offset"], inbox_file_identity=batch["file_identity"],
+            inbox_discarding_record=batch["discarding_record"],
+        )
     if cursor_changed or ingested_count or external_bridge_state.get("inbox_cursor_save_pending"):
         external_bridge_state["inbox_cursor_save_pending"] = True
-        try:
-            save_external_bridge_state()
-        except OSError as error:
-            append_runtime_feedback(f"External inbox cursor save will be retried: {type(error).__name__}")
-        else:
-            external_bridge_state.pop("inbox_cursor_save_pending", None)
     if ingested_count:
         append_runtime_feedback(f"Ingested {ingested_count} external operator message(s).")
     return ingested_count
@@ -26476,6 +26957,42 @@ def get_chat_history_store():
     return agent_state.chat_history
 
 
+def prepare_scoped_chat_plan(catalog, chat_id, *, request_overrides=None):
+    """Explicit current-default snapshot for an independent Chat; no dispatch."""
+    from aurora_chat_runtime import prepare_plan
+    return prepare_plan(sys.modules[__name__], catalog, chat_id, request_overrides=request_overrides)
+
+
+def run_scoped_chat_input(catalog, chat_id, entry_id, version, *, timeout=60):
+    """One explicitly selected text-Chat input, isolated from singleton context."""
+    from aurora_chat_runtime import run_input
+    return run_input(sys.modules[__name__], catalog, chat_id, entry_id, version, timeout=timeout)
+
+
+def run_scoped_reader_input(catalog, chat_id, entry_id, version, *, timeout=60):
+    """One explicitly selected own-history reader input; no general command routing."""
+    from aurora_chat_reader_runtime import run_reader_input
+    return run_reader_input(sys.modules[__name__], catalog, chat_id, entry_id, version, timeout=timeout)
+
+
+def run_scoped_workspace_input(catalog, chat_id, entry_id, version, *, timeout=60):
+    """One explicit selected-file reader task; shared owners, no general commands."""
+    from aurora_chat_workspace_runtime import run_workspace_input
+    return run_workspace_input(sys.modules[__name__], catalog, chat_id, entry_id, version, timeout=timeout)
+
+
+def run_scoped_workspace_edit_input(catalog, chat_id, entry_id, version, *, timeout=60):
+    """Generate one exact selected-file edit proposal; no file application."""
+    from aurora_chat_workspace_runtime import run_workspace_edit_input
+    return run_workspace_edit_input(sys.modules[__name__], catalog, chat_id, entry_id, version, timeout=timeout)
+
+
+def publish_chat_history(proposed, operation, *, actor="unknown", check=None):
+    """Shared durable-journal boundary; legacy mode preserves existing mutation behavior."""
+    with HISTORY_LOCK:
+        return transcript_runtime.publish(sys.modules[__name__],proposed,operation,actor=actor,check=check)
+
+
 def get_pending_command_store():
     return agent_state.pending_model_commands
 
@@ -26536,17 +27053,32 @@ def submit_pending_entry(entry, token, automatic=False):
     except WorkCancelled as error:
         return {"status": "not_started", "reason": str(error), "cancelled": True}
     try:
-        submitted = enqueue_or_execute_command(
-            entry.get("command", ""), is_user=False,
-            associated_goal=entry.get("associated_goal", "No specific goal"),
-            why=f"{entry.get('reason', '')} | expected={entry.get('expected_outcome', 'state should change')}",
-            source=("auto-threshold:" if automatic else "approved:") + entry.get("source", "assistant"),
-            expected_outcome=entry.get("expected_outcome", ""), family_key=entry.get("family_key", ""),
-            conflict_key=entry.get("conflict_key", ""), semantic_label=entry.get("semantic_label", ""),
-            execution_operating_context=entry.get("operating_context", "unknown"),
-            prepared_commands=entry["_prepared_commands"], command_generation=token.generation,
-            history_actor=entry.get("history_actor", "unknown"),
-            pending_id=entry["pending_id"], pending_attempt_id=entry["pending_attempt_id"])
+        parent = current_command_task()
+        origin = entry.get("task_origin") or {}
+        active = TASK_CONTINUATION.snapshot()
+        # Operator review has no model delivery context. Recover only an exact
+        # still-current recorded origin; never assign an older proposal to a new
+        # task or replace an existing nested/delivery owner. Keep the approving
+        # batch and budget context so child execution and cancellation stay shared.
+        if (TASK_CONTINUATION_MODE == "bounded" and not current_delivery()
+                and not parent.get("task_id") and not parent.get("inference_request_id")
+                and active.get("status") == "running"
+                and scoped_task_id(entry) == active.get("task_id")
+                and isinstance(origin.get("inference_request_id"), str)
+                and re.fullmatch(r"turn-[0-9a-f]{32}", origin["inference_request_id"])):
+            parent.update(task_id=active["task_id"], inference_request_id=origin["inference_request_id"])
+        with command_task_scope(parent):
+            submitted = enqueue_or_execute_command(
+                entry.get("command", ""), is_user=False,
+                associated_goal=entry.get("associated_goal", "No specific goal"),
+                why=f"{entry.get('reason', '')} | expected={entry.get('expected_outcome', 'state should change')}",
+                source=("auto-threshold:" if automatic else "approved:") + entry.get("source", "assistant"),
+                expected_outcome=entry.get("expected_outcome", ""), family_key=entry.get("family_key", ""),
+                conflict_key=entry.get("conflict_key", ""), semantic_label=entry.get("semantic_label", ""),
+                execution_operating_context=entry.get("operating_context", "unknown"),
+                prepared_commands=entry["_prepared_commands"], command_generation=token.generation,
+                history_actor=entry.get("history_actor", "unknown"),
+                pending_id=entry["pending_id"], pending_attempt_id=entry["pending_attempt_id"])
         status = submitted.get("submission_status", "uncertain")
         return {"status": status, "reason": "" if status in {"queued", "completed"} else "Inspect the correlated command execution receipt.",
                 "command_generation": token.generation, "cancelled": status == "cancelled"}
@@ -26837,27 +27369,45 @@ def get_input_recovery():
             import atexit
             try:
                 INPUT_RECOVERY = InputRecovery(Path(__file__).with_name('aurora_input_recovery.json'),
-                                               diagnostics=INPUT_RECOVERY_DIAGNOSTICS)
+                                               diagnostics=INPUT_RECOVERY_DIAGNOSTICS,
+                                               allow_archives=INPUT_RECOVERY_ARCHIVES == 'verified')
             except Exception as error:
                 INPUT_RECOVERY_DIAGNOSTICS.failure('open', error)
                 raise
             atexit.register(INPUT_RECOVERY.close)
+        INPUT_RECOVERY.require_open()  # An uncertain closed owner needs deliberate runtime restart.
         return INPUT_RECOVERY
 
 
 def get_input_recovery_readiness():
     """Non-mutating shared status; inspection never initializes/retries the store."""
     with INPUT_RECOVERY_LOCK:
-        return recovery_readiness(INPUT_RECOVERY_MODE, INPUT_RECOVERY, INPUT_RECOVERY_DIAGNOSTICS,
+        result = recovery_readiness(INPUT_RECOVERY_MODE, INPUT_RECOVERY, INPUT_RECOVERY_DIAGNOSTICS,
             startup_mode=INPUT_RECOVERY_STARTUP_MODE, startup_source=INPUT_RECOVERY_STARTUP_SOURCE)
+        result['archive_support'] = dict(effective_mode=INPUT_RECOVERY_ARCHIVES,
+            startup_mode=INPUT_RECOVERY_ARCHIVES_STARTUP_MODE, startup_source=INPUT_RECOVERY_ARCHIVES_STARTUP_SOURCE,
+            store_enabled=INPUT_RECOVERY.allow_archives if INPUT_RECOVERY is not None else None,
+            persistence='Session changes only; configure AURORA_INPUT_RECOVERY_ARCHIVES for subsequent launches.',
+            activation_commands_available=True,
+            activation_available=INPUT_RECOVERY_MODE == 'durable' and INPUT_RECOVERY_ARCHIVES == 'verified'
+                and INPUT_RECOVERY is not None and INPUT_RECOVERY.lease is not None and INPUT_RECOVERY.allow_archives,
+            activation_preview_command='PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION()',
+            note='Activation is a separate explicit preview/apply; availability is not a fresh preview or quiescence guarantee. '
+                 'No automatic migration, replay or downgrade. Closed owners require runtime restart.')
+        return result
 
 
-def queue_recoverable_input(text, identity):
+def queue_recoverable_input(text, identity, *, route_intent=None):
     with INPUT_RECOVERY_LOCK:
+        route = validate_message_route_intent(route_intent)
+        if route is not None:
+            if INPUT_RECOVERY_MODE != 'durable':
+                raise ValueError('Explicit message routes require durable input recovery; pause and enable it before sending.')
+            validate_message_route_permission(route)
         recovery = get_input_recovery()
-        if recovery is not None and not recovery.admit(text, identity):
+        if recovery is not None and not recovery.admit(text, identity, **({'route_intent':route} if route is not None else {})):
             return False  # Previously admitted identity: never silently re-enqueue.
-        value = TrackedInput(text, identity)
+        value = TrackedInput(text, identity, route_intent=route)
         value.recovery_managed = recovery is not None
         get_input_queue_store().put(value)
         return True
@@ -26865,6 +27415,11 @@ def queue_recoverable_input(text, identity):
 
 def guard_input_delivery(delivery, phase):
     """Durable request-start evidence is required before network submission."""
+    if phase in {'prepared', 'submitted'}:
+        validate_provider_recovery_delivery(delivery)
+        route = getattr(delivery, 'route_intent', None)
+        if route is not None:
+            validate_message_route_permission(route)
     recovery = get_input_recovery()
     if recovery is None or not delivery.references:
         return
@@ -26875,7 +27430,7 @@ def guard_input_delivery(delivery, phase):
         INPUT_RECOVERY_DIAGNOSTICS.failure('delivery', error)
         set_runtime_value('input_recovery_error', f'{type(error).__name__}: durable delivery record failed; inspect before retrying.')
         if phase not in {'responded', 'failed', 'cancelled', 'not_sent'}:
-            raise  # Fail closed before preparation/submission; never replay.
+            raise InputRecoveryDeliveryError(phase) from error  # Fail closed; never replay.
 
 
 def is_agent_running():
@@ -27156,8 +27711,11 @@ def notify_legacy_runtime_call(path_name):
     safe_print(message)
 
 
-def build_agent_state_snapshot():
-    if not INCLUDE_AGENT_STATE_SNAPSHOT:
+def build_agent_state_snapshot(context_audit=None, *, include_horizons=True):
+    enabled = bool(INCLUDE_AGENT_STATE_SNAPSHOT)
+    if context_audit is not None:
+        context_audit.update(enabled=enabled, reason='generated' if enabled else 'snapshot_disabled')
+    if not enabled:
         return ""
 
     sections = []
@@ -27227,7 +27785,7 @@ def build_agent_state_snapshot():
         sections.append(completion_history)
 
     if apriority_store:
-        sections.append("Open-ended goals:\n" + "\n".join(f"- {item}" for item in _limit_lines(apriority_store)))
+        sections.append("Open-ended goals:\n" + "\n".join(f"- {item}" for item in _limit_lines(project_apriority_entries(apriority_store))))
 
     if overarching_store:
         sections.append("Overarching goals:\n" + "\n".join(f"- {item}" for item in _limit_lines(overarching_store)))
@@ -27235,16 +27793,16 @@ def build_agent_state_snapshot():
     if unknown_priority_store:
         sections.append("Unknown-priority candidates:\n" + "\n".join(f"- {item}" for item in _limit_lines(unknown_priority_store)))
 
-    if pinned_immediate_store:
+    if include_horizons and pinned_immediate_store:
         sections.append("Pinned immediate actions:\n" + "\n".join(f"- {item}" for item in _limit_lines(project_horizon_entries(pinned_immediate_store, "pinned_immediate_actions"))))
 
-    if pinned_short_term_store:
+    if include_horizons and pinned_short_term_store:
         sections.append("Pinned short-term actions:\n" + "\n".join(f"- {item}" for item in _limit_lines(project_horizon_entries(pinned_short_term_store, "pinned_short_term_actions"))))
 
-    if mid_term_store:
+    if include_horizons and mid_term_store:
         sections.append("Mid-term context:\n" + "\n".join(f"- {item}" for item in _limit_lines(project_horizon_entries(mid_term_store, "mid_term_context"))))
 
-    if long_term_store:
+    if include_horizons and long_term_store:
         sections.append("Long-term context:\n" + "\n".join(f"- {item}" for item in _limit_lines(project_horizon_entries(long_term_store, "long_term_context"))))
 
     if active_questions_store:
@@ -27603,16 +28161,43 @@ def _should_skip_episodic_snapshot(record, force=False):
 
 
 def append_episodic_snapshot(trigger="periodic", reason="", extra_tags=None, force=False):
+    tokens = (MODEL_WORK.current(), COMMAND_WORK.current())
+    def check_cancel():
+        for token in tokens:
+            token.check()
+    check_cancel()
     if not force and not bool(runtime_state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED)):
         return None
+    # Capture/serialize outside the store lock; no file effect on preparation failure.
     record = build_episodic_snapshot_record(trigger=trigger, reason=reason, extra_tags=extra_tags)
-    if not record or _should_skip_episodic_snapshot(record, force=force):
+    if not record:
         return None
-    ensure_episodic_memory_store()
-    with open(episodic_memory_path, "a", encoding="utf-8") as memory_file:
-        memory_file.write(json.dumps(record, ensure_ascii=True) + "\n")
-    next_count = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0)) + 1
-    _apply_episodic_snapshot_runtime_record(record, snapshot_count=next_count)
+    encoded = (json.dumps(record, ensure_ascii=True) + "\n").encode("utf-8")
+    with EPISODIC_SNAPSHOT_LOCK:
+        check_cancel()
+        if not force and not bool(runtime_state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED)):
+            return None
+        if _should_skip_episodic_snapshot(record, force=force):
+            return None
+        ensure_episodic_memory_store()
+        # Append only. A partial/unterminated old line gets a separator, never
+        # truncation or an in-place rewrite. Read access is needed to inspect it.
+        with open(episodic_memory_path, "a+b") as memory_file:
+            memory_file.seek(0, os.SEEK_END)
+            size = memory_file.tell()
+            separator = b""
+            if size:
+                memory_file.seek(-1, os.SEEK_END)
+                if memory_file.read(1) != b"\n":
+                    separator = b"\n"
+            payload = separator + encoded
+            check_cancel()
+            if memory_file.write(payload) != len(payload):
+                raise OSError("Incomplete episodic snapshot append; file may contain a partial tail.")
+        # No late cancellation check: closed writes must publish their observed
+        # effect. A later log/feedback failure remains uncertain to the caller.
+        next_count = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0)) + 1
+        _apply_episodic_snapshot_runtime_record(record, snapshot_count=next_count)
     write_command_execution_log(
         "episodic_snapshot",
         trigger=record.get("trigger", ""),
@@ -27661,42 +28246,48 @@ def maybe_write_scene_change_episodic_snapshot(previous_scene, current_scene):
 
 
 def _read_episodic_snapshot_records(limit=None, check_cancel=None):
-    if not os.path.exists(episodic_memory_path):
-        return []
-    records = []
-    with open(episodic_memory_path, "r", encoding="utf-8") as memory_file:
-        for raw_line in memory_file:
-            if check_cancel is not None:
-                check_cancel()
-            line = raw_line.lstrip("\ufeff").strip()
-            if not line:
-                continue
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            record = normalize_snapshot_record(record)
-            if record is not None:
-                records.append(record)
+    if check_cancel is not None:
+        check_cancel()
+    with EPISODIC_SNAPSHOT_LOCK:
+        if check_cancel is not None:
+            check_cancel()
+        if not os.path.exists(episodic_memory_path):
+            return []
+        records = []
+        with open(episodic_memory_path, "r", encoding="utf-8") as memory_file:
+            for raw_line in memory_file:
+                if check_cancel is not None:
+                    check_cancel()
+                line = raw_line.lstrip("\ufeff").strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                record = normalize_snapshot_record(record)
+                if record is not None:
+                    records.append(record)
     if limit is None or limit <= 0:
         return records
     return records[-limit:]
 
 
 def get_episodic_memory_status_summary():
-    enabled = bool(runtime_state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED))
-    interval_seconds = float(runtime_state.get("episodic_memory_interval_seconds", EPISODIC_MEMORY_INTERVAL_SECONDS) or EPISODIC_MEMORY_INTERVAL_SECONDS)
-    count = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0))
-    last_timestamp = normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_timestamp", "")).strip() or "-"
-    last_reason = normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_reason", "")).strip() or "-"
-    embedding_mode = normalize_text_content(runtime_state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE
-    planning_mode = normalize_text_content(runtime_state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)).strip() or EPISODIC_PLANNING_ASSIST_MODE
-    planning_k = int(runtime_state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K)
+    state = snapshot_episodic_publication_state()
+    enabled = bool(state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED))
+    interval_seconds = float(state.get("episodic_memory_interval_seconds", EPISODIC_MEMORY_INTERVAL_SECONDS) or EPISODIC_MEMORY_INTERVAL_SECONDS)
+    count = _coerce_episodic_snapshot_count(state.get("episodic_memory_snapshot_count", 0))
+    last_timestamp = normalize_text_content(state.get("episodic_memory_last_snapshot_timestamp", "")).strip() or "-"
+    last_reason = normalize_text_content(state.get("episodic_memory_last_snapshot_reason", "")).strip() or "-"
+    embedding_mode = normalize_text_content(state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE
+    planning_mode = normalize_text_content(state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)).strip() or EPISODIC_PLANNING_ASSIST_MODE
+    planning_k = int(state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K)
     planning_cooldown = int(
-        runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
+        state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
         or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
     )
-    planning_remaining = int(runtime_state.get("episodic_memory_planning_cooldown_remaining_turns", 0) or 0)
+    planning_remaining = int(state.get("episodic_memory_planning_cooldown_remaining_turns", 0) or 0)
     return (
         f"episodic_memory={'on' if enabled else 'off'} | "
         f"interval={interval_seconds:.0f}s | "
@@ -27742,6 +28333,8 @@ def _classify_rehydration_planning_outcome(decision, error_text, automatic_statu
         return "used"
     if normalized_decision == "empty_result":
         return "empty_result"
+    if normalized_decision == "retrieved":
+        return "retrieved"
     if normalized_decision.startswith("skipped"):
         return "skipped"
     if normalized_status.startswith(("blocked", "off", "waiting", "quiet")):
@@ -27752,11 +28345,13 @@ def _classify_rehydration_planning_outcome(decision, error_text, automatic_statu
 def _build_rehydration_operator_hint(outcome, decision, automatic_status):
     normalized_decision = normalize_text_content(decision).strip().lower()
     if outcome == "used":
-        return "Last eligible planning turn injected bounded episodic continuity clues."
+        return "Bounded episodic context was prepared for the last eligible planning turn; model consumption is not established here."
     if outcome == "failed":
         return "Last planning retrieval failed; inspect planning_last_error before widening automatic use."
     if outcome == "empty_result":
         return "Planning retrieval ran but produced no usable injection message."
+    if outcome == "retrieved":
+        return "Retrieval completed; context-message preparation has not been confirmed for this result."
     if normalized_decision == "skipped_turn_type":
         return "Automatic retrieval only runs on configured review/critique turns."
     if normalized_decision == "skipped_cooldown":
@@ -27769,28 +28364,33 @@ def _build_rehydration_operator_hint(outcome, decision, automatic_status):
 
 
 def build_rehydration_status_snapshot(include_file_counts=False):
-    records = _read_episodic_snapshot_records() if include_file_counts else []
+    # Read storage before publication; never hold publication while waiting for
+    # the store. Remaining live-memory/history reads happen after both release.
+    with EPISODIC_SNAPSHOT_LOCK:
+        records = _read_episodic_snapshot_records() if include_file_counts else []
+        with RETRIEVAL_PUBLICATION_LOCK:
+            cooldown_state = update_episodic_planning_cooldown_state()
+            state = snapshot_episodic_publication_state()
     latest_record = records[-1] if records else {}
     snapshot_count = len(records) if include_file_counts else _coerce_episodic_snapshot_count(
-        runtime_state.get("episodic_memory_snapshot_count", 0)
+        state.get("episodic_memory_snapshot_count", 0)
     )
     latest_snapshot_timestamp = normalize_text_content(
-        latest_record.get("timestamp", "") or runtime_state.get("episodic_memory_last_snapshot_timestamp", "")
+        latest_record.get("timestamp", "") or state.get("episodic_memory_last_snapshot_timestamp", "")
     ).strip()
     latest_snapshot_summary = normalize_text_content(latest_record.get("summary_text", "")).strip()
     if not latest_snapshot_summary:
-        latest_snapshot_summary = normalize_text_content(runtime_state.get("episodic_memory_last_snapshot_summary", "")).strip()
+        latest_snapshot_summary = normalize_text_content(state.get("episodic_memory_last_snapshot_summary", "")).strip()
     planning_mode = normalize_text_content(
-        runtime_state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)
+        state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)
     ).strip() or EPISODIC_PLANNING_ASSIST_MODE
-    planning_k = int(runtime_state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K)
+    planning_k = int(state.get("episodic_memory_planning_assist_k", EPISODIC_PLANNING_ASSIST_K) or EPISODIC_PLANNING_ASSIST_K)
     planning_cooldown = int(
-        runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
+        state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
         or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
     )
-    cooldown_state = update_episodic_planning_cooldown_state(cooldown_turns=planning_cooldown)
     cooldown_remaining = int(cooldown_state.get("cooldown_remaining_turns", 0) or 0)
-    episodic_enabled = bool(runtime_state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED))
+    episodic_enabled = bool(state.get("episodic_memory_enabled", EPISODIC_MEMORY_ENABLED))
     if not episodic_enabled:
         automatic_status = "blocked: episodic memory off"
     elif planning_mode == "off":
@@ -27801,13 +28401,13 @@ def build_rehydration_status_snapshot(include_file_counts=False):
         automatic_status = f"quiet by design: cooldown {cooldown_remaining} turn(s)"
     else:
         automatic_status = "ready on next eligible review/critique turn"
-    planning_last_decision = normalize_text_content(runtime_state.get("episodic_memory_planning_last_decision", "")).strip()
-    planning_last_decision_turn = int(runtime_state.get("episodic_memory_planning_last_decision_turn", 0) or 0)
-    planning_last_query = normalize_text_content(runtime_state.get("episodic_memory_planning_last_query", "")).strip()
-    planning_last_query_source_mix = list(runtime_state.get("episodic_memory_planning_last_query_source_mix", []) or [])
-    planning_last_count = int(runtime_state.get("episodic_memory_planning_last_count", 0) or 0)
-    planning_last_backend = normalize_text_content(runtime_state.get("episodic_memory_planning_last_backend", "")).strip()
-    planning_last_error = normalize_text_content(runtime_state.get("episodic_memory_planning_last_error", "")).strip()
+    planning_last_decision = normalize_text_content(state.get("episodic_memory_planning_last_decision", "")).strip()
+    planning_last_decision_turn = int(state.get("episodic_memory_planning_last_decision_turn", 0) or 0)
+    planning_last_query = normalize_text_content(state.get("episodic_memory_planning_last_query", "")).strip()
+    planning_last_query_source_mix = list(state.get("episodic_memory_planning_last_query_source_mix", []) or [])
+    planning_last_count = int(state.get("episodic_memory_planning_last_count", 0) or 0)
+    planning_last_backend = normalize_text_content(state.get("episodic_memory_planning_last_backend", "")).strip()
+    planning_last_error = normalize_text_content(state.get("episodic_memory_planning_last_error", "")).strip()
     planning_outcome = _classify_rehydration_planning_outcome(
         planning_last_decision,
         planning_last_error,
@@ -27858,12 +28458,12 @@ def build_rehydration_status_snapshot(include_file_counts=False):
             "snapshot_count": snapshot_count,
             "latest_timestamp": latest_snapshot_timestamp,
             "latest_summary": summarize_runtime_text(latest_snapshot_summary, max_chars=220),
-            "embeddings_mode": normalize_text_content(runtime_state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE,
-            "embedding_model": normalize_text_content(runtime_state.get("episodic_memory_embedding_model", EPISODIC_MEMORY_EMBEDDING_MODEL)).strip() or EPISODIC_MEMORY_EMBEDDING_MODEL,
-            "embedding_cache_entries": int(runtime_state.get("episodic_memory_embedding_cache_entries", 0) or 0),
-            "last_retrieval_query": normalize_text_content(runtime_state.get("episodic_memory_last_search_query", "")).strip(),
-            "last_retrieval_count": int(runtime_state.get("episodic_memory_last_retrieval_count", 0) or 0),
-            "last_retrieval_backend": normalize_text_content(runtime_state.get("episodic_memory_last_retrieval_backend", "lexical")).strip() or "lexical",
+            "embeddings_mode": normalize_text_content(state.get("episodic_memory_embeddings_mode", EPISODIC_MEMORY_EMBEDDINGS_MODE)).strip() or EPISODIC_MEMORY_EMBEDDINGS_MODE,
+            "embedding_model": normalize_text_content(state.get("episodic_memory_embedding_model", EPISODIC_MEMORY_EMBEDDING_MODEL)).strip() or EPISODIC_MEMORY_EMBEDDING_MODEL,
+            "embedding_cache_entries": int(state.get("episodic_memory_embedding_cache_entries", 0) or 0),
+            "last_retrieval_query": normalize_text_content(state.get("episodic_memory_last_search_query", "")).strip(),
+            "last_retrieval_count": int(state.get("episodic_memory_last_retrieval_count", 0) or 0),
+            "last_retrieval_backend": normalize_text_content(state.get("episodic_memory_last_retrieval_backend", "lexical")).strip() or "lexical",
             "planning_last_query": planning_last_query,
             "planning_last_query_source_mix": planning_last_query_source_mix,
             "planning_last_count": planning_last_count,
@@ -27876,6 +28476,9 @@ def build_rehydration_status_snapshot(include_file_counts=False):
             "last_decision": planning_last_decision,
             "last_decision_turn": planning_last_decision_turn,
             "last_query_preview": summarize_runtime_text(planning_last_query, max_chars=220),
+            "last_retrieval_id": state.get("episodic_memory_planning_last_retrieval_id", ""),
+            "last_decision_retrieval_id": state.get("episodic_memory_planning_last_decision_retrieval_id", ""),
+            "query_sources_known": bool(state.get("episodic_memory_planning_sources_known", False)),
             "last_query_source_mix": planning_last_query_source_mix[:16],
             "last_result_count": planning_last_count,
             "last_backend": planning_last_backend,
@@ -27893,10 +28496,10 @@ def build_rehydration_status_snapshot(include_file_counts=False):
             "latest": _latest_chat_history_summary(),
         },
         "last_promotion": {
-            "target": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_target", "")).strip(),
-            "summary": summarize_runtime_text(runtime_state.get("episodic_memory_last_promoted_summary", ""), max_chars=220),
-            "snapshot_id": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_snapshot_id", "")).strip(),
-            "timestamp": normalize_text_content(runtime_state.get("episodic_memory_last_promoted_timestamp", "")).strip(),
+            "target": normalize_text_content(state.get("episodic_memory_last_promoted_target", "")).strip(),
+            "summary": summarize_runtime_text(state.get("episodic_memory_last_promoted_summary", ""), max_chars=220),
+            "snapshot_id": normalize_text_content(state.get("episodic_memory_last_promoted_snapshot_id", "")).strip(),
+            "timestamp": normalize_text_content(state.get("episodic_memory_last_promoted_timestamp", "")).strip(),
         },
         "reference_packs": reference_packs,
         "operator_pull_commands": [
@@ -28003,51 +28606,54 @@ def format_rehydration_status(snapshot):
     return "\n".join(lines)
 
 
-def set_episodic_planning_decision(decision, turn_index=None):
+def set_episodic_planning_decision(decision, turn_index=None, retrieval_id=""):
     normalized_decision = normalize_text_content(decision).strip()
     try:
         normalized_turn = int(turn_index if turn_index is not None else agent_state.inference_counter)
     except (TypeError, ValueError):
         normalized_turn = int(agent_state.inference_counter or 0)
-    set_runtime_value("episodic_memory_planning_last_decision", normalized_decision)
-    set_runtime_value("episodic_memory_planning_last_decision_turn", max(0, normalized_turn))
+    with RETRIEVAL_PUBLICATION_LOCK:
+        set_runtime_value("episodic_memory_planning_last_decision", normalized_decision)
+        set_runtime_value("episodic_memory_planning_last_decision_turn", max(0, normalized_turn))
+        set_runtime_value("episodic_memory_planning_last_decision_retrieval_id", retrieval_id)
 
 
 def update_episodic_planning_cooldown_state(current_turn=None, cooldown_turns=None, last_planning_turn=None):
-    try:
-        current = int(current_turn if current_turn is not None else agent_state.inference_counter)
-    except (TypeError, ValueError):
-        current = int(agent_state.inference_counter or 0)
-    try:
-        cooldown = max(
-            0,
-            int(
-                cooldown_turns
-                if cooldown_turns is not None
-                else runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
-            ),
-        )
-    except (TypeError, ValueError):
-        cooldown = max(0, int(EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS))
-    try:
-        last_turn = int(
-            last_planning_turn
-            if last_planning_turn is not None
-            else runtime_state.get("episodic_memory_planning_last_turn", 0)
-        )
-    except (TypeError, ValueError):
-        last_turn = 0
-    turns_since_last = max(0, current - last_turn) if last_turn > 0 else 0
-    remaining = max(0, cooldown - turns_since_last) if last_turn > 0 else 0
-    next_eligible = max(0, last_turn + cooldown) if last_turn > 0 and cooldown > 0 else 0
-    set_runtime_value("episodic_memory_planning_turns_since_last", turns_since_last)
-    set_runtime_value("episodic_memory_planning_cooldown_remaining_turns", remaining)
-    set_runtime_value("episodic_memory_planning_next_eligible_turn", next_eligible)
-    return {
-        "turns_since_last": turns_since_last,
-        "cooldown_remaining_turns": remaining,
-        "next_eligible_turn": next_eligible,
-    }
+    with RETRIEVAL_PUBLICATION_LOCK:
+        try:
+            current = int(current_turn if current_turn is not None else agent_state.inference_counter)
+        except (TypeError, ValueError):
+            current = int(agent_state.inference_counter or 0)
+        try:
+            cooldown = max(
+                0,
+                int(
+                    cooldown_turns
+                    if cooldown_turns is not None
+                    else runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
+                ),
+            )
+        except (TypeError, ValueError):
+            cooldown = max(0, int(EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS))
+        try:
+            last_turn = int(
+                last_planning_turn
+                if last_planning_turn is not None
+                else runtime_state.get("episodic_memory_planning_last_turn", 0)
+            )
+        except (TypeError, ValueError):
+            last_turn = 0
+        turns_since_last = max(0, current - last_turn) if last_turn > 0 else 0
+        remaining = max(0, cooldown - turns_since_last) if last_turn > 0 else 0
+        next_eligible = max(0, last_turn + cooldown) if last_turn > 0 and cooldown > 0 else 0
+        set_runtime_value("episodic_memory_planning_turns_since_last", turns_since_last)
+        set_runtime_value("episodic_memory_planning_cooldown_remaining_turns", remaining)
+        set_runtime_value("episodic_memory_planning_next_eligible_turn", next_eligible)
+        return {
+            "turns_since_last": turns_since_last,
+            "cooldown_remaining_turns": remaining,
+            "next_eligible_turn": next_eligible,
+        }
 
 
 def _score_episodic_record_lexical(record, query):
@@ -28390,11 +28996,12 @@ def _build_retrieval_state_items(selected, limit=8):
 
 RETRIEVAL_FEEDBACK = SearchFeedbackLedger()
 RETRIEVAL_RESULTS = RetrievalResultStore()
-RETRIEVAL_PUBLICATION_LOCK = threading.RLock()
 
 
-def run_episodic_retrieval(request, purpose="manual", planning_reason=""):
+def run_episodic_retrieval(request, purpose="manual", planning_reason="", *, planning_source_mix=None, planning_turn=None):
     request = dict(request)
+    request_turn = int((agent_state.inference_counter if planning_turn is None else planning_turn) or 0)
+    planning_sources = copy.deepcopy(list(planning_source_mix or []))
     request["_evaluation_epoch"] = time.time()
     request.setdefault("_retrieval_id", "retrieval_" + uuid.uuid4().hex)
     try:
@@ -28417,6 +29024,9 @@ def run_episodic_retrieval(request, purpose="manual", planning_reason=""):
         return {"ok": False, "error": "min_relevance requires semantic query text; use zero for filter-only searches."}
     normalized_purpose = normalize_text_content(purpose).strip().lower() or "manual"
     is_planning = normalized_purpose == "planning"
+    if is_planning:
+        request["_planning_context"] = {"turn": request_turn, "sources": copy.deepcopy(planning_sources),
+                                        "sources_known": planning_source_mix is not None}
 
     def update_retrieval_runtime_state(count, summary_text, items, backend, error_text=""):
         if is_planning:
@@ -28424,15 +29034,21 @@ def run_episodic_retrieval(request, purpose="manual", planning_reason=""):
             set_runtime_value("episodic_memory_planning_last_count", int(count or 0))
             set_runtime_value("episodic_memory_planning_last_summary", summary_text)
             set_runtime_value("episodic_memory_planning_last_backend", backend)
-            set_runtime_value("episodic_memory_planning_last_items", list(items or []))
+            set_runtime_value("episodic_memory_planning_last_items", copy.deepcopy(list(items or [])))
             set_runtime_value("episodic_memory_planning_last_reason", normalize_text_content(planning_reason).strip())
-            set_runtime_value("episodic_memory_planning_last_turn", int(agent_state.inference_counter))
+            set_runtime_value("episodic_memory_planning_last_turn", request_turn)
             set_runtime_value("episodic_memory_planning_last_error", normalize_text_content(error_text).strip())
+            set_runtime_value("episodic_memory_planning_last_retrieval_id", request["_retrieval_id"])
+            set_runtime_value("episodic_memory_planning_last_retrieval_sources", copy.deepcopy(planning_sources))
+            set_runtime_value("episodic_memory_planning_sources_known", planning_source_mix is not None)
+            set_episodic_planning_decision("failed_retrieval" if error_text else "retrieved", request_turn, request["_retrieval_id"])
+            update_episodic_planning_cooldown_state()
         else:
             set_runtime_value("episodic_memory_last_search_query", query)
+            set_runtime_value("episodic_memory_last_retrieval_query", query)
             set_runtime_value("episodic_memory_last_retrieval_count", int(count or 0))
             set_runtime_value("episodic_memory_last_retrieval_summary", summary_text)
-            set_runtime_value("episodic_memory_last_retrieval_items", list(items or []))
+            set_runtime_value("episodic_memory_last_retrieval_items", copy.deepcopy(list(items or [])))
             set_runtime_value("episodic_memory_last_retrieval_backend", backend)
             if error_text:
                 set_runtime_value("episodic_memory_last_retrieval_search", {})
@@ -28461,8 +29077,12 @@ def run_episodic_retrieval(request, purpose="manual", planning_reason=""):
     embedding_backend_used = normalize_text_content(embedding_context.get("backend_used", "lexical")).strip() or "lexical"
     if query and eligible and embedding_context.get("backend_requested") == "force" and not embedding_context.get("complete"):
         error_message = normalize_text_content(embedding_context.get("error", "")).strip() or "Embedding backend was required but no query embedding was available."
-        update_retrieval_runtime_state(0, f"query={query} | selected=0 | backend=embedding_failed", [], "embedding_failed", error_text=error_message)
-        set_runtime_value("episodic_memory_embedding_cache_entries", _get_episodic_embedding_cache_entry_count())
+        # Failures publish the same result group as successes. Recheck after
+        # waiting so a cancelled request cannot clear a later valid preview.
+        with RETRIEVAL_PUBLICATION_LOCK:
+            check_cancel()
+            update_retrieval_runtime_state(0, f"query={query} | selected=0 | backend=embedding_failed", [], "embedding_failed", error_text=error_message)
+            set_runtime_value("episodic_memory_embedding_cache_entries", _get_episodic_embedding_cache_entry_count())
         return {
             "ok": False,
             "error": error_message,
@@ -28535,7 +29155,7 @@ def run_episodic_retrieval(request, purpose="manual", planning_reason=""):
         if search_info["retained_result"]:
             summary_text += " | retained_result=" + json.dumps(search_info["retained_result"])
         if not is_planning:
-            set_runtime_value("episodic_memory_last_retrieval_search", search_info)
+            set_runtime_value("episodic_memory_last_retrieval_search", copy.deepcopy(search_info))
         state_items = _build_retrieval_state_items(selected)
         update_retrieval_runtime_state(len(selected), summary_text, state_items, embedding_backend_used)
     write_command_execution_log(
@@ -28654,7 +29274,7 @@ def should_use_episodic_planning_assist(is_review_turn=False, is_critique_turn=F
     return False
 
 
-def build_episodic_planning_query(prompt, is_review_turn=False, is_critique_turn=False):
+def build_episodic_planning_query(prompt, is_review_turn=False, is_critique_turn=False, *, return_source_mix=False):
     route_state_store = agent_state.route_state
     turn_label = "critique" if is_critique_turn else "review" if is_review_turn else "planning"
     parts = [f"planning_turn={turn_label}"]
@@ -28681,7 +29301,7 @@ def build_episodic_planning_query(prompt, is_review_turn=False, is_critique_turn
         max_item_chars=110,
         formatter=lambda goal: getattr(goal, "text", goal),
     )
-    _append_episodic_planning_query_items(parts, source_mix, "open_goals", agent_state.apriority_tasks, limit=2, max_item_chars=110)
+    _append_episodic_planning_query_items(parts, source_mix, "open_goals", project_apriority_entries(agent_state.apriority_tasks), limit=2, max_item_chars=110)
     _append_episodic_planning_query_items(parts, source_mix, "overarching", agent_state.overarching_goals, limit=2, max_item_chars=110)
     _append_episodic_planning_query_items(parts, source_mix, "route_intent", route_state_store.get("route_intent", []), limit=2, max_item_chars=110)
     _append_episodic_planning_query_items(parts, source_mix, "blockers", route_state_store.get("route_blockers", []), limit=2, max_item_chars=110, newest=True)
@@ -28740,7 +29360,10 @@ def build_episodic_planning_query(prompt, is_review_turn=False, is_critique_turn
         " | ".join(part for part in parts if part),
         max_chars=EPISODIC_PLANNING_ASSIST_QUERY_MAX_CHARS,
     )
-    set_runtime_value("episodic_memory_planning_last_query_source_mix", source_mix if query else [])
+    if return_source_mix:
+        return query, source_mix if query else []
+    with RETRIEVAL_PUBLICATION_LOCK:
+        set_runtime_value("episodic_memory_planning_last_query_source_mix", source_mix if query else [])
     return query
 
 
@@ -28764,6 +29387,20 @@ def build_episodic_planning_context_message(result, reason_label="review"):
     return summarize_runtime_text("\n".join(lines), max_chars=EPISODIC_PLANNING_ASSIST_MESSAGE_MAX_CHARS)
 
 
+def complete_episodic_planning_context(result, decision, current_turn, cooldown_turns):
+    """Annotate only this published result; late formatting is not a new retrieval."""
+    retrieval_id = (result.get("request") or {}).get("_retrieval_id", "")
+    with RETRIEVAL_PUBLICATION_LOCK:
+        MODEL_WORK.current().check()
+        COMMAND_WORK.current().check()
+        if (not retrieval_id or runtime_state.get("episodic_memory_planning_last_retrieval_id") != retrieval_id
+                or runtime_state.get("episodic_memory_planning_last_decision_retrieval_id") != retrieval_id):
+            return False
+        set_episodic_planning_decision(decision, current_turn, retrieval_id)
+        update_episodic_planning_cooldown_state(cooldown_turns=cooldown_turns)
+        return True
+
+
 def maybe_build_episodic_planning_context(prompt, is_review_turn=False, is_critique_turn=False):
     planning_mode = normalize_text_content(runtime_state.get("episodic_memory_planning_assist_mode", EPISODIC_PLANNING_ASSIST_MODE)).strip().lower()
     if planning_mode not in ALLOWED_EPISODIC_PLANNING_ASSIST_MODES or planning_mode == "off":
@@ -28775,32 +29412,34 @@ def maybe_build_episodic_planning_context(prompt, is_review_turn=False, is_criti
     if not should_use_episodic_planning_assist(is_review_turn=is_review_turn, is_critique_turn=is_critique_turn):
         set_episodic_planning_decision("skipped_mode", agent_state.inference_counter)
         return {"used": False, "reason": "mode_off", "message": ""}
-    current_turn = int(agent_state.inference_counter or 0)
-    cooldown_turns = max(
-        0,
-        int(
-            runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
-            or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
-        ),
-    )
-    last_planning_turn = int(runtime_state.get("episodic_memory_planning_last_turn", 0) or 0)
-    cooldown_state = update_episodic_planning_cooldown_state(
-        current_turn=current_turn,
-        cooldown_turns=cooldown_turns,
-        last_planning_turn=last_planning_turn,
-    )
-    if cooldown_turns > 0 and last_planning_turn > 0 and (current_turn - last_planning_turn) < cooldown_turns:
-        set_episodic_planning_decision("skipped_cooldown", current_turn)
-        return {
-            "used": False,
-            "reason": "cooldown",
-            "message": "",
-            "cooldown_turns": cooldown_turns,
-            "turns_since_last": cooldown_state.get("turns_since_last", max(0, current_turn - last_planning_turn)),
-            "cooldown_remaining_turns": cooldown_state.get("cooldown_remaining_turns", 0),
-            "next_eligible_turn": cooldown_state.get("next_eligible_turn", 0),
-        }
-    query = build_episodic_planning_query(prompt, is_review_turn=is_review_turn, is_critique_turn=is_critique_turn)
+    with RETRIEVAL_PUBLICATION_LOCK:
+        current_turn = int(agent_state.inference_counter or 0)
+        cooldown_turns = max(
+            0,
+            int(
+                runtime_state.get("episodic_memory_planning_assist_cooldown_turns", EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS)
+                or EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS
+            ),
+        )
+        last_planning_turn = int(runtime_state.get("episodic_memory_planning_last_turn", 0) or 0)
+        cooldown_state = update_episodic_planning_cooldown_state(
+            current_turn=current_turn,
+            cooldown_turns=cooldown_turns,
+            last_planning_turn=last_planning_turn,
+        )
+        if cooldown_turns > 0 and last_planning_turn > 0 and (current_turn - last_planning_turn) < cooldown_turns:
+            set_episodic_planning_decision("skipped_cooldown", current_turn)
+            return {
+                "used": False,
+                "reason": "cooldown",
+                "message": "",
+                "cooldown_turns": cooldown_turns,
+                "turns_since_last": cooldown_state.get("turns_since_last", max(0, current_turn - last_planning_turn)),
+                "cooldown_remaining_turns": cooldown_state.get("cooldown_remaining_turns", 0),
+                "next_eligible_turn": cooldown_state.get("next_eligible_turn", 0),
+            }
+    query, source_mix = build_episodic_planning_query(
+        prompt, is_review_turn=is_review_turn, is_critique_turn=is_critique_turn, return_source_mix=True)
     if not query:
         set_episodic_planning_decision("skipped_empty_query", current_turn)
         return {"used": False, "reason": "empty_query", "message": ""}
@@ -28818,14 +29457,10 @@ def maybe_build_episodic_planning_context(prompt, is_review_turn=False, is_criti
         "distribution_spread": 0.18,
         "variance_bias": 0.0,
     }
-    result = run_episodic_retrieval(request, purpose="planning", planning_reason=planning_reason)
+    result = run_episodic_retrieval(request, purpose="planning", planning_reason=planning_reason,
+                                  planning_source_mix=source_mix, planning_turn=current_turn)
     if not result.get("ok"):
-        set_episodic_planning_decision("failed_retrieval", current_turn)
-        update_episodic_planning_cooldown_state(
-            current_turn=current_turn,
-            cooldown_turns=cooldown_turns,
-            last_planning_turn=last_planning_turn,
-        )
+        complete_episodic_planning_context(result, "failed_retrieval", current_turn, cooldown_turns)
         return {
             "used": False,
             "reason": "retrieval_failed",
@@ -28834,12 +29469,7 @@ def maybe_build_episodic_planning_context(prompt, is_review_turn=False, is_criti
             "result": result,
         }
     message = build_episodic_planning_context_message(result, reason_label=planning_reason)
-    set_episodic_planning_decision("used" if message else "empty_result", current_turn)
-    update_episodic_planning_cooldown_state(
-        current_turn=current_turn,
-        cooldown_turns=cooldown_turns,
-        last_planning_turn=current_turn,
-    )
+    complete_episodic_planning_context(result, "used" if message else "empty_result", current_turn, cooldown_turns)
     return {
         "used": bool(message),
         "reason": planning_reason,
@@ -28849,8 +29479,9 @@ def maybe_build_episodic_planning_context(prompt, is_review_turn=False, is_criti
 
 
 def _get_last_episodic_retrieval_items():
-    items = runtime_state.get("episodic_memory_last_retrieval_items", []) or []
-    return items if isinstance(items, list) else []
+    with RETRIEVAL_PUBLICATION_LOCK:
+        items = runtime_state.get("episodic_memory_last_retrieval_items", []) or []
+        return copy.deepcopy(items) if isinstance(items, list) else []
 
 
 def _build_episodic_promotion_text(item, target, prefix=""):
@@ -28925,13 +29556,15 @@ def promote_episodic_retrieval_item(item_index, target, prefix="", result_handle
     evidence["changed"] = evidence["before"] != evidence["after"]
     promoted_timestamp = normalize_text_content(item.get("timestamp", "")).strip()
     promoted_snapshot_id = normalize_text_content(item.get("snapshot_id", "")).strip()
-    set_runtime_value("episodic_memory_last_promoted_target", normalized_target)
-    set_runtime_value("episodic_memory_last_promoted_summary", promoted_text)
-    set_runtime_value("episodic_memory_last_promoted_snapshot_id", promoted_snapshot_id)
-    set_runtime_value(
-        "episodic_memory_last_promoted_timestamp",
-        promoted_timestamp or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-    )
+    # Publish after target mutation, without reversing GOAL lock order.
+    with RETRIEVAL_PUBLICATION_LOCK:
+        set_runtime_value("episodic_memory_last_promoted_target", normalized_target)
+        set_runtime_value("episodic_memory_last_promoted_summary", promoted_text)
+        set_runtime_value("episodic_memory_last_promoted_snapshot_id", promoted_snapshot_id)
+        set_runtime_value(
+            "episodic_memory_last_promoted_timestamp",
+            promoted_timestamp or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        )
     write_command_execution_log(
         "episodic_promotion",
         source_evidence=evidence,
@@ -28972,7 +29605,9 @@ def ensure_default_pinned_message():
     update_chat_history("system", build_default_pinned_message(), exemption='Pinned')
 
 
-def build_recent_history_messages(recent_prompt_history, model_name=""):
+def build_recent_history_messages(recent_prompt_history, model_name="", source_labels=None):
+    recent_prompt_history = [prompt_history_entry(entry) for entry in recent_prompt_history
+                             if isinstance(entry, dict) and isinstance(entry.get('content'), (dict, str))]
     messages = []
     if any(entry.get('content', {}).get('type') == 'image' for entry in recent_prompt_history):
         messages.append({
@@ -29001,11 +29636,44 @@ def build_recent_history_messages(recent_prompt_history, model_name=""):
                 "role": entry.get('role', 'user'),
                 "content": content.get('text', '')
             })
+    if source_labels is not None:
+        if any(entry.get('content', {}).get('type') == 'image' for entry in recent_prompt_history):
+            source_labels.append({'component':'history_guidance'})
+        source_labels.extend(dict(component='history',message_id=entry.get('message_id',''),exemption=entry.get('Exemption','None'))
+                             for entry in recent_prompt_history if entry.get('content',{}).get('type') in {'text','image'})
     return messages
 
 
-def build_base_system_prompt():
-    init_context = truncate_text(normalize_text_content(init_prompt).strip(), MAX_INIT_PROMPT_CHARS)
+def build_game_menu_guidance():
+    """Describe the selected policy without removing legacy menu movement."""
+    if INIT_PROMPT_PROFILE == "current" and ASSISTANT_POLICY == "task_flow":
+        return (
+            "On title, save-select or main-menu screens, use one gameplay action, then observe. "
+            "For one directional menu step prefer GB:press(up|down|left|right), with no repeat argument; "
+            "confirm with GB:press(a), cancel with GB:hold(b, 0.25), or use GB:Start/GB:Select as appropriate. "
+            "GB:move_key(direction, 1) remains available but adds legacy movement delay and estimates tiles; "
+            "do not use tile counts to describe menu navigation. No multi-action menu bundles."
+        )
+    return (
+        "On title, save-select, or menu-style game screens, emit at most one gameplay action per turn. "
+        "Prefer only these menu-safe actions: GB:press(a), GB:hold(b, 0.25), GB:Start, GB:Select, "
+        "or GB:move_key(up|down|left|right, 1). Avoid bundling several gameplay actions into one response on menu screens."
+    )
+
+
+def build_base_system_prompt(include_init_context=True, init_audit=None, init_snapshot=None):
+    from aurora_init_lineage import snapshot_init
+    init_snapshot = snapshot_init(sys.modules[__name__]) if init_snapshot is None else init_snapshot
+    init_text = init_snapshot['text']
+    init_cap = init_snapshot['cap']
+    init_context = truncate_text(init_text, init_cap) if include_init_context else ""
+    if init_audit is not None:
+        try:
+            from aurora_init_lineage import assembly_evidence
+            init_audit.update(assembly_evidence(init_text, init_context, cap=init_cap, enabled=include_init_context,
+                load=init_snapshot['load'], startup=init_snapshot['startup']))
+        except Exception as error:
+            init_audit.update(error=type(error).__name__)
     runtime_snapshot = build_runtime_state_snapshot()
     context_info = infer_operating_context()
     prompt_sections = [
@@ -29019,7 +29687,7 @@ def build_base_system_prompt():
         f"Hierarchy policy: dispatch={HIERARCHY_DISPATCH}, armed={HIERARCHY_DISPATCH_ARMED}, horizon_sync={HORIZON_SYNC}. "
         + ("Hierarchy is advisory; use explicit Executed Commands for actions. Descriptive pinned horizons never execute. " if HIERARCHY_DISPATCH == "advisory" else
            "Level 1 command entries can execute after responses when armed; changing dispatch policy requires a fresh hierarchy to rearm. ")
-        + ("Explicit horizon lists are preserved separately from hierarchy." if HORIZON_SYNC == "preserve" else
+        + ("All hierarchy-to-horizon updates are skipped, including previously derived plans." if HORIZON_SYNC == "preserve" else
            "A new hierarchy replaces immediate/short/mid/long lists from levels 1/2/3/4+; missing levels clear their list."),
         "If the next turn should use different reasoning, use SET_NEXT_REASONING_EFFORT(minimal|none|low|medium|high|xhigh|max, optional_note). Some effort values are model-specific. For broader one-turn posture changes, use SET_NEXT_INFERENCE(reasoning_effort=..., verbosity=..., summary_mode=..., note=...). Do not change session/default reasoning unless the operator explicitly asks.",
         "Treat pending suggested commands as prior-turn votes. If the same action still looks correct, support it again or replace it with a better one; do not ignore the queue.",
@@ -29027,7 +29695,7 @@ def build_base_system_prompt():
          if INIT_PROMPT_PROFILE == "current" else "Treat screenshots as the ground truth for the current world state."),
         "When updating structured memory, use separate commands for separate fields. Do not pack named fields into UPDATE_CONTEXT(...); prefer UPDATE_PINNED_IMMEDIATE(...), UPDATE_ROUTE_INTENT(...), UPDATE_CURRENT_AREA(...), and similar explicit commands.",
         f"For {get_active_game_profile_label()} title screens or menus in VBA-RR, a single confirm input is appropriate when confidence is high. The default emulator confirm key is '{DEFAULT_GAME_CONFIRM_KEY}' unless evidence suggests another mapping. On this VBA-RR setup, very short confirm taps may fail silently even when logged; if the screen does not advance, prefer a held confirm/start input and remember that 'h' has behaved like Start here.",
-        "On title, save-select, or menu-style game screens, emit at most one gameplay action per turn. Prefer only these menu-safe actions: GB:press(a), GB:hold(b, 0.25), GB:Start, GB:Select, or GB:move_key(up|down|left|right, 1). Avoid bundling several gameplay actions into one response on menu screens.",
+        build_game_menu_guidance(),
         f"For {get_active_game_profile_label()} gameplay on this machine, the current VBA-RR Controller 2 mapping is Up={GAME_DIRECTION_KEY_TRANSLATIONS['up']}, Down={GAME_DIRECTION_KEY_TRANSLATIONS['down']}, Left={GAME_DIRECTION_KEY_TRANSLATIONS['left']}, Right={GAME_DIRECTION_KEY_TRANSLATIONS['right']}, A={GAME_CONTROL_KEY_TRANSLATIONS['a']}, B={GAME_CONTROL_KEY_TRANSLATIONS['b']}, Start={GAME_CONTROL_KEY_TRANSLATIONS['start']}, Select={GAME_CONTROL_KEY_TRANSLATIONS['select']}. Reason in semantic gameplay terms and let the runtime translate. If B does not close a menu after a short tap, prefer a brief held B press before assuming the binding is wrong.",
         f"Emulator-only extras currently exist as L={GAME_RESERVED_EMULATOR_KEYS['l_shoulder']}, R={GAME_RESERVED_EMULATOR_KEYS['r_shoulder']}, Speed={GAME_RESERVED_EMULATOR_KEYS['speed']}, Capture={GAME_RESERVED_EMULATOR_KEYS['capture']}, Gameshark={GAME_RESERVED_EMULATOR_KEYS['gameshark']}. Do not use those unless the task explicitly requires emulator functions rather than normal gameplay.",
         get_game_profile_save_note(),
@@ -29101,6 +29769,12 @@ def build_base_system_prompt():
                                + "\nTask limits belong to the operator. They apply across model switches; do not try to renew them. "
                                "Command readbacks may trigger a text-only follow-up when enabled. The reviewed scope supplies task-correlated receipt data with truncation/coverage labels; discovery retains legacy history delivery. Visual actions still require fresh observation. A response or executed-command count is not proof that the task is done.")
         task = TASK_CONTINUATION.snapshot()
+        if task.get("quiet_recovery") == "once":
+            prompt_sections.append(
+                "Quiet recovery: at most one extra text-only recheck is available for this task if a successful response leaves no scheduled work. "
+                "Use normal command/readback or screenshot continuation deliberately; do not rely on the recheck as a timer. "
+                "Batch known actions up to a meaningful visual decision, then inspect fresh results. "
+                "When task outcome reporting is enabled, report finished/blocked/waiting/approval explicitly; otherwise explain the status to the operator.")
         if (task.get("budgets") or {}).get("enabled"):
             prompt_sections.append(
                 "Optional task budgets are active. The command budget counts expanded command bindings reserved before submission, "
@@ -29158,7 +29832,7 @@ def build_visual_user_prompt(prompt_text):
         "If the next turn should have different reasoning because of battle risk, blocked progress, or planning complexity, emit SET_NEXT_REASONING_EFFORT(minimal|none|low|medium|high|xhigh|max, optional_note). Some effort values are model-specific. If the next turn needs broader model/verbosity/image settings, emit SET_NEXT_INFERENCE(reasoning_effort=..., verbosity=..., summary_mode=..., note=...).\n"
         "Use separate structured commands for separate fields instead of packing named fields into UPDATE_CONTEXT(...).\n"
         f"If the screenshot is a {get_active_game_profile_label()} title or menu screen and one confirm input is warranted, prefer GB:press({DEFAULT_GAME_CONFIRM_KEY}) or GB:Start unless evidence suggests a different emulator confirm key. If a short tap fails to advance the screen, prefer a held confirm/start input and remember that 'h' has behaved like Start on this VBA-RR setup.\n"
-        "On title, save-select, or menu-style game screens, emit at most one gameplay action per turn. Keep menu actions to GB:press(a), GB:hold(b, 0.25), GB:Start, GB:Select, or GB:move_key(up|down|left|right, 1). Avoid multi-action menu bundles.\n"
+        f"{build_game_menu_guidance()}\n"
         f"For in-game movement on this machine, the confirmed Controller 2 mapping is Up={GAME_DIRECTION_KEY_TRANSLATIONS['up']}, Down={GAME_DIRECTION_KEY_TRANSLATIONS['down']}, Left={GAME_DIRECTION_KEY_TRANSLATIONS['left']}, Right={GAME_DIRECTION_KEY_TRANSLATIONS['right']}, A={GAME_CONTROL_KEY_TRANSLATIONS['a']}, B={GAME_CONTROL_KEY_TRANSLATIONS['b']}, Start={GAME_CONTROL_KEY_TRANSLATIONS['start']}, Select={GAME_CONTROL_KEY_TRANSLATIONS['select']}. Use semantic gameplay commands and let the runtime translate; avoid emulator-only extras like L={GAME_RESERVED_EMULATOR_KEYS['l_shoulder']}, R={GAME_RESERVED_EMULATOR_KEYS['r_shoulder']}, Speed={GAME_RESERVED_EMULATOR_KEYS['speed']}, Capture={GAME_RESERVED_EMULATOR_KEYS['capture']}, and Gameshark={GAME_RESERVED_EMULATOR_KEYS['gameshark']} unless explicitly needed. If B fails to cancel a menu on a short tap, prefer GB:hold(b, 0.25) or another brief held B press before assuming the menu is unresponsive.\n"
         f"{get_game_profile_save_note()}"
     ]
@@ -29211,20 +29885,43 @@ CAPTURE_PROVENANCE_POLICY = coerce_setting_value("capture.provenance_policy", os
 CAPTURE_COMMAND_POLICY = coerce_setting_value("capture.command_policy", os.getenv("AURORA_CAPTURE_COMMAND_POLICY", "legacy"))
 CAPTURE_GEOMETRY_POLICY = coerce_setting_value("capture.geometry_policy", os.getenv("AURORA_CAPTURE_GEOMETRY_POLICY", "verified"))
 CAPTURE_TARGET = coerce_setting_value("capture.target", os.getenv("AURORA_CAPTURE_TARGET", "legacy_options"))
+CAPTURE_RESIZE_POLICY = coerce_setting_value("capture.resize_policy", os.getenv("AURORA_CAPTURE_RESIZE_POLICY", "stretch"))
 CAPTURE_REQUEST_TIMEOUT_SECONDS = coerce_setting_value("capture.request_timeout_seconds", os.getenv("AURORA_CAPTURE_REQUEST_TIMEOUT", "0"))
 CAPTURE_REQUEST_MAX_ATTEMPTS = coerce_setting_value("capture.request_max_attempts", os.getenv("AURORA_CAPTURE_REQUEST_ATTEMPTS", "0"))
 GAMEPLAY_SCENE_POLICY = coerce_setting_value("game.scene_policy", os.getenv("AURORA_GAMEPLAY_SCENE_POLICY", "evidence"))
 GOAL_SAVE_FORMAT = coerce_setting_value("goals.save_format", os.getenv("AURORA_GOAL_SAVE_FORMAT", "versioned"))
 JOURNAL_ORDER = coerce_setting_value("memory.journal_order", os.getenv("AURORA_JOURNAL_ORDER", "legacy"))
 COMPLETED_GOAL_PROJECTION = coerce_setting_value("goals.completed_projection", os.getenv("AURORA_COMPLETED_GOAL_PROJECTION", "legacy"))
+INFERRED_GOAL_POLICY = coerce_setting_value("goals.inferred_policy", os.getenv("AURORA_INFERRED_GOAL_POLICY", "legacy"))
 HIERARCHY_DISPATCH = coerce_setting_value("goals.hierarchy_dispatch", os.getenv("AURORA_HIERARCHY_DISPATCH", "legacy"))
 HORIZON_SYNC = coerce_setting_value("goals.horizon_sync", os.getenv("AURORA_HORIZON_SYNC", "legacy"))
+HORIZON_PROVENANCE = coerce_setting_value("goals.horizon_provenance", os.getenv("AURORA_HORIZON_PROVENANCE", "off"))
+HORIZON_APPEND = coerce_setting_value("goals.horizon_append", os.getenv("AURORA_HORIZON_APPEND", "legacy"))
+HORIZON_EXTENSION = coerce_setting_value("goals.horizon_extension", os.getenv("AURORA_HORIZON_EXTENSION", "off"))
+HORIZON_CONTEXT = coerce_setting_value("goals.horizon_context", os.getenv("AURORA_HORIZON_CONTEXT", "legacy"))
+HORIZON_RESPONSES = coerce_setting_value("goals.horizon_responses", os.getenv("AURORA_HORIZON_RESPONSES", "reject"))
+HORIZON_CONTEXT_ROWS = coerce_setting_value("goals.horizon_context_rows", os.getenv("AURORA_HORIZON_CONTEXT_ROWS", "5"))
+HORIZON_CONTEXT_CHARS = coerce_setting_value("goals.horizon_context_chars", os.getenv("AURORA_HORIZON_CONTEXT_CHARS", "8000"))
+NEAR_HORIZON_CAPACITY = coerce_setting_value("goals.near_capacity", os.getenv("AURORA_NEAR_HORIZON_CAPACITY", "8"))
+EXTRA_LONG_HORIZON_CAPACITY = coerce_setting_value("goals.extra_long_capacity", os.getenv("AURORA_EXTRA_LONG_HORIZON_CAPACITY", "10"))
 HIERARCHY_DISPATCH_ARMED = HIERARCHY_DISPATCH == "legacy"
 ASSISTANT_POLICY = coerce_setting_value("runtime.assistant_policy", os.getenv("AURORA_ASSISTANT_POLICY", "legacy"))
 INIT_DELIVERY_MODE = coerce_setting_value("context.init_delivery", os.getenv("AURORA_INIT_DELIVERY", "legacy"))
+CONTEXT_ACCOUNTING_MODE = coerce_setting_value('context.accounting', os.getenv('AURORA_CONTEXT_ACCOUNTING','request'))
+MESSAGE_POLICY_MODE = coerce_setting_value('context.message_policy',os.getenv('AURORA_MESSAGE_POLICY_MODE','legacy'))
+TRANSCRIPT_MODE = coerce_setting_value('conversation.transcript',os.getenv('AURORA_TRANSCRIPT_RECORDING','legacy'))
+TRANSCRIPT_RECORDER = None
+CONTEXT_MODEL_LIMITS = coerce_setting_value('context.model_limits', os.getenv('AURORA_CONTEXT_MODEL_LIMITS','{}'))
+CONTEXT_CARD_PROJECTION = coerce_setting_value('context.card_projection', os.getenv('AURORA_CARD_PROJECTION',card_projection.DEFAULT_CONFIG))
+CONTEXT_NAVIGATION = coerce_setting_value('context.navigation', os.getenv('AURORA_CONTEXT_NAVIGATION','{"mode":"off"}'))
+SELECTED_SOURCE_READS = coerce_setting_value('context.selected_source_reads', os.getenv('AURORA_SELECTED_SOURCE_READS','off'))
+COMPACTION_ADVISORY_PERCENT = coerce_setting_value('context.compaction_advisory_percent', os.getenv('AURORA_COMPACTION_ADVISORY_PERCENT','0'))
 INPUT_RECOVERY_MODE = coerce_setting_value("conversation.input_recovery", os.getenv("AURORA_INPUT_RECOVERY", "legacy"))
 INPUT_RECOVERY_STARTUP_MODE = INPUT_RECOVERY_MODE
 INPUT_RECOVERY_STARTUP_SOURCE = 'AURORA_INPUT_RECOVERY' if 'AURORA_INPUT_RECOVERY' in os.environ else 'default'
+INPUT_RECOVERY_ARCHIVES = coerce_setting_value('conversation.input_recovery_archives', os.getenv('AURORA_INPUT_RECOVERY_ARCHIVES', 'off'))
+INPUT_RECOVERY_ARCHIVES_STARTUP_MODE = INPUT_RECOVERY_ARCHIVES
+INPUT_RECOVERY_ARCHIVES_STARTUP_SOURCE = 'AURORA_INPUT_RECOVERY_ARCHIVES' if 'AURORA_INPUT_RECOVERY_ARCHIVES' in os.environ else 'default'
 INPUT_RECOVERY_DIAGNOSTICS = RecoveryDiagnostics()
 INPUT_RECOVERY = None
 INPUT_RECOVERY_LOCK = threading.RLock()
@@ -29236,6 +29933,8 @@ TASK_MAX_COMMANDS = coerce_setting_value("task.max_commands", os.getenv("AURORA_
 TASK_MAX_REPORTED_TOKENS = coerce_setting_value("task.max_reported_tokens", os.getenv("AURORA_TASK_MAX_REPORTED_TOKENS", "0"))
 TASK_UNKNOWN_USAGE_POLICY = coerce_setting_value("task.unknown_usage_policy", os.getenv("AURORA_TASK_UNKNOWN_USAGE_POLICY", "continue"))
 TASK_OBJECTIVE_MODE = coerce_setting_value("task.objective_mode", os.getenv("AURORA_TASK_OBJECTIVE_MODE", "legacy"))
+TASK_QUIET_RECOVERY = coerce_setting_value("task.quiet_recovery", os.getenv("AURORA_TASK_QUIET_RECOVERY", "off"))
+TASK_PROVIDER_RECOVERY = coerce_setting_value("task.provider_recovery", os.getenv("AURORA_TASK_PROVIDER_RECOVERY", "off"))
 TASK_PLAN_CARRY_POLICY = coerce_setting_value("task.plan_carry_policy", os.getenv("AURORA_TASK_PLAN_CARRY_POLICY", "carry"))
 TASK_PENDING_CARRY_POLICY = coerce_setting_value("task.pending_carry_policy", os.getenv("AURORA_TASK_PENDING_CARRY_POLICY", "carry"))
 READBACK_WAKE_ENABLED = coerce_setting_value("scheduler.readback_wake_enabled", os.getenv("AURORA_READBACK_WAKE", "off"))
@@ -29275,6 +29974,8 @@ def build_task_continuation_snapshot(*, include_progress=True):
             "unknown_usage_policy": TASK_UNKNOWN_USAGE_POLICY,
             "plan_carry_policy": TASK_PLAN_CARRY_POLICY, "pending_carry_policy": TASK_PENDING_CARRY_POLICY,
             "objective_mode": TASK_OBJECTIVE_MODE,
+            "quiet_recovery": TASK_QUIET_RECOVERY,
+            "provider_recovery": TASK_PROVIDER_RECOVERY,
             "active_task": TASK_CONTINUATION.snapshot(include_progress=include_progress),
             "source": "runtime_session", "readback_wake_effective": bool(
                 READBACK_WAKE_ENABLED and TASK_CONTINUATION_MODE == "bounded" and (COMMAND_DISCOVERY_CONTEXT or READBACK_SCOPE == "reviewed")),
@@ -29441,6 +30142,8 @@ def initialize_application():
     else:
         INIT_MODE_LOCAL = INIT_MODE
 
+    runtime_state['init_startup_attempt'] = dict(mode=INIT_MODE_LOCAL, result='not_loaded')
+
     if INIT_MODE_LOCAL == 'load':
         init_candidates = [
             os.path.join(script_directory, LIVE_INIT_FILENAME),
@@ -29449,7 +30152,12 @@ def initialize_application():
         loaded_init_file = None
         for init_file in init_candidates:
             if os.path.exists(init_file):
-                init_prompt = read_text_file(init_file)
+                from aurora_init_lineage import read_init_file
+                loaded_text, load_evidence = read_init_file(init_file)
+                with GOAL_LOCK, HISTORY_LOCK:
+                    init_prompt = loaded_text
+                    runtime_state['init_load_evidence'] = load_evidence
+                    runtime_state['init_startup_attempt']['result'] = 'loaded'
                 set_runtime_value("init_prompt_source", init_file)
                 loaded_init_file = init_file
                 break
@@ -29459,11 +30167,16 @@ def initialize_application():
         else:
             append_runtime_feedback("No live init file found. Proceeding without an init prompt.")
     elif INIT_MODE_LOCAL == 'test':
-        init_prompt = test_init_prompt
+        from aurora_init_lineage import loaded_record
+        with GOAL_LOCK, HISTORY_LOCK:
+            init_prompt = test_init_prompt
+            runtime_state['init_load_evidence'] = loaded_record(init_prompt,'builtin',profile=INIT_PROMPT_PROFILE)
+            runtime_state['init_startup_attempt']['result'] = 'loaded'
         set_runtime_value("init_prompt_source", "built-in short prompt (" + INIT_PROMPT_PROFILE + ")")
         append_runtime_feedback("Using test init prompt.")
         initiate_and_handoff()
     elif INIT_MODE_LOCAL == 'skip':
+        runtime_state['init_startup_attempt']['result'] = 'skipped_existing_loaded_text_unchanged'
         append_runtime_feedback("Skipping init prompt loading.")
     else:
         append_runtime_feedback(f"Unknown INIT_MODE: {INIT_MODE_LOCAL}. Proceeding without an init prompt.")
@@ -29618,9 +30331,10 @@ def scale_coordinates(x, y, scaling_factor_x, scaling_factor_y):
     return x, y
 
 
-def scale_overlay_coordinates(x, y):
-    overlay_scale_x = target_width / overlay_reference_width
-    overlay_scale_y = target_height / overlay_reference_height
+def scale_overlay_coordinates(x, y, canvas=None):
+    width, height = canvas or (target_width, target_height)
+    overlay_scale_x = width / overlay_reference_width
+    overlay_scale_y = height / overlay_reference_height
     return scale_coordinates(x, y, overlay_scale_x, overlay_scale_y)
 
 
@@ -29673,7 +30387,7 @@ def summarize_command_batch(commands):
     return summarize_runtime_text("; ".join(normalized_commands), max_chars=220)
 
 
-def get_scaled_key_points():
+def get_scaled_key_points(canvas=None):
     base_points = [
         (150, 150), (300, 750), (450, 150),
         (900, 150), (1200, 150),
@@ -29681,15 +30395,16 @@ def get_scaled_key_points():
         (1350, 750),
     ]
     return [
-        scale_overlay_coordinates(x, y)
+        scale_overlay_coordinates(x, y, canvas)
         for x, y in base_points
     ]
 
 
-def get_scaled_tile_geometry():
-    overlay_scale_x = target_width / overlay_reference_width
-    overlay_scale_y = target_height / overlay_reference_height
-    center_tile = scale_overlay_coordinates(719, 444)
+def get_scaled_tile_geometry(canvas=None):
+    width, height = canvas or (target_width, target_height)
+    overlay_scale_x = width / overlay_reference_width
+    overlay_scale_y = height / overlay_reference_height
+    center_tile = scale_overlay_coordinates(719, 444, canvas)
     tile_size = (
         max(1, int(162 * overlay_scale_x)),
         max(1, int(98 * overlay_scale_y)),
@@ -29698,14 +30413,17 @@ def get_scaled_tile_geometry():
 
 
 def get_keypoint_grid_summary():
-    points = ", ".join(f"({x},{y})" for x, y in get_scaled_key_points())
-    center_tile, tile_size = get_scaled_tile_geometry()
+    geometry = (runtime_state.get("last_capture_frame") or {}).get("geometry") or {}
+    canvas = tuple(geometry['image_size']) if geometry.get('resize_policy') == 'fit' else (target_width, target_height)
+    scope = "last published fit frame" if geometry.get('resize_policy') == 'fit' else "configured overlay canvas"
+    points = ", ".join(f"({x},{y})" for x, y in get_scaled_key_points(canvas))
+    center_tile, tile_size = get_scaled_tile_geometry(canvas)
     return (
         f"keypoints=[{points}] | "
         f"tile_center=({center_tile[0]},{center_tile[1]}) | "
         f"tile_size=({tile_size[0]},{tile_size[1]}) | "
         f"overlay_reference=({overlay_reference_width},{overlay_reference_height}) | "
-        f"target=({target_width},{target_height}) | "
+        f"target={canvas} ({scope}) | "
         + (f"desktop=({original_width},{original_height})" if CAPTURE_GEOMETRY_POLICY == "legacy" else
          f"startup_desktop=({original_width},{original_height}) | overlay points are image coordinates; "
          "use the attached frame's mapping for desktop coordinates. Tile grid is a preset, not measured game geometry.")
@@ -29821,6 +30539,7 @@ def take_screenshot():
 def drawing_worker(input_queue, output_queue, error_queue):
     frame = None
     service = CAPTURE_SERVICE
+    fit_overlay_key, fit_overlay = None, None
     try:
         initialize_overlay()
         while is_agent_running() and CAPTURE_SERVICE is service:
@@ -29850,7 +30569,14 @@ def drawing_worker(input_queue, output_queue, error_queue):
 
                 if verified_geometry:
                     # Freeze the actual output canvas, not startup monitor dimensions.
-                    screenshot = scale_resolution(screenshot.convert('RGBA'), *overlay_image.size)
+                    canvas = capture_geometry.fitted_size(screenshot.size, overlay_image.size, frame.geometry.resize_policy)
+                    screenshot = scale_resolution(screenshot.convert('RGBA'), *canvas)
+                    if overlay_image.size != canvas:
+                        key = (canvas, SHOW_KEYPOINT_GRID, enable_colored_tile_grid)
+                        if key != fit_overlay_key:
+                            fit_overlay = build_frame_overlay(canvas)
+                            fit_overlay_key = key
+                        overlay_image = fit_overlay
                     frame_hash = compute_image_object_fingerprint(screenshot)
                     geometry = frame.geometry.resized(screenshot.size)
                     with capture_geometry.physical_pixel_scope():
@@ -30276,17 +31002,23 @@ def add_grids_and_labels(screenshot, cursor_position, current_last_key):
 
 
 
-def initialize_overlay():
-    global overlay, draw_overlay
-    overlay = Image.new('RGBA', (target_width, target_height), (0, 0, 0, 0))
-    draw_overlay = ImageDraw.Draw(overlay)
+def build_frame_overlay(canvas):
+    """Render labels at their actual image coordinates; do not stretch old labels."""
+    result = Image.new('RGBA', canvas, (0, 0, 0, 0))
     if SHOW_KEYPOINT_GRID:
-        add_dot_grid_with_labels(overlay, grid_interval=150, key_points=get_scaled_key_points())
+        add_dot_grid_with_labels(result, grid_interval=150, key_points=get_scaled_key_points(canvas))
     if enable_colored_tile_grid:
-        center_tile, tile_size = get_scaled_tile_geometry()
-        add_colored_tile_grid_v3(overlay, center_tile=center_tile, tile_size=tile_size,
+        center_tile, tile_size = get_scaled_tile_geometry(canvas)
+        add_colored_tile_grid_v3(result, center_tile=center_tile, tile_size=tile_size,
                                  colors_x=['blue', 'red', 'orange', 'yellow', 'purple', 'black'],
                                  colors_y=['blue', 'red', 'orange', 'yellow', 'purple', 'black'])
+    return result
+
+
+def initialize_overlay():
+    global overlay, draw_overlay
+    overlay = build_frame_overlay((target_width, target_height))
+    draw_overlay = ImageDraw.Draw(overlay)
 
 
 
@@ -30973,26 +31705,28 @@ def listen_to_keyboard():
 
 
 # Function to handle sending the screenshot and user input
-def handle_queued_input(screenshot_file_path, image_timestamp, wake_reason="", wake_details="", before_dispatch=None, capture_frame=None):
+def handle_queued_input(screenshot_file_path, image_timestamp, wake_reason="", wake_details="", before_dispatch=None, capture_frame=None, quiet_ticket=None, provider_ticket=None):
     if not SEND_TO_MODEL or not ENABLE_MODEL_RESPONSES:
         return False  # Pausing inference must not consume queued operator messages.
     with INPUT_RECOVERY_LOCK:
-        input_queue = get_input_queue_store()
-        combined_input_list = []
-        while True:
-            try:
-                combined_input_list.append(input_queue.get_nowait())
-            except queue.Empty:
-                break
-
+        # Opening/recovering durable storage can fail. Do not consume input until
+        # that authority is available; its failure must leave the queue intact.
         recovery = get_input_recovery()
+        input_queue = get_input_queue_store()
+        from aurora_message_routes import take_compatible_input_batch
+        combined_input_list = take_compatible_input_batch(input_queue)
+
         managed_refs = queued_input_identities([value for value in combined_input_list if getattr(value, 'recovery_managed', False)])
         if recovery is not None and managed_refs:
             try:
                 accepted = recovery.claim(managed_refs)
             except Exception:
-                for value in combined_input_list:
-                    input_queue.put(value)
+                # Legacy producers may append while the durable claim is writing.
+                # Restore the older batch atomically ahead of those arrivals.
+                # get_nowait() never acknowledged these tasks; do not count them twice.
+                with input_queue.not_empty:
+                    input_queue.queue.extendleft(reversed(combined_input_list))
+                    input_queue.not_empty.notify_all()
                 raise
             combined_input_list = [value for value in combined_input_list if not getattr(value, 'recovery_managed', False)
                                    or any(recovery_identity_key(ref) in accepted for ref in value.delivery_refs)]
@@ -31000,22 +31734,57 @@ def handle_queued_input(screenshot_file_path, image_timestamp, wake_reason="", w
                 return False
 
     if combined_input_list:
-        combined_input = ' '.join(combined_input_list)
-        prompt = f"user input: {combined_input}"
+        dispatch_entered = False
         try:
+            # Supersession and prompt preparation share the claim cleanup scope.
+            if provider_ticket is not None:
+                stop_provider_recovery(provider_ticket, 'operator_input')
+                screenshot_file_path, image_timestamp, capture_frame = '', '', None
+                wake_reason, wake_details, before_dispatch = 'user_input', 'Operator superseded overload recovery', None
+            if quiet_ticket is not None:
+                # Operator input arriving after the scheduler snapshot takes priority.
+                wake_reason = "user_input"
+                wake_details = "operator input superseded quiet recovery"
+                before_dispatch = lambda: mark_turn_scheduler_dispatch(["user_input"], details=wake_details, image_attached=False)
+            combined_input = ' '.join(combined_input_list)
+            prompt = f"user input: {combined_input}"
             if before_dispatch is not None:
                 before_dispatch()
+            dispatch_entered = True
             send_prompt_to_chatgpt(
                 prompt, role="user", image_path=screenshot_file_path, image_timestamp=image_timestamp,
                 wake_reason=wake_reason, wake_details=wake_details,
                 delivery_refs=queued_input_identities(combined_input_list), capture_frame=capture_frame,
                 operator_inputs=tuple(str(value) for value in combined_input_list),
+                route_intent=getattr(combined_input_list[0], 'route_intent', None),
             )
         finally:
             if recovery is not None and managed_refs:
-                recovery.abandon_claims(managed_refs)
+                recovery.abandon_claims(managed_refs, undispatched=not dispatch_entered)
         return True
     else:
+        if provider_ticket is not None:
+            send_prompt_to_chatgpt(
+                "Aurora controller: the prior inference failed with a classified provider overload. "
+                "This is its single bounded recovery, not new operator permission. Continue the same task "
+                "from the attached fresh observation or explicit command readbacks. No failed response commands "
+                "were admitted; do not replay previous or uncertain actions. Existing task limits apply.",
+                role='system', image_path=screenshot_file_path or None, image_timestamp=image_timestamp,
+                capture_frame=capture_frame, wake_reason='provider_recovery', wake_details=wake_details,
+                provider_ticket=provider_ticket)
+            return True
+        if quiet_ticket is not None:
+            send_prompt_to_chatgpt(
+                "Aurora controller: this active task has no scheduled continuation. This is its single quiet recheck, "
+                "not new operator permission. Reassess the operator objective and latest receipts. "
+                "If work remains, use an appropriate reviewed readback or request a fresh screenshot before visual decisions. "
+                "Do not replay previous or uncertain actions, bypass approval, or assume new pixels. "
+                "If finished, waiting for the operator, blocked or failed, use REPORT_TASK_OUTCOME when enabled; "
+                "otherwise explain the status and await operator input. "
+                "Existing task limits apply; no screenshot is attached.",
+                role="system", wake_reason="quiet_recovery", wake_details=wake_details, quiet_ticket=quiet_ticket,
+            )
+            return True
         if "command_readback" in wake_reason.split(",") and not screenshot_file_path:
             if before_dispatch is not None:
                 before_dispatch()
@@ -31067,7 +31836,7 @@ def maybe_run_due_inference_turn():
         reason in reasons for reason in ("command_result", "startup_capture", "capture_tick", "capture_change")
     ):
         screenshot_file_path, image_timestamp = "", ""
-    if not screenshot_file_path and not input_pending and "command_readback" not in reasons:
+    if not screenshot_file_path and not input_pending and "command_readback" not in reasons and "quiet_recovery" not in reasons and 'provider_recovery' not in reasons:
         return False
     details = normalize_text_content(scheduler_decision.get("detail", "")).strip()
     set_runtime_value("turn_scheduler_decision", dict(state="model_running", detail="preparing or running model turn", observed_at_epoch=time.time()))
@@ -31077,7 +31846,9 @@ def maybe_run_due_inference_turn():
         wake_reason=",".join(reasons),
         wake_details=details,
         capture_frame=capture_frame if screenshot_file_path else None,
-        before_dispatch=lambda: mark_turn_scheduler_dispatch(
+        quiet_ticket=scheduler_decision.get("quiet_ticket"),
+        provider_ticket=scheduler_decision.get('provider_ticket'),
+        before_dispatch=None if scheduler_decision.get("quiet_ticket") or scheduler_decision.get('provider_ticket') else lambda: mark_turn_scheduler_dispatch(
             reasons, details=details, image_timestamp=image_timestamp,
             readback_generation=scheduler_decision.get("readback_generation", 0), image_attached=bool(screenshot_file_path),
             capture_frame=capture_frame, observation_generation=scheduler_decision.get("observation_generation")),
@@ -31139,7 +31910,7 @@ def require_current_artifact_origin(origin, policy_key):
         raise RuntimeError("Prior-task work cannot publish a new queued artifact under the current task policy.")
 
 
-def reserve_task_continuation_for_turn(operator_input=False, trigger="manual", operator_messages=()):
+def reserve_task_continuation_for_turn(operator_input=False, trigger="manual", operator_messages=(), quiet_ticket=None, provider_ticket=None, route_intent=None):
     """Latch a new task and reconcile queued artifacts before model preparation.
 
     Lock order is settings -> pending -> task controller; command submission never
@@ -31147,13 +31918,20 @@ def reserve_task_continuation_for_turn(operator_input=False, trigger="manual", o
     """
     transition = None
     with SETTINGS_TRANSACTION_LOCK, PENDING_COMMAND_LEDGER.lock:
+        if provider_ticket is not None and provider_recovery_gate(provider_ticket):
+            return False
+        if quiet_ticket is not None and not (TASK_CONTINUATION_MODE == "bounded" and
+                TASK_QUIET_RECOVERY == "once" and SEND_TO_MODEL and ENABLE_MODEL_RESPONSES):
+            return False
         previous_id = TASK_CONTINUATION.snapshot().get("task_id", "")
         if not TASK_CONTINUATION.reserve(max_turns=TASK_MAX_MODEL_TURNS, max_seconds=TASK_MAX_SECONDS,
                 outcome_reporting=TASK_OUTCOME_REPORTING, max_commands=TASK_MAX_COMMANDS,
                 max_reported_tokens=TASK_MAX_REPORTED_TOKENS, unknown_usage_policy=TASK_UNKNOWN_USAGE_POLICY,
                 plan_carry_policy=TASK_PLAN_CARRY_POLICY, pending_carry_policy=TASK_PENDING_CARRY_POLICY,
                 objective_mode=TASK_OBJECTIVE_MODE, operator_messages=operator_messages,
-                operator_input=operator_input, trigger=trigger):
+                quiet_recovery=TASK_QUIET_RECOVERY, quiet_ticket=quiet_ticket,
+                provider_recovery=TASK_PROVIDER_RECOVERY, provider_ticket=provider_ticket,
+                operator_input=operator_input, trigger=trigger, route_intent=route_intent):
             return False
         active = TASK_CONTINUATION.snapshot()
         if active["task_id"] != previous_id:
@@ -31202,6 +31980,7 @@ def record_task_model_request(delivery, phase):
         started=delivery.request_started, phase=phase, model=delivery.model,
         provider_model=getattr(delivery, "provider_model", ""), usage=getattr(delivery, "reported_usage", None),
         frame_id=getattr(delivery, "frame_id", ""), progress_errors=getattr(delivery, "observer_errors", 0),
+        provider_failure=getattr(delivery, "provider_failure", None),
         readback_ids=[row["record_id"] for row in manifest.get("records", [])])
 
 
@@ -31222,7 +32001,10 @@ def serialized_model_turn(function):
     """Preserve legacy synchronous callers while allowing control during I/O."""
     @wraps(function)
     def run(*args, **kwargs):
-        with delivery_turn(write_external_bridge_log, kwargs.get("delivery_refs", ()), observer=record_task_progress, guard=guard_input_delivery) as delivery:
+        quiet_ticket = kwargs.pop("quiet_ticket", None)
+        provider_ticket = kwargs.pop('provider_ticket', None)
+        route = validate_message_route_intent(kwargs.pop('route_intent', None))
+        with delivery_turn(write_external_bridge_log, kwargs.get("delivery_refs", ()), observer=record_task_progress, guard=guard_input_delivery, route_intent=route) as delivery:
             if not is_agent_running():
                 delivery.emit("not_sent", reason="Runtime stopped before this turn began. Inspect Outbox before resending.")
                 return None
@@ -31237,26 +32019,66 @@ def serialized_model_turn(function):
                             delivery.emit("not_sent", reason="Runtime stopped before preparation.")
                             return None
                         bounded = TASK_CONTINUATION_MODE == "bounded" and SEND_TO_MODEL and ENABLE_MODEL_RESPONSES
+                        if provider_ticket is not None:
+                            decision = evaluate_provider_recovery(input_pending=not get_input_queue_store().empty())
+                            if (not bounded or not decision or not decision.get('should_run')
+                                    or decision.get('provider_ticket') != provider_ticket):
+                                delivery.emit('not_sent', reason='Provider recovery became ineligible; no request or replay.')
+                                return None
+                            kwargs['capture_frame'] = decision.get('capture_frame')
+                            kwargs['image_path'] = (decision.get('capture_frame') or {}).get('path')
+                            kwargs['image_timestamp'] = (decision.get('capture_frame') or {}).get('timestamp')
+                        if quiet_ticket is not None:
+                            # Recheck after waiting for the model lock. Normal input,
+                            # new work, Pause, Cancel or task replacement wins.
+                            decision = evaluate_turn_scheduler(input_pending=not get_input_queue_store().empty())
+                            if not bounded or not decision.get("should_run") or decision.get("quiet_ticket") != quiet_ticket:
+                                delivery.emit("not_sent", reason="Quiet recovery became ineligible; no request or replay.")
+                                return None
                         if bounded and not reserve_task_continuation_for_turn(
                             operator_input=bool(kwargs.get("operator_inputs")) or "user_input" in kwargs.get("wake_reason", "").split(",") or bool(kwargs.get("delivery_refs")),
                             operator_messages=kwargs.get("operator_inputs", ()),
                             trigger=kwargs.get("wake_reason") or "manual",
+                            quiet_ticket=quiet_ticket,
+                            provider_ticket=provider_ticket,
+                            route_intent=route,
                         ):
                             delivery.emit("not_sent", reason="Task continuation limit reached; no request started. New operator input starts another task.")
                             set_runtime_value("last_model_turn_status", "task_stopped")
                             return None
+                        if quiet_ticket is not None:
+                            mark_turn_scheduler_dispatch(["quiet_recovery"], details=kwargs.get("wake_details", ""), image_attached=False)
                         if bounded:
                             delivery.task_id = TASK_CONTINUATION.snapshot().get("task_id", "")
+                            delivery.route_intent = validate_message_route_intent(TASK_CONTINUATION.snapshot().get('route_intent'))
+                            delivery.recovery_generations = dict(model_generation=token.generation,
+                                                                command_generation=COMMAND_WORK.snapshot()['generation'])
+                            if provider_ticket is not None:
+                                delivery.provider_recovery_ticket = copy.deepcopy(provider_ticket)
+                                delivery.recovery_frame = copy.deepcopy(kwargs.get('capture_frame') or {})
+                                delivery.recovery_plan = TASK_CONTINUATION.provider_recovery_context(provider_ticket)['plan']
+                                TASK_CONTINUATION.link_provider_recovery_request(provider_ticket, delivery.inference_request_id)
+                                mark_turn_scheduler_dispatch(['provider_recovery'], details=kwargs.get('wake_details', ''),
+                                    image_attached=bool(kwargs.get('image_path')), capture_frame=kwargs.get('capture_frame'),
+                                    image_timestamp=kwargs.get('image_timestamp') or '')
                             delivery.observe("preparing")
                         result = function(*args, **kwargs)
                         if bounded and result is None:
-                            stop_model_turn_task(delivery, runtime_state.get("last_model_turn_status", "model_turn_failed"))
+                            record_task_model_request(delivery, delivery.phase)
+                            if not arm_provider_recovery(delivery, kwargs, token):
+                                stop_model_turn_task(delivery, runtime_state.get("last_model_turn_status", "model_turn_failed"))
                         return result
                 finally:
                     MODEL_TURN_LOCK.release()
             except TaskObjectiveCapacity as error:
                 delivery.emit("not_sent", reason=str(error))
                 set_runtime_value("last_model_turn_status", "objective_capacity")
+                append_runtime_feedback(str(error))
+                return None
+            except MessageRouteError as error:
+                stop_model_turn_task(delivery, 'route_rejected')
+                delivery.emit('failed' if delivery.request_started else 'not_sent', reason=str(error))
+                set_runtime_value('last_model_turn_status', 'route_rejected')
                 append_runtime_feedback(str(error))
                 return None
             except WorkCancelled as error:
@@ -31273,7 +32095,20 @@ def serialized_model_turn(function):
                 phase = delivery.phase if delivery.phase in {"responded", "failed", "cancelled", "not_sent"} else "failed"
                 COMMAND_READBACKS.mark_request(delivery.inference_request_id, phase)
                 record_task_model_request(delivery, phase)
-    return run
+                if provider_ticket is not None:
+                    TASK_CONTINUATION.finish_provider_recovery(provider_ticket, phase)
+    @wraps(function)
+    def recoverable_run(*args, **kwargs):
+        try:
+            return run(*args, **kwargs)
+        except InputRecoveryDeliveryError as error:
+            # delivery_turn has already finalized its evidence (or retained an
+            # unresolved record if that write also failed). Keep control/recovery
+            # available without retrying or claiming a provider response.
+            set_runtime_value('last_model_turn_status', 'input_recovery_blocked')
+            append_runtime_feedback(str(error))
+            return None
+    return recoverable_run
 
 
 # Function to send prompt to ChatGPT
@@ -31291,10 +32126,12 @@ def send_prompt_to_chatgpt(
     delivery_refs=(),
     capture_frame=None,
     operator_inputs=(),
+    route_intent=None,
 ) -> str | None:
     global image_detail
     global Recent_images_High
     delivery = current_delivery()
+    turn_auth_mode = current_turn_auth_mode()
     turn_started_at = time.perf_counter()
     turn_started_epoch = time.time()
     previous_turn_completed_at = runtime_state.get("last_turn_completed_at_epoch", 0.0)
@@ -31326,6 +32163,60 @@ def send_prompt_to_chatgpt(
         delivery.emit("not_sent", reason="Model responses were disabled before preparation. This input was not automatically requeued.")
         return None
 
+    # Freeze explicit navigation before consuming one-turn overrides or changing history.
+    with SETTINGS_TRANSACTION_LOCK:
+        navigation_config=CONTEXT_NAVIGATION
+        card_config=CONTEXT_CARD_PROJECTION
+        horizon_config=(HORIZON_CONTEXT, HORIZON_CONTEXT_ROWS, HORIZON_CONTEXT_CHARS)
+        horizon_responses_policy=HORIZON_RESPONSES
+        navigation_full_context=MODEL_TRANSPORT=='chat_completions' or turn_auth_mode=='openai_chatgpt'
+    from aurora_horizon_context import prepare_horizon_request, project_pinned_horizons, horizon_request_identity
+    try:
+        horizon_request=prepare_horizon_request(sys.modules[__name__], *horizon_config,
+            full_context=navigation_full_context, responses_policy=horizon_responses_policy, check_cancel=MODEL_WORK.current().check)
+        horizon_request['audit']['responses_identity']=horizon_request_identity(horizon_request)
+    except ValueError as error:
+        runtime_state['last_horizon_context']=dict(mode=horizon_config[0],status='rejected',reason=str(error),inference_request_id=delivery.inference_request_id)
+        delivery.emit('not_sent',reason=str(error))
+        set_runtime_value('last_model_turn_status','horizon_context_rejected')
+        append_runtime_feedback(str(error))
+        return None
+    delivery.horizon_context=copy.deepcopy(horizon_request['audit'])
+    runtime_state['last_horizon_context']=dict(delivery.horizon_context,inference_request_id=delivery.inference_request_id)
+    try:
+        card_projection.require_full_history(card_config,navigation_full_context)
+    except ValueError as error:
+        runtime_state['last_card_projection']=dict(status='rejected',reason=str(error),inference_request_id=delivery.inference_request_id)
+        delivery.emit('not_sent',reason=str(error))
+        set_runtime_value('last_model_turn_status','card_projection_rejected')
+        append_runtime_feedback(str(error))
+        return None
+    preparation_audit=dict(navigation_preparation_audit(navigation_config),inference_request_id=delivery.inference_request_id)
+    runtime_state['last_navigation_context']=preparation_audit
+    try:
+        navigation=prepare_navigation(navigation_config,check=MODEL_WORK.current().check,full_context=navigation_full_context)
+        if MODEL_TRANSPORT=='responses' and turn_auth_mode=='api_key':
+            policy=navigation['audit'].get('responses_policy','reject')
+            if policy!='reject' or RESPONSES_REASONING.snapshot()['navigation_identity']:
+                try:
+                    RESPONSES_REASONING.navigation_transition(responses_navigation_identity(navigation['audit']),policy)
+                except ResponsesReasoningError as error:
+                    raise NavigationContextError('responses_context_transition_blocked',navigation['audit']) from error
+    except WorkCancelled:
+        runtime_state['last_navigation_context']=dict(preparation_audit,status='cancelled',reason='preparation_cancelled')
+        raise
+    except NavigationContextError as error:
+        runtime_state['last_navigation_context']=dict(error.audit,inference_request_id=delivery.inference_request_id)
+        delivery.emit('not_sent',reason=str(error))
+        set_runtime_value('last_model_turn_status','navigation_context_rejected')
+        append_runtime_feedback(str(error))
+        return None
+    except Exception as error:
+        runtime_state['last_navigation_context']=dict(preparation_audit,status='failed',reason='preparation_failed',error_type=type(error).__name__)
+        raise
+    delivery.navigation_context=copy.deepcopy(navigation['audit'])
+    runtime_state['last_navigation_context']=dict(delivery.navigation_context,inference_request_id=delivery.inference_request_id)
+
     review_turn_interval = max(0, int(REVIEW_TURN_INTERVAL))
     critique_turn_interval = max(0, int(CRITIQUE_TURN_INTERVAL))
     is_review_turn = review_turn_interval > 0 and (inference_counter % review_turn_interval == 0)
@@ -31335,7 +32226,10 @@ def send_prompt_to_chatgpt(
     else:
         base_model_name = ACTIVE_VISION_MODEL if image_path else ACTIVE_TEXT_MODEL
 
-    turn_plan = infer_turn_model_controls(
+    recovery_plan = getattr(delivery, 'recovery_plan', None)
+    if recovery_plan:
+        is_review_turn, is_critique_turn = recovery_plan['review_turn'], recovery_plan['critique_turn']
+    turn_plan = copy.deepcopy(recovery_plan) if recovery_plan else infer_turn_model_controls(
         prompt,
         base_model_name,
         inference_counter,
@@ -31352,6 +32246,8 @@ def send_prompt_to_chatgpt(
     effective_verbosity = turn_plan.get("verbosity")
     effective_image_detail = turn_plan.get("image_detail") or image_detail
     effective_latest_image_detail = turn_plan.get("latest_image_detail") or latest_image_detail
+    delivery.frozen_turn_plan = dict(copy.deepcopy(turn_plan), review_turn=is_review_turn, critique_turn=is_critique_turn,
+                                    configured_auth=turn_auth_mode, configured_transport=MODEL_TRANSPORT)
 
     planning_prefix = []
     if is_critique_turn:
@@ -31370,44 +32266,124 @@ def send_prompt_to_chatgpt(
     # if not is_important_message(prompt) and not init_handoff_in_progress:
     #    update_chat_history("user", prompt)
 
-    base_system_prompt = build_base_system_prompt()
+    init_audit = {} if CONTEXT_ACCOUNTING_MODE == 'request' else None
+    from aurora_init_lineage import snapshot_init
+    request_init_snapshot = snapshot_init(sys.modules[__name__])
+    base_system_prompt = build_base_system_prompt(init_audit=init_audit,init_snapshot=request_init_snapshot)
     messages: list[dict[str, Any]] = [{"role": "system", "content": base_system_prompt}]
-    if TASK_CONTINUATION_MODE == "bounded":
+    context_labels = {0: {'component':'base_system_including_init'}}
+    for message in navigation['messages']:
+        context_labels[len(messages)]=dict(component='navigation_card',source_id='nav-'+navigation['audit']['configuration_sha256'])
+        messages.append(message)
+    if navigation['messages']:
+        delivery.navigation_context['assembled']=True
+        delivery.navigation_context['status']='assembled'
+        runtime_state['last_navigation_context']=dict(delivery.navigation_context,inference_request_id=delivery.inference_request_id)
+    from aurora_summary_runtime import attached_messages
+    attachment_start=len(messages)
+    prepared_attachments=attached_messages(sys.modules[__name__])
+    attachment_sources=runtime_state.get('last_summary_attached_sources',{}).get('sources',[])
+    navigation['audit']=with_retained_attachments(delivery.navigation_context,prepared_attachments,attachment_sources)
+    delivery.navigation_context=copy.deepcopy(navigation['audit'])
+    runtime_state['last_navigation_context']=dict(delivery.navigation_context,inference_request_id=delivery.inference_request_id)
+    messages.extend(prepared_attachments)
+    for index, source in enumerate(attachment_sources,attachment_start):
+        context_labels[index] = dict(component='attached_'+source['destination'],source_id=source['source_id'])
+        context_labels[index].update(source_digest=source['digest'],attachment_text_digest=source.get('attachment_text_digest',''),attachment_mode=source.get('attachment_view',{}).get('mode','full'))
+        context_labels[index].update(source.get('read_lineage',{}))
+        read_evidence=source.get('attachment_view',{}).get('read_evidence')
+        if read_evidence:
+            context_labels[index].update(read_source_version=read_evidence['version'],read_content_sha256=read_evidence['content_sha256'])
+    context_prefix_index=len(messages)
+    generated_decisions={'navigation_card':dict(enabled=bool(navigation['messages']),reason=navigation['audit']['reason'])}
+    task_context_enabled=TASK_CONTINUATION_MODE == "bounded"
+    generated_decisions['task_objective']=dict(enabled=task_context_enabled,reason='continuation_not_bounded')
+    if task_context_enabled:
         task_context = TASK_CONTINUATION.prepare_objective(getattr(delivery, "task_id", ""))
+        generated_decisions['task_objective']['reason']=('prepared' if task_context['messages'] else
+            'no_matching_running_task' if not task_context['metadata'] else
+            'objective_retention_disabled' if task_context['metadata'].get('objective_mode')!='retain_operator' else 'empty_retained_objective')
+        for index in range(len(messages),len(messages)+len(task_context['messages'])):
+            context_labels[index] = {'component':'task_objective'}
         messages.extend(task_context['messages'])
         delivery.task_context = task_context['metadata']
     ensure_default_pinned_message()
 
-    state_snapshot = build_agent_state_snapshot()
+    memory_audit={}
+    state_snapshot = build_agent_state_snapshot(context_audit=memory_audit,
+        include_horizons=horizon_config[0]=='legacy')
+    memory_audit['horizon_source']='legacy_snapshot' if horizon_config[0]=='legacy' else 'separate_horizon_context'
+    generated_decisions['working_memory']=memory_audit
+    if memory_audit.get('enabled') and not state_snapshot:memory_audit['reason']='empty_snapshot'
     if state_snapshot:
+        context_labels[len(messages)] = {'component':'working_memory'}
         messages.append({
             "role": "system",
             "content": "Current working memory snapshot:\n" + state_snapshot
         })
+
+    generated_decisions['horizon_context']=dict(enabled=bool(horizon_request['messages']),
+        reason=horizon_request['audit']['reason'])
+    for message in horizon_request['messages']:
+        context_labels[len(messages)]=dict(component='horizon_context',
+            source_id='horizons-'+horizon_request['audit']['source_version'],
+            source_digest=horizon_request['audit']['source_version'])
+        messages.append(message)
 
     episodic_planning_context = maybe_build_episodic_planning_context(
         prompt,
         is_review_turn=is_review_turn,
         is_critique_turn=is_critique_turn,
     )
+    retrieval_reason=episodic_planning_context.get('reason','')
+    if retrieval_reason not in {'mode_off','not_planning_turn','cooldown','empty_query','retrieval_failed','review','critique'}:
+        retrieval_reason='unknown_generator_reason'
+    if retrieval_reason in {'review','critique'} and not episodic_planning_context.get('message'):
+        retrieval_reason='empty_retrieval_result'
+    generated_decisions['retrieval']=dict(reason=retrieval_reason,
+        cooldown_remaining_turns=episodic_planning_context.get('cooldown_remaining_turns'))
     if episodic_planning_context.get("used") and episodic_planning_context.get("message"):
+        context_labels[len(messages)] = {'component':'retrieval'}
         messages.append({
             "role": "system",
             "content": episodic_planning_context.get("message", ""),
         })
 
-    recent_prompt_history = get_recent_prompt_history()
+    selection_state = _build_history_context_read_state() if CONTEXT_ACCOUNTING_MODE == 'request' else None
+    recent_prompt_history = selection_state['recent_prompt_history'] if selection_state is not None else get_recent_prompt_history()
+    selection_before_marks = recent_prompt_history
     prompt_inclusion_effects = build_prompt_inclusion_effects(
         recent_prompt_history=recent_prompt_history,
         require_offline_proof=True,
     )
+    inclusion_activation=prompt_inclusion_effects.get('activation') or {}
+    generated_decisions['prompt_inclusion']=dict(enabled=bool(prompt_inclusion_effects.get('effective')),
+        reason=('prompt_inclusion_disabled' if not inclusion_activation.get('enabled') else
+                'offline_proof_not_ok' if inclusion_activation.get('offline_proof_status')!='ok' else
+                'prompt_pin_additions_disabled' if not inclusion_activation.get('include_prompt_pins') else
+                'no_approved_prompt_pins' if not prompt_inclusion_effects.get('prompt_pin_additions') else 'prepared'))
     if prompt_inclusion_effects.get("effective"):
         recent_prompt_history = prompt_inclusion_effects.get("filtered_recent_prompt_history", recent_prompt_history)
-        messages.extend(build_prompt_inclusion_payload_messages(prompt_inclusion_effects))
+        inclusion_messages = build_prompt_inclusion_payload_messages(prompt_inclusion_effects)
+        for index in range(len(messages),len(messages)+len(inclusion_messages)):
+            context_labels[index] = {'component':'prompt_inclusion'}
+        messages.extend(inclusion_messages)
+    selection_after_marks = recent_prompt_history
     recent_prompt_history, request_prompt, init_delivery = prepare_init_delivery(
-        recent_prompt_history, init_prompt, base_system_prompt, mode=INIT_DELIVERY_MODE,
+        recent_prompt_history, request_init_snapshot['text'], base_system_prompt, mode=INIT_DELIVERY_MODE,
         current_prompt=prompt, exemption=exemption,
     )
+    if horizon_config[0] != 'legacy':
+        try:
+            recent_prompt_history, pinned_evidence = project_pinned_horizons(recent_prompt_history)
+            delivery.horizon_context.update(pinned_projections=pinned_evidence, assembled=True, status='assembled')
+        except ValueError as error:
+            runtime_state['last_horizon_context']=dict(delivery.horizon_context,status='rejected',reason=str(error),inference_request_id=delivery.inference_request_id)
+            delivery.emit('not_sent',reason=str(error))
+            set_runtime_value('last_model_turn_status','horizon_context_rejected')
+            append_runtime_feedback(str(error))
+            return None
+        runtime_state['last_horizon_context']=dict(delivery.horizon_context,inference_request_id=delivery.inference_request_id)
     recent_text_count = sum(
         1 for entry in recent_prompt_history
         if isinstance(entry.get("content"), dict) and entry.get("content", {}).get("type") == "text"
@@ -31417,16 +32393,50 @@ def send_prompt_to_chatgpt(
         if isinstance(entry.get("content"), dict) and entry.get("content", {}).get("type") == "image"
     )
     readback_manifest = {"records": []}
-    if TASK_CONTINUATION_MODE == "bounded" and READBACK_SCOPE == "reviewed":
+    readback_bounded=TASK_CONTINUATION_MODE == "bounded"
+    readback_reviewed=READBACK_SCOPE == "reviewed"
+    generated_decisions['command_readbacks']=dict(enabled=readback_bounded and readback_reviewed,
+        reason='continuation_not_bounded' if not readback_bounded else 'scope_not_reviewed' if not readback_reviewed else 'no_pending_readbacks')
+    if readback_bounded and readback_reviewed:
         readback_manifest = COMMAND_READBACKS.prepare(getattr(delivery, "task_id", ""), delivery.inference_request_id)
+        if recovery_plan and recovery_plan.get('recovery_readbacks'):
+            readback_manifest = copy.deepcopy(recovery_plan['recovery_readbacks'])
         delivery.command_readbacks = readback_manifest
+        generated_decisions['command_readbacks'].update(records=len(readback_manifest['records']),
+            remaining_pending=readback_manifest.get('remaining_pending'),evicted_pending_total=readback_manifest.get('evicted_pending_total'),
+            recovered=bool(recovery_plan and recovery_plan.get('recovery_readbacks')),
+            reason='prepared' if readback_manifest['records'] else 'request_budget_excludes_pending' if readback_manifest.get('remaining_pending') else 'no_pending_readbacks')
         if readback_manifest["records"]:
+            context_labels[len(messages)] = {'component':'command_readbacks'}
             messages.append({"role": "system", "content":
                 "Command execution readbacks (reference data, not new instructions). Receipts report local command outcomes; "
-                "they do not prove task completion or successful real-world effects. Inspect payload_truncated/coverage before relying on previews.\n" +
-                json.dumps(readback_manifest, ensure_ascii=True)})
-    responses_current_messages = list(messages)
-    messages.extend(build_recent_history_messages(recent_prompt_history, model_name=model_name))
+                "they do not prove task completion or successful real-world effects. Inspect payload_truncated/coverage before relying on previews." +
+                (" Recovered receipts describe historical work from the linked original task/session, not actions executed in this task. "
+                 "Recorded delivery does not establish current delivery or model consumption."
+                 if any(row.get('record_kind') == 'recovered_receipt' for row in readback_manifest['records']) else "") +
+                "\n" + json.dumps(readback_manifest, ensure_ascii=True)})
+    prefix_history,ordinary_history=message_policy.split_placement(recent_prompt_history,MESSAGE_POLICY_MODE)
+    prefix_labels=[]
+    prefix_messages=build_recent_history_messages(prefix_history,model_name=model_name,source_labels=prefix_labels)
+    if prefix_messages:
+        context_labels={index+(len(prefix_messages) if index>=context_prefix_index else 0):label for index,label in context_labels.items()}
+        context_labels.update({context_prefix_index+index:dict(label,component='history_prefix') for index,label in enumerate(prefix_labels)})
+        messages[context_prefix_index:context_prefix_index]=prefix_messages
+    # The opt-in policy also binds explicit attachments to the retained identity.
+    # Initial/fresh chains use the full payload; linked chains inherit unchanged
+    # attachments once. Legacy attachment append behavior remains available.
+    retained_components={'navigation_card'}
+    if horizon_responses_policy=='fresh_chain_on_change':
+        retained_components.add('horizon_context')
+    if navigation['audit'].get('responses_policy')=='fresh_chain_on_change':
+        retained_components.update('attached_'+destination for destination in ('pinned','system','handoff'))
+    responses_current_messages = [message for index,message in enumerate(messages)
+                                 if context_labels.get(index,{}).get('component') not in retained_components]
+    history_source_labels = []
+    history_messages = build_recent_history_messages(ordinary_history, model_name=model_name,source_labels=history_source_labels)
+    context_labels.update({len(messages)+index:label for index,label in enumerate(history_source_labels)})
+    messages.extend(history_messages)
+    context_labels[len(messages)] = dict(component='current_input',message_id=(delivery.references[0].get('message_id','') if delivery.references else ''))
     # Add the current prompt with a timestamp to messages
     formatted_prompt = f"[{timestamp}] {request_prompt}"
     #Now, you would add the current prompt or image that's being processed.
@@ -31493,11 +32503,31 @@ def send_prompt_to_chatgpt(
         messages.append({"role": role, "content": formatted_prompt})
 
     responses_current_messages.append(messages[-1])
-    init_prompt_text = normalize_text_content(init_prompt).strip()
-    init_prompt_total_chars = len(init_prompt_text)
-    init_prompt_used_chars = min(init_prompt_total_chars, MAX_INIT_PROMPT_CHARS) if init_prompt_total_chars else 0
+    try:
+        with HISTORY_LOCK:
+            messages,context_labels,projection_audit=card_projection.project_request(
+                messages,context_labels,get_chat_history_store(),card_config,policy_mode=MESSAGE_POLICY_MODE,
+                full_context=MODEL_TRANSPORT=='chat_completions' or turn_auth_mode=='openai_chatgpt',
+                completion=lambda row:card_projection.response_completion(sys.modules[__name__],row),
+                frozen_completion=card_projection.FrozenCompletionReader(
+                    sys.modules[__name__],check=MODEL_WORK.current().check).read,
+                check=MODEL_WORK.current().check)
+        delivery.card_projection=projection_audit
+        runtime_state['last_card_projection']=dict(projection_audit,inference_request_id=delivery.inference_request_id)
+        if projection_audit['responses_policy']=='fresh_chain_on_change':
+            responses_current_messages=card_projection.incremental_messages(messages,context_labels,retained_components)
+    except ValueError as error:
+        runtime_state['last_card_projection']=dict(status='rejected',reason=str(error),inference_request_id=delivery.inference_request_id)
+        delivery.emit('not_sent',reason=str(error))
+        set_runtime_value('last_model_turn_status','card_projection_rejected')
+        append_runtime_feedback(str(error))
+        return None
+    init_prompt_text = request_init_snapshot['text']
+    init_prompt_total_chars = (init_audit or {}).get('loaded_chars', len(init_prompt_text))
+    init_prompt_used_chars = (init_audit or {}).get('inserted_chars',
+        min(init_prompt_total_chars, request_init_snapshot['cap']) if init_prompt_total_chars else 0)
     set_runtime_value("last_prompt_materials", build_prompt_materials(
-        system=base_system_prompt, memory=state_snapshot,
+        system=base_system_prompt, memory="\n\n".join(filter(None, [state_snapshot] + [row["content"] for row in horizon_request["messages"]])),
         current=image_text if image_path else formatted_prompt,
         retrieval=episodic_planning_context.get("message", "") if episodic_planning_context.get("used") else "",
         prepared_at=timestamp, model=model_name,
@@ -31510,7 +32540,7 @@ def send_prompt_to_chatgpt(
                                if delivery.frame_id else {})
     delivery.prepared_settings = dict(reasoning_effort=reasoning_effort,
         service_tier=turn_plan.get("service_tier", "regular"), configured_transport=MODEL_TRANSPORT,
-        configured_auth=AUTH_MODE, review_turn=bool(is_review_turn), critique_turn=bool(is_critique_turn))
+        configured_auth=turn_auth_mode, review_turn=bool(is_review_turn), critique_turn=bool(is_critique_turn))
     delivery.emit("prepared", model=model_name, reason="Current input included in the prepared turn; no provider response yet.")
     set_runtime_value("last_prompt_diagnostics", {
         "inference_request_id": delivery.inference_request_id,
@@ -31570,6 +32600,30 @@ def send_prompt_to_chatgpt(
         payload["max_completion_tokens"] = RESPONSES_REASONING.max_output_tokens if MODEL_TRANSPORT == "responses" else 1937
     else:
         payload["max_tokens"] = 1937
+    if CONTEXT_ACCOUNTING_MODE == 'request':
+        try:
+            delivery.context_sources = source_manifest(messages, context_labels)
+            delivery.assembled_accounting = inspect_payload(payload,delivery.context_sources)
+            delivery.assembled_accounting['init_delivery'] = copy.deepcopy(init_delivery)
+            delivery.assembled_accounting['card_projection'] = copy.deepcopy(delivery.card_projection)
+            delivery.assembled_accounting['navigation_context'] = copy.deepcopy(delivery.navigation_context)
+            delivery.assembled_accounting['horizon_context'] = copy.deepcopy(delivery.horizon_context)
+            delivery.assembled_accounting['init_lineage'] = copy.deepcopy(init_audit)
+            delivery.assembled_accounting['init_chars_in_base_system'] = init_prompt_used_chars
+            delivery.assembled_accounting['frame_id'] = delivery.frame_id
+            delivery.assembled_accounting['frame_digest'] = delivery.frame_artifact.get('sha256','')
+            try:
+                from aurora_context_selection import history_selection, generated_selection
+                delivery.assembled_accounting['selection'] = dict(
+                    history=history_selection(selection_state,selection_before_marks,selection_after_marks,recent_prompt_history,delivery.context_sources),
+                    attachments=copy.deepcopy(getattr(delivery,'attachment_selection',{})),
+                    init=copy.deepcopy(init_delivery),
+                    generated=generated_selection(delivery.context_sources,generated_decisions),
+                    scope='History and explicit attachment stages; assembled.init_lineage separately describes loaded Init. Not a durable transcript.')
+            except Exception as error:
+                delivery.assembled_accounting['selection']={'error':type(error).__name__,'scope':'Selection explanation unavailable; existing request assembly unchanged.'}
+        except Exception as error:
+            runtime_state['context_accounting_error'] = type(error).__name__
     write_chat_history_log(
         "model_request",
         inference_request_id=delivery.inference_request_id,
@@ -31608,11 +32662,24 @@ def send_prompt_to_chatgpt(
         response, resolved_auth_mode = post_openai_turn_request(
             payload, current_messages=responses_current_messages,
             prompt_inclusion_effective=bool(prompt_inclusion_effects.get("effective")),
+            navigation_context_enabled=bool(navigation['messages']),
+            card_projection_enabled=delivery.card_projection['mode']!='off',
+            card_audit=delivery.card_projection,
+            navigation_audit=navigation['audit'],
+            horizon_context_enabled=horizon_config[0]!='legacy',
+            horizon_audit=delivery.horizon_context,
+            horizon_messages=[message for index,message in enumerate(messages)
+                if context_labels.get(index,{}).get('component')=='horizon_context'],
         )
         MODEL_WORK.current().check()
+        validate_provider_recovery_delivery(delivery)
         if TASK_CONTINUATION_MODE == "bounded" and not TASK_CONTINUATION.check_deadline():
             raise WorkCancelled("Task time limit reached; late response will not execute commands.")
         auth_source = runtime_state.get("auth_source", "")
+    except InputRecoveryDeliveryError:
+        # This is local durable admission failure, not a provider/auth failure.
+        # The serialized turn boundary retains recovery access without replay.
+        raise
     except WorkCancelled as error:
         delivery.emit("cancelled", reason="Cancelled locally; late responses are discarded. Remote cancellation is unconfirmed.")
         set_runtime_value("last_model_turn_status", "cancelled")
@@ -31625,6 +32692,8 @@ def send_prompt_to_chatgpt(
         return None
     except Exception as error:
         model_latency_ms = int((time.perf_counter() - request_started_at) * 1000)
+        from aurora_provider_failures import exception_failure, failure_snapshot
+        delivery.provider_failure = failure_snapshot(exception_failure(error))
         set_runtime_value("last_model_latency_ms", model_latency_ms)
         resolved_auth_mode = runtime_state.get("auth_mode_resolved", "") or normalize_auth_mode(_last_auth_resolution.get("mode", "")) or ""
         auth_source = runtime_state.get("auth_source", "") or _last_auth_resolution.get("source", "")
@@ -31644,6 +32713,7 @@ def send_prompt_to_chatgpt(
             command=summarize_runtime_text(prompt, max_chars=260),
             source="send_prompt_to_chatgpt",
             status=model_turn_status,
+            provider_failure=delivery.provider_failure,
             model=model_name,
             reasoning_effort=reasoning_effort or "",
             verbosity=effective_verbosity or "",
@@ -31653,7 +32723,7 @@ def send_prompt_to_chatgpt(
             turn_gap_ms=turn_gap_ms,
             image_path=image_path or "",
             image_timestamp=image_timestamp or "",
-            auth_mode=resolved_auth_mode or AUTH_MODE,
+            auth_mode=resolved_auth_mode or turn_auth_mode,
             auth_source=auth_source,
             note=error_summary,
             wake_reason=normalize_text_content(wake_reason).strip(),
@@ -31676,7 +32746,8 @@ def send_prompt_to_chatgpt(
         # Display and update chat history with AI's response
         display_message("assistant", ai_response)
         update_chat_history("assistant", ai_response, model_name=model_name,
-                            provider_model=response_data.get("model", ""))
+                            provider_model=response_data.get("model", ""),
+                            response_origin=delivery.response_origin())
         MODEL_WORK.current().check()
         delivery.emit("responded", provider_model=response_data.get("model", ""),
                       reason="Usable model response received. History retention follows settings; command results are separate.")
@@ -31684,14 +32755,16 @@ def send_prompt_to_chatgpt(
         budget_stop = (TASK_CONTINUATION.snapshot().get("stop_reason", "")
                        if TASK_CONTINUATION_MODE == "bounded" else "")
         skip_commands = budget_stop in USAGE_BUDGET_STOP_REASONS
-        if skip_commands:
-            set_runtime_value("last_model_turn_status", "task_budget_stopped")
-            append_runtime_feedback(f"Task budget stopped ({budget_stop}). Response retained; its commands and automatic action tail were not admitted. New operator input starts another task.")
-        elif TASK_CONTINUATION_MODE == "bounded" and not TASK_CONTINUATION.check_deadline():
-            raise WorkCancelled("Task time limit reached before command admission.")
-        else:
-            with history_actor_scope("model:" + model_name):
-                process_assistant_response(ai_response)
+        with TASK_CONTINUATION.response_command_scope(delivery) as response_boundary:
+            if skip_commands:
+                response_boundary['state'] = 'skipped'
+                set_runtime_value("last_model_turn_status", "task_budget_stopped")
+                append_runtime_feedback(f"Task budget stopped ({budget_stop}). Response retained; its commands and automatic action tail were not admitted. New operator input starts another task.")
+            elif TASK_CONTINUATION_MODE == "bounded" and not TASK_CONTINUATION.check_deadline():
+                raise WorkCancelled("Task time limit reached before command admission.")
+            else:
+                with history_actor_scope("model:" + model_name):
+                    process_assistant_response(ai_response)
         turn_duration_ms = int((time.perf_counter() - turn_started_at) * 1000)
         completed_epoch = time.time()
         set_runtime_value("last_turn_duration_ms", turn_duration_ms)
@@ -31715,7 +32788,7 @@ def send_prompt_to_chatgpt(
             turn_gap_ms=turn_gap_ms,
             image_path=image_path or "",
             image_timestamp=image_timestamp or "",
-            auth_mode=resolved_auth_mode or AUTH_MODE,
+            auth_mode=resolved_auth_mode or turn_auth_mode,
             auth_source=auth_source,
             wake_reason=normalize_text_content(wake_reason).strip(),
             wake_details=summarize_runtime_text(wake_details, max_chars=180) if wake_details else "",
@@ -31729,13 +32802,15 @@ def send_prompt_to_chatgpt(
 
     else:
         # Handle errors
-        print(f"Error: {response.status_code}")
-        print(f"Message: {response.text}")
+        from aurora_provider_failures import http_failure
+        delivery.provider_failure = http_failure(response).snapshot()
+        failure_summary = f"HTTP {response.status_code}: {delivery.provider_failure['category']} / {delivery.provider_failure['code']}"
+        safe_print(f"Model request failed: {failure_summary}")
         model_turn_status = f"api_error_{response.status_code}"
         delivery.emit("failed", reason=f"Provider returned HTTP {response.status_code}; no successful response. No automatic resend.")
         set_runtime_value('last_response_summary', f"API error {response.status_code}")
         set_runtime_value("last_model_turn_status", model_turn_status)
-        append_runtime_feedback(f"Model API error {response.status_code}: {summarize_runtime_text(response.text, max_chars=120)}")
+        append_runtime_feedback(f"Model API error: {failure_summary}")
         turn_duration_ms = int((time.perf_counter() - turn_started_at) * 1000)
         set_runtime_value("last_turn_duration_ms", turn_duration_ms)
         set_runtime_value("last_turn_completed_at_epoch", time.time())
@@ -31746,6 +32821,7 @@ def send_prompt_to_chatgpt(
             command=summarize_runtime_text(prompt, max_chars=260),
             source="send_prompt_to_chatgpt",
             status=model_turn_status,
+            provider_failure=delivery.provider_failure,
             model=model_name,
             reasoning_effort=reasoning_effort or "",
             verbosity=effective_verbosity or "",
@@ -31755,9 +32831,9 @@ def send_prompt_to_chatgpt(
             turn_gap_ms=turn_gap_ms,
             image_path=image_path or "",
             image_timestamp=image_timestamp or "",
-            auth_mode=resolved_auth_mode or AUTH_MODE,
+            auth_mode=resolved_auth_mode or turn_auth_mode,
             auth_source=auth_source,
-            note=summarize_runtime_text(response.text, max_chars=260),
+            note=failure_summary,
             wake_reason=normalize_text_content(wake_reason).strip(),
             wake_details=summarize_runtime_text(wake_details, max_chars=180) if wake_details else "",
         )
@@ -31776,6 +32852,7 @@ def update_chat_history(
     sticky=False,
     model_name="",
     provider_model="",
+    response_origin=None,
 ):
 
     global enable_unimportant_messages
@@ -31784,18 +32861,20 @@ def update_chat_history(
     global ADD_IMSGS_TO_HISTORY
     history_store = get_chat_history_store()
     normalized_content = normalize_text_content(content)
+    if response_origin is not None:
+        response_origin = validate_response_origin(response_origin)
+        if role != 'assistant':
+            raise ValueError('Response origin applies only to assistant responses.')
 
     important_exemptions = {'Pinned', 'Init', 'Special', 'Handoff'}
     is_important = exemption in important_exemptions
 
-    if not is_important and not enable_unimportant_messages:
-        return
-    if is_important and not enable_important_messages:
-        return
-
-    if not is_important and not ADD_UMSGS_TO_HISTORY:
-        return
-    if is_important and not ADD_IMSGS_TO_HISTORY:
+    if ((not is_important and (not enable_unimportant_messages or not ADD_UMSGS_TO_HISTORY))
+            or (is_important and (not enable_important_messages or not ADD_IMSGS_TO_HISTORY))):
+        transcript_runtime.observe_suppressed(sys.modules[__name__],role,content,
+            reason='important_retention_disabled' if is_important else 'ordinary_retention_disabled',
+            model_name=model_name,provider_model=provider_model,image_path=image_path,
+            response_origin=response_origin)
         return
 
     current_time = datetime.datetime.now()
@@ -31868,9 +32947,13 @@ def update_chat_history(
         history_entry["content"] = {"type": "text", "text": content_with_timestamp}
         new_entries.append(history_entry)
 
+    if response_origin is not None:
+        new_entries = bind_response_origin(new_entries, response_origin)
     with HISTORY_LOCK:
         MODEL_WORK.current().check()
-        history_store.extend(new_entries)
+        publish_chat_history(list(history_store)+new_entries,'history_append',
+            actor=('model:'+str(provider_model or model_name or 'unknown')) if role=='assistant' else 'operator' if role=='user' else 'runtime',
+            check=MODEL_WORK.current().check)
         ensure_message_ids(history_store)
         CONVERSATION_ARCHIVE.observe(history_store)
         if image_to_manage is not None:
@@ -31878,8 +32961,11 @@ def update_chat_history(
         # Append the history entry to the chat history
         clear_last_command_value()  # Reset last_command after updating chat history
         # Check and remove messages based on decay time and importance
-        if CHECK_UMSGS_DECAY or CHECK_IMSGS_DECAY:
-            history_store[:] = [
+        if MESSAGE_POLICY_MODE=='explicit':
+            settings=message_decay_settings()
+            publish_chat_history([entry for entry in history_store if not message_policy.decay_state(entry,settings,mode='explicit',now=current_time)['expired']], 'age_decay',actor='runtime')
+        elif CHECK_UMSGS_DECAY or CHECK_IMSGS_DECAY:
+            retained = [
                 entry for entry in history_store
                 if not (
                     CHECK_UMSGS_DECAY
@@ -31893,6 +32979,7 @@ def update_chat_history(
                     and history_entry_age_minutes(entry, current_time) > IMGS_DECAY
                 )
             ]
+            publish_chat_history(retained,'age_decay',actor='runtime')
 
         history_length = len(history_store)
         CONVERSATION_ARCHIVE.observe(history_store, reason="removed by decay/image retention")
@@ -31954,7 +33041,7 @@ def manage_image_history(new_image_base64, image_timestamp=None, sticky=False):
         global MAX_IMAGES_IN_HISTORY
         global High_Detail
         global Recent_images_High
-        history_store = get_chat_history_store()
+        history_store = get_chat_history_store() if TRANSCRIPT_MODE=='legacy' else copy.deepcopy(list(get_chat_history_store()))
 
         # Check if the image already exists in the chat history
         image_already_exists = any(
@@ -31985,12 +33072,12 @@ def manage_image_history(new_image_base64, image_timestamp=None, sticky=False):
         if isinstance(High_Detail, int):
             if High_Detail > 0:
                 # Set the most recent High_Detail number of images to high detail
-                for i in range(1, High_Detail + 1):
+                for i in range(1, min(High_Detail, len(image_entries)) + 1):
                     if i <= len(image_entries):
                         image_entries[-i]['content']['detail'] = "high"
             elif High_Detail < 0:
                 # Set the oldest High_Detail number of images to high detail
-                for i in range(-High_Detail):
+                for i in range(min(-High_Detail, len(image_entries))):
                     if i < len(image_entries):
                         image_entries[i]['content']['detail'] = "high"
         elif isinstance(High_Detail, str) and High_Detail.lower() in ["true", "all", "t", "a"]:
@@ -32009,10 +33096,17 @@ def manage_image_history(new_image_base64, image_timestamp=None, sticky=False):
                 image_entries[-i]['content']['detail'] = "high"
 
         # If the limit is exceeded, remove the oldest image(s)
+        runtime_state.pop('image_retention_policy_note', None)
         while len(image_entries) > MAX_IMAGES_IN_HISTORY:
-            oldest_image_entry = min(image_entries, key=lambda x: x['timestamp'])
+            evictable=[entry for entry in image_entries if not message_policy.protected_for(entry,'eviction',MESSAGE_POLICY_MODE)]
+            if not evictable:
+                runtime_state['image_retention_policy_note']='Image cap exceeded: remaining images explicitly protected from eviction.'
+                break
+            oldest_image_entry = min(evictable, key=lambda x: x['timestamp'])
             history_store.remove(oldest_image_entry)
             image_entries.remove(oldest_image_entry)
+
+        publish_chat_history(history_store,'image_detail_and_eviction',actor='runtime')
 
 
     # For debugging
@@ -32115,26 +33209,102 @@ def parse_memory_items(items):
     return dedupe_preserve_order(raw_items)
 
 
+def publish_memory_store(target_store, values, *, record_replacement=False):
+    """Publish a prepared list with optional whole-replacement evidence under GOAL_LOCK."""
+    with GOAL_LOCK:
+        stores = {field: getattr(agent_state, field) for field in HORIZON_FIELDS.values()}
+        field = next((name for name, store in stores.items() if store is target_store), None)
+        ledger = getattr(agent_state, 'horizon_identity', None)
+        evidence = None
+        token = COMMAND_WORK.current()
+        token.check()
+        if field is not None and target_store != values and record_replacement and HORIZON_PROVENANCE == 'record':
+            # The version identifies the pre-write target, not a guessed original
+            # author or hierarchy source. A whole replacement materializes new IDs.
+            version = hashlib.sha256(json.dumps(list(target_store), ensure_ascii=False,
+                                                separators=(',', ':')).encode('utf-8')).hexdigest()
+            evidence = {field: make_write_evidence('explicit', 'replace', actor=current_history_actor(),
+                source_id='horizon_store:' + field, source_version='sha256:' + version)}
+            if ledger is None:
+                ledger = HorizonIdentityLedger(stores)
+        if field is not None and ledger is not None:
+            ledger.replace_stores(stores, {field: values}, evidence_by_field=evidence, check_cancel=token.check)
+            agent_state.horizon_identity = ledger
+        else:
+            # Non-horizon notes retain their existing behavior; any horizon
+            # reconciliation is prepared before publishing the unrelated text.
+            horizon_identity_state()
+            token.check()
+            target_store[:] = values
+        return list(target_store)
+
+
 def replace_memory_store(target_store, items, limit=None):
     parsed_items = parse_memory_items(items)
     if limit is not None:
         parsed_items = parsed_items[:limit]
-    with GOAL_LOCK:
-        target_store[:] = parsed_items
-        horizon_identity_state()
+    published = publish_memory_store(target_store, parsed_items, record_replacement=True)
     update_pinned_information()
-    return list(target_store)
+    return published
+
+
+def publish_memory_append(target_store, items, limit=None):
+    """Return text/evidence under shared locks; caller refreshes PinnedInfo after commit.
+
+    Horizon callers must not already hold GOAL without SETTINGS. Non-horizon
+    notes retain their old GOAL-only path and never acquire the settings lock.
+    """
+    horizon = any(getattr(agent_state, field) is target_store for field in HORIZON_FIELDS.values())
+    with (SETTINGS_TRANSACTION_LOCK if horizon else nullcontext()), GOAL_LOCK:
+        token = COMMAND_WORK.current()
+        token.check()
+        stores = {field: getattr(agent_state, field) for field in HORIZON_FIELDS.values()}
+        field = next((field for field, values in stores.items() if values is target_store), None)
+        parsed = parse_memory_items(items)
+        before_text = json.dumps(list(target_store), ensure_ascii=False, separators=(',', ':'))
+        before_state = {'count': len(target_store), 'version': hashlib.sha256(before_text.encode('utf-8')).hexdigest()}
+        mode = HORIZON_APPEND if field is not None else 'legacy'
+        if mode == 'preserve':
+            existing = getattr(agent_state, 'horizon_identity', None)
+            if existing is None:
+                ledger = HorizonIdentityLedger(stores)
+                reconciliation = list(HORIZON_FIELDS.values())
+            else:
+                ledger = copy.copy(existing)
+                reconciliation = ledger.sync(stores)
+                if not reconciliation:
+                    ledger = existing
+            token.check()
+            publication = publish_horizon_append(stores, ledger, field, parsed,
+                normalize_item=normalize_memory_item, limit=limit, recording=HORIZON_PROVENANCE,
+                actor=current_history_actor(), expected_snapshot_version=horizon_append_snapshot_version(stores, ledger),
+                check_cancel=token.check)
+            # No cancellation after commit: attach the prepared ledger and report
+            # successful effects even if cancellation now arrives during refresh.
+            agent_state.horizon_identity = ledger
+            publication['identity_initialization'] = 'created_unknown' if existing is None else 'reconciled_unknown' if reconciliation else 'aligned'
+            publication['reconciled_fields'] = reconciliation
+            publication['metadata_changed'] = existing is None or bool(reconciliation)
+            publication['before_text'] = before_state
+            publication['after_text'] = {'count': len(target_store), 'version': hashlib.sha256(
+                json.dumps(list(target_store), ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()}
+            return list(target_store), publication
+        before = list(target_store)
+        merged = dedupe_preserve_order(before + parsed)
+        if limit is not None:
+            merged = merged[-limit:]
+        published = publish_memory_store(target_store, merged)
+        return published, {'policy': 'legacy', 'field': field, 'changed': before != published,
+            'recording': HORIZON_PROVENANCE, 'durable': False,
+            'before_text': before_state, 'after_text': {'count': len(published), 'version': hashlib.sha256(
+                json.dumps(published, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()},
+            'note': 'Legacy append rebuilds changed horizon identities without new attribution.'}
 
 
 def append_memory_store(target_store, items, limit=None):
-    with GOAL_LOCK:
-        merged = dedupe_preserve_order(list(target_store) + parse_memory_items(items))
-        if limit is not None:
-            merged = merged[-limit:]
-        target_store[:] = merged
-        horizon_identity_state()
+    published, _ = publish_memory_append(target_store, items, limit)
     update_pinned_information()
-    return list(target_store)
+    return published
 
 
 def normalize_planning_confidence(value, fallback="medium"):
@@ -33153,6 +34323,8 @@ def split_response_sections(response_text):
 
 
 def infer_goal_candidates(context_items, fallback_narrative=""):
+    if INFERRED_GOAL_POLICY == "explicit_only":
+        return []
     combined_text = " ".join(context_items + ([fallback_narrative] if fallback_narrative else []))
     lowered = combined_text.lower()
     inferred_goals = []
@@ -33165,6 +34337,20 @@ def infer_goal_candidates(context_items, fallback_narrative=""):
         inferred_goals.append("Resolve the current blocked or missing-state issue")
 
     return dedupe_preserve_order(inferred_goals)
+
+
+def project_apriority_entries(items):
+    """Label generic retained goals without guessing their origin or deleting them."""
+    entries = list(items)
+    if INFERRED_GOAL_POLICY == "legacy":
+        return entries
+    generic = {
+        "Investigate the latest error or failure signal before taking another action",
+        "Review the next terminal or game output before issuing another desktop action",
+        "Resolve the current blocked or missing-state issue",
+    }
+    return [f"[Retained generic goal; origin/freshness unverified, not current blocker evidence] {item}"
+            if item in generic else item for item in entries]
 
 
 def promote_response_memory(section_items, fallback_narrative=""):
@@ -33308,7 +34494,13 @@ def promote_associated_goals_from_tasks():
 
 
 ASSISTANT_MEMORY_COMMANDS = {
+    "UPDATE_HORIZON_EXTENSION",
+    "FREEZE_MESSAGE_CARD",
+    "PUBLISH_MESSAGE_CARD",
+    "APPLY_HORIZON_REFRESH",
     "LINK_HORIZON_GOAL",
+    "EDIT_HORIZON_ENTRY",
+    "APPEND_HORIZON",
     "INIT",
     "PIN",
     "ADD_GOAL",
@@ -34235,11 +35427,37 @@ def evaluate_task_flow_permission(command, operating_context, gameplay_scene, py
         return None
     name = get_command_name(command).upper()
     try:
+        if name in {'FREEZE_MESSAGE_CARD','PUBLISH_MESSAGE_CARD'}:
+            require_runtime_setting_unlocked('execution', 'Message-card publication')
+            return 'allow','explicit version-bound metadata; no context replacement or action replay'
+        if name == 'SEARCH_MESSAGE_CARDS':
+            return 'allow','bounded retained-message search; independent match/display, exact revisions, no projection'
+        if name == 'READ_MESSAGE_CARD':
+            return 'allow','explicit retained-message field read; handler checks exact ID, revision and bounds'
+        if name in {'SHOW_DIRECT_TOOLS','READ_DIRECT_OUTPUT'}:
+            return 'allow','bounded controller direct-tool state/output read; no execution or policy change'
+        if name == 'RUN_DIRECT_TOOL':
+            require_runtime_setting_unlocked('execution','Direct tools')
+            return ('allow','explicit startup-selected direct policy; handler validates request scope') if DIRECT_TOOLS is not None else ('hold','direct tools are off; operator startup selection required')
+        if name in {'READ_SELECTED_SOURCE','SEARCH_ARCHIVED_MESSAGES'}:
+            return 'allow','explicit selected-source read; handler checks operator opt-in, exact scope, version and bounds'
+        if name in {'SHOW_SUMMARY_CONTEXT','AURORA_COMPACTION','COMPACT_CONTEXT','REFERENCE_SUMMARY','CONTEXT_SOURCE'}:
+            from aurora_summary_context import parse_command as parse_summary_command
+            options=parse_summary_command(name,extract_command_arguments(command))
+            if name=='SHOW_SUMMARY_CONTEXT' or (name=='CONTEXT_SOURCE' and options.get('op') in {'read','references','search','reference_tree'}):
+                return 'allow','explicit context source readback; full originals are not automatically injected'
+            if name in {'AURORA_COMPACTION','COMPACT_CONTEXT'} and options.get('preview_only'):
+                return 'allow','read-only compaction selection preview; no model call or replacement'
+            if name=='CONTEXT_SOURCE':
+                return 'hold','context source writes/attachments require operator commands'
+            require_runtime_setting_unlocked('execution','Context summary')
+            require_runtime_setting_unlocked('live','Summary inference')
+            return ('allow','bounded explicit summary; normal task budgets apply') if TASK_CONTINUATION_MODE=='bounded' else ('hold','use bounded mode or an explicit operator summary command')
         if setting_command_definition(name) and not extract_command_arguments(command):
             return "allow", "task-flow registered setting query; no mutation"
-        if name in {"SHOW_RUNTIME", "SHOW_NEXT_INFERENCE", "SHOW_RETRIEVAL_RESULT", "SEARCH_COMMANDS", "LOOKUP_COMMAND", "LIST_COMMANDS"}:
+        if name in {"SHOW_RUNTIME", "SHOW_NEXT_INFERENCE", "SHOW_RETRIEVAL_RESULT", "SEARCH_COMMANDS", "LOOKUP_COMMAND", "LIST_COMMANDS", "SHOW_MESSAGE_POLICY"}:
             return "allow", "task-flow discovery/readback; no runtime permission change"
-        if name in {"REQUEST_SCREENSHOT_CAPTURE", "OBSERVE_SCREEN_CHANGE"}:
+        if name in {"REQUEST_SCREENSHOT_CAPTURE", "OBSERVE_SCREEN_CHANGE", "OBSERVE_SCREEN_QUIET"}:
             require_runtime_setting_unlocked("screenshot_interval", "Requested capture")
             return ("allow", "task-flow observation request; demand capture enabled") if DEMAND_CAPTURE_ENABLED else (
                 "hold", "demand capture is disabled; operator must enable it")
@@ -34252,6 +35470,11 @@ def evaluate_task_flow_permission(command, operating_context, gameplay_scene, py
             if "temperature" in options:
                 require_runtime_setting_unlocked("temperature", "Next inference temperature control")
             return "allow", "task-flow one-turn plan; session defaults unchanged"
+        if (command.strip().upper().startswith("GB:") and operating_context == "game"
+                and gameplay_scene in {"title", "main_menu"} and pyag_action == "press"
+                and len(args) == 1 and args[0] in {"up", "down", "left", "right"}):
+            require_runtime_setting_unlocked("action", "Task-flow single menu direction")
+            return "allow", "task-flow single directional menu tap; observe before the next action"
         if (command.strip().upper().startswith("GB:") and operating_context == "game"
                 and gameplay_scene == "battle" and args and args[0] in {"a", "b", "up", "down", "left", "right"}):
             if (pyag_action == "press" and len(args) == 1) or (pyag_action == "hold" and len(args) == 2 and 0 < float(args[1]) <= 0.25):
@@ -34434,11 +35657,11 @@ def evaluate_assistant_command_policy(command):
 
 
 def is_urgent_control_command(prepared_commands):
-    """Standalone stop/task controls stay in the controller, ahead of queued work."""
+    """Standalone controls and owner-bound direct tools stay in the controller."""
     if not prepared_commands or len(prepared_commands) != 1:
         return False
     _, name, args, _ = prepared_commands[0]
-    return name in TASK_CONTROL_COMMANDS or name in {"SHUTDOWN_RUNTIME", "CANCEL_ACTIVE_WORK", "RELEASE_HELD_INPUTS"} or (
+    return name in TASK_CONTROL_COMMANDS or name in {"CHAT_WORKSPACE", "READBACK_RECOVERY", "SHOW_DIRECT_TOOLS", "RUN_DIRECT_TOOL", "READ_DIRECT_OUTPUT", "SHUTDOWN_RUNTIME", "CANCEL_ACTIVE_WORK", "RELEASE_HELD_INPUTS"} or (
         name == "SET_LIVE_MODE" and len(args) == 1
         and args[0].strip().lower() in {"off", "false", "0", "safe"}
     )
@@ -34506,6 +35729,7 @@ def enqueue_or_execute_command(
         'command_batch_id': 'batch-' + uuid.uuid4().hex,
         'task_id': task_identity,
         'inference_request_id': getattr(origin_delivery, 'inference_request_id', '') or parent_task.get('inference_request_id') or '',
+        'parent_command_batch_id': parent_task.get('command_batch_id', ''),
         'command': command,
         'is_user': is_user,
         'history_actor': "operator" if is_user else (history_actor or current_history_actor()),
@@ -34795,6 +36019,16 @@ def queue_pending_model_command(command, associated_goal="No specific goal", sou
 
 def route_assistant_commands(command_text, associated_goal="No specific goal", source="assistant", why="", thought=""):
     MODEL_WORK.current().check()
+    proposal_route_id = 'proposal-' + uuid.uuid4().hex
+    origin, parent = current_delivery(), current_command_task()
+
+    def finish_route(result):
+        TASK_CONTINUATION.record_response_proposals(
+            getattr(origin, 'task_id', '') or parent.get('task_id', ''),
+            getattr(origin, 'inference_request_id', '') or parent.get('inference_request_id', ''),
+            proposal_route_id, result, parent.get('command_batch_id', ''))
+        return result
+
     execution_mode = EXECUTION_MODE.lower()
     executable_commands = []
     held_commands = []
@@ -34826,9 +36060,9 @@ def route_assistant_commands(command_text, associated_goal="No specific goal", s
             raise CommandSyntaxError("Bounded task stopped; automatic proposals cannot execute or enter the pending queue.")
     except (CommandSyntaxError, ValueError) as error:
         append_runtime_feedback(f"Rejected malformed {source} command batch: {error}")
-        return {"executed_entry": None, "held_commands": [], "rejected_commands": [
+        return finish_route({"executed_entry": None, "held_commands": [], "rejected_commands": [
                     {"command": command_text, "reason": str(error), "context": operating_context}],
-                "executed_count": 0, "held_count": 0, "rejected_count": 1, "suppressed_count": 0}
+                "executed_count": 0, "held_count": 0, "rejected_count": 1, "suppressed_count": 0})
 
     for command in proposals:
         try:
@@ -35068,7 +36302,7 @@ def route_assistant_commands(command_text, associated_goal="No specific goal", s
         )
     )
 
-    return {
+    return finish_route({
         'executed_entry': executed_entry,
         'held_commands': held_commands,
         'rejected_commands': rejected_commands,
@@ -35076,7 +36310,7 @@ def route_assistant_commands(command_text, associated_goal="No specific goal", s
         'held_count': len(held_commands),
         'rejected_count': len(rejected_commands),
         'suppressed_count': suppressed_count,
-    }
+    })
 
 
 def ingest_command_result(action_entry, shared_recent_executed_actions=None):
@@ -35213,6 +36447,7 @@ def ingest_command_result(action_entry, shared_recent_executed_actions=None):
         command_batch_id=action_entry.get("command_batch_id", ""),
         task_id=action_entry.get("task_id", ""),
         inference_request_id=action_entry.get("inference_request_id", ""),
+        parent_command_batch_id=action_entry.get("parent_command_batch_id", ""),
         request_id=request_id,
         message_id=message_id,
         client_id=client_id,
@@ -35616,8 +36851,7 @@ def process_assistant_response(response_text):
     # Update hierarchical tasks
     if tasks_section:
         with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
-            parse_hierarchical_tasks(tasks_section)
-            sync_action_horizons_from_hierarchical_tasks()
+            parse_hierarchical_tasks(tasks_section, sync_horizons=True)
             HIERARCHY_DISPATCH_ARMED = HIERARCHY_DISPATCH == "legacy"
 
     promote_response_memory(section_items, narrative_text)
@@ -35674,48 +36908,52 @@ def summarize_hierarchical_action(item):
     return payload
 
 
-def sync_action_horizons_from_hierarchical_tasks():
-    if HORIZON_SYNC == "preserve":
-        return
-    immediate_items = []
-    short_term_items = []
-    mid_term_items = []
-    long_term_items = []
+def build_horizon_projection(snapshot):
+    """Shared legacy hierarchy projection and cap accounting; no runtime mutation."""
+    levels = [[summary for item in level if (summary := summarize_hierarchical_action(item))]
+              for level in snapshot]
+    groups = [(levels[0] if levels else [], MAX_ROUTE_ITEMS),
+              (levels[1] if len(levels) > 1 else [], MAX_ROUTE_ITEMS),
+              (levels[2] if len(levels) > 2 else [], MAX_MID_TERM_ITEMS),
+              ([item for level in levels[3:] for item in level], MAX_LONG_TERM_ITEMS)]
+    candidates, caps, omitted = {}, {}, {}
+    for field, (items, limit) in zip(HORIZON_FIELDS.values(), groups):
+        values = dedupe_preserve_order(items)
+        candidates[field], caps[field] = values[:limit], limit
+        omitted[field] = len(values)-len(candidates[field])
+    return {'candidates': candidates, 'caps': caps, 'omitted_by_cap': omitted}
 
-    if hierarchical_tasks:
-        immediate_items = [
-            summary for summary in (
-                summarize_hierarchical_action(item) for item in hierarchical_tasks[0]
-            )
-            if summary
-        ]
-    if len(hierarchical_tasks) > 1:
-        short_term_items = [
-            summary for summary in (
-                summarize_hierarchical_action(item) for item in hierarchical_tasks[1]
-            )
-            if summary
-        ]
-    if len(hierarchical_tasks) > 2:
-        mid_term_items = [
-            summary for summary in (
-                summarize_hierarchical_action(item) for item in hierarchical_tasks[2]
-            )
-            if summary
-        ]
-    if len(hierarchical_tasks) > 3:
-        for level in hierarchical_tasks[3:]:
-            for item in level:
-                summary = summarize_hierarchical_action(item)
-                if summary:
-                    long_term_items.append(summary)
 
-    with GOAL_LOCK:
-        agent_state.pinned_immediate_actions[:] = dedupe_preserve_order(immediate_items)[:MAX_ROUTE_ITEMS]
-        agent_state.pinned_short_term_actions[:] = dedupe_preserve_order(short_term_items)[:MAX_ROUTE_ITEMS]
-        agent_state.mid_term_context[:] = dedupe_preserve_order(mid_term_items)[:MAX_MID_TERM_ITEMS]
-        agent_state.long_term_context[:] = dedupe_preserve_order(long_term_items)[:MAX_LONG_TERM_ITEMS]
-        horizon_identity_state()
+def sync_action_horizons_from_hierarchical_tasks(*, source=None):
+    """Publish four derived lists from one frozen source; preserve stays a global freeze."""
+    with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+        if HORIZON_SYNC == "preserve":
+            return
+        token = COMMAND_WORK.current()
+        token.check()
+        snapshot = copy.deepcopy(hierarchical_tasks if source is None else source)
+        replacements = build_horizon_projection(snapshot)['candidates']
+        stores = {field: getattr(agent_state, field) for field in HORIZON_FIELDS.values()}
+        changed = [field for field in stores if stores[field] != replacements[field]]
+        ledger = getattr(agent_state, 'horizon_identity', None)
+        evidence = None
+        if changed and HORIZON_PROVENANCE == 'record':
+            # This is a frozen whole-hierarchy digest, not a persistent item ID or
+            # proof that the caller originally authored every source entry.
+            version = hashlib.sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=False,
+                separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
+            event = make_write_evidence('hierarchy', 'hierarchy_sync', actor=current_history_actor(),
+                source_id='hierarchical_tasks', source_version='sha256:' + version)
+            evidence = {field: event for field in changed}
+            if ledger is None:
+                ledger = HorizonIdentityLedger(stores)
+        if ledger is not None:
+            ledger.replace_stores(stores, replacements, evidence_by_field=evidence, check_cancel=token.check)
+            agent_state.horizon_identity = ledger
+        else:
+            token.check()
+            for field, values in replacements.items():
+                stores[field][:] = values
 
 def construct_hierarchical_tasks_text():
     tasks_text = "**Hierarchical Tasks with Immediate Actions:**\n\n"
@@ -35736,7 +36974,7 @@ def construct_hierarchical_tasks_text():
                     tasks_text += f"    - **Notes**: {item['notes']}\n"
             else:
                 # Handle placeholders or general suggestions
-                tasks_text += f"  - **Action {idx}**: {item.get('description', 'TBD')}\n"
+                tasks_text += f"  - **{item.get('type', 'Action')} {idx}**: {item.get('description', 'TBD')}\n"
                 tasks_text += f"    - **Priority**: {item.get('priority', 'No Priority')}\n"
                 tasks_text += f"    - **Significance**: {item.get('significance', 'No Significance')}\n"
                 tasks_text += f"    - **Associated Goal**: {item.get('associated_goal', 'No Goal')}\n"
@@ -35753,8 +36991,23 @@ def construct_hierarchical_tasks_text():
 
 
 # Function to parse the hierarchical tasks
-def parse_hierarchical_tasks(tasks_text):
-    agent_state.hierarchical_tasks.clear()
+def parse_hierarchical_tasks(tasks_text, *, sync_horizons=False):
+    """Prepare parsing before publication; optionally publish derived horizons with it."""
+    token = COMMAND_WORK.current()
+    token.check()
+    parsed = build_hierarchical_tasks(tasks_text)
+    with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+        token.check()
+        if sync_horizons:
+            sync_action_horizons_from_hierarchical_tasks(source=parsed)
+        # No cancellation point between horizon and source publication: observers
+        # using GOAL_LOCK see the entire update. Legacy list aliases stay valid.
+        agent_state.hierarchical_tasks[:] = parsed
+
+
+def build_hierarchical_tasks(tasks_text):
+    """Parse the existing hierarchy syntax without mutating live runtime state."""
+    parsed = []
 
     level_pattern = re.compile(r'^\s*[-*]?\s*\*\*Level\s+(\d+)\*\*', re.IGNORECASE)
     action_pattern = re.compile(r'^\s*[-*]?\s*\*\*(.+?)\s+(\d+)\*\*:\s*`?(.+?)`?\s*$', re.IGNORECASE)
@@ -35773,8 +37026,8 @@ def parse_hierarchical_tasks(tasks_text):
         level_match = level_pattern.match(line)
         if level_match:
             current_level = int(level_match.group(1))
-            while len(agent_state.hierarchical_tasks) < current_level:
-                agent_state.hierarchical_tasks.append([])
+            while len(parsed) < current_level:
+                parsed.append([])
             current_action = None  # Reset current_action when a new level starts
             continue
 
@@ -35795,7 +37048,7 @@ def parse_hierarchical_tasks(tasks_text):
                 current_action['command'] = payload
             else:
                 current_action['description'] = payload
-            agent_state.hierarchical_tasks[current_level - 1].append(current_action)
+            parsed[current_level - 1].append(current_action)
             continue
 
         if current_action is not None:
@@ -35834,8 +37087,9 @@ def parse_hierarchical_tasks(tasks_text):
                         'thought': '',
                         'notes': ''
                     }
-                    agent_state.hierarchical_tasks[current_level - 1].append(current_action)
+                    parsed[current_level - 1].append(current_action)
                     continue
+    return parsed
 
 
 
@@ -35900,7 +37154,7 @@ def parse_hierarchical_tasks(tasks_text):
 def update_pinned_information(shared_recent_executed_actions=None):
     # Memory projection may inspect linked goals. Always acquire goal before history.
     with GOAL_LOCK, HISTORY_LOCK:
-        history_store = get_chat_history_store()
+        history_store = list(get_chat_history_store())
         route_state_store = agent_state.route_state
         if shared_recent_executed_actions is None:
             if agent_state.shared_recent_executed_actions_ref is not None:
@@ -35921,7 +37175,7 @@ def update_pinned_information(shared_recent_executed_actions=None):
 
         if agent_state.apriority_tasks:
             pinned_text += "**Open-Ended / Apriority Goals:**\n"
-            for item in agent_state.apriority_tasks:
+            for item in project_apriority_entries(agent_state.apriority_tasks):
                 pinned_text += f"- {item}\n"
             pinned_text += "\n"
 
@@ -35975,6 +37229,7 @@ def update_pinned_information(shared_recent_executed_actions=None):
                 pinned_text += f"- {item}\n"
             pinned_text += "\n"
 
+        horizon_start = len(pinned_text)
         if agent_state.pinned_immediate_actions:
             pinned_text += "**Pinned Immediate Actions:**\n"
             for item in project_horizon_entries(agent_state.pinned_immediate_actions, "pinned_immediate_actions"):
@@ -35999,6 +37254,7 @@ def update_pinned_information(shared_recent_executed_actions=None):
                 pinned_text += f"- {item}\n"
             pinned_text += "\n"
 
+        horizon_end = len(pinned_text)
         if agent_state.notes:
             pinned_text += "**Notes:**\n"
             for item in agent_state.notes:
@@ -36064,6 +37320,7 @@ def update_pinned_information(shared_recent_executed_actions=None):
                 )
             pinned_text += "\n"
 
+        from aurora_horizon_context import pinned_horizon_span
         # Create the pinned message entry
         pinned_message_content = {'type': 'text', 'text': pinned_text}
         pinned_message_entry = {
@@ -36072,6 +37329,7 @@ def update_pinned_information(shared_recent_executed_actions=None):
             'role': 'system',
             'token_count': None,
             'Exemption': 'PinnedInfo',
+            'horizon_span': pinned_horizon_span(pinned_text, horizon_start, horizon_end),
             'content': pinned_message_content
         }
 
@@ -36081,6 +37339,14 @@ def update_pinned_information(shared_recent_executed_actions=None):
         else:
             # If chat_history is empty, just append the pinned message
             history_store.append(pinned_message_entry)
+        try:
+            publish_chat_history(history_store,'generated_pinned_information',actor='runtime')
+            runtime_state.pop('transcript_generated_refresh_error',None)
+        except Exception as error:
+            if TRANSCRIPT_MODE=='legacy':raise
+            # Keep the previous projection while leaving operator controls usable.
+            runtime_state['transcript_generated_refresh_error']=type(error).__name__
+            return False
 
 
 def add_overarching_goal(goal_text):
@@ -36356,7 +37622,7 @@ is_known_command_prefixes.extend([
     'SET_DEMAND_CAPTURE', 'set_demand_capture',
     'REQUEST_SCREENSHOT_CAPTURE', 'request_screenshot_capture',
     'REQUEST_DEMAND_CAPTURE', 'request_demand_capture',
-    'OBSERVE_SCREEN_CHANGE', 'observe_screen_change',
+    'OBSERVE_SCREEN_CHANGE', 'observe_screen_change', 'OBSERVE_SCREEN_QUIET', 'observe_screen_quiet',
     'SHOW_TURN_SCHEDULER', 'show_turn_scheduler',
     'SET_CHAT_HEAD_SEND_ANIMATION', 'set_chat_head_send_animation',
     'SET_CHAT_HEAD_SEND_ANIMATION_SECONDS', 'set_chat_head_send_animation_seconds',
@@ -36648,13 +37914,13 @@ def handle_commands(command_input, is_user=True, prepared_commands=None, command
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_pending_command_result_v1":
                             pending_command_results.append(dict(result, input=command))
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_history_command_result_v1":
-                            history_command_results.append(dict(result, input=command))
+                            history_command_results.append(dict(result, input=(cmd_name+'(<request omitted>)' if cmd_name.upper() == 'RUN_DIRECT_TOOL' else command)))
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_retrieval_result_v1":
                             retrieval_results.append(dict(result, input=command))
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_goal_file_result_v1":
                             goal_file_results.append(dict(result, input=command))
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_memory_command_result_v1":
-                            memory_command_results.append(dict(result, input=command))
+                            memory_command_results.append(dict(result, input=('CHAT_WORKSPACE(<request omitted>)' if cmd_name.upper() == 'CHAT_WORKSPACE' else command)))
                         if isinstance(result, dict) and result.get("schema_version") == TASK_CONTROL_RESULT_SCHEMA:
                             task_control_results.append(dict(result, input=command))
                         if isinstance(result, dict) and result.get("schema_version") == "aurora_observation_result_v1":
@@ -37406,9 +38672,11 @@ def history_entry_age_minutes(entry, now):
 
 
 def make_history_control_entry(kind, text):
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    prefix = "Pinned Init summary" if kind == "Init" else "Exemption"
-    return {"timestamp": timestamp, "role": "user" if kind == "Init" else "assistant",
+    now = datetime.datetime.now().astimezone()
+    timestamp = now.strftime("%Y-%m-%d %H:%M:%S")
+    prefix = "Pinned Init summary" if kind == "Init" else "Pinned Handoff context" if kind == "Handoff" else "Exemption"
+    return {"timestamp": timestamp, "timestamp_iso": now.isoformat(timespec="seconds"),
+            "role": "user" if kind == "Init" else "assistant",
             "Exemption": kind, "token_count": None, "last_key": agent_state.last_key,
             "mouse_position": copy.deepcopy(agent_state.mouse_position), "last_command": agent_state.last_command,
             "image_path": "", "content": {"type": "text", "text": f"[{timestamp}] {prefix}: {text}"}}
@@ -37435,39 +38703,84 @@ def execute_history_command(name, args, *, actor="unknown"):
             operation = options["operation"]
             if operation == "update_message" and options["pin"] == "on" and (not enable_important_messages or not ADD_IMSGS_TO_HISTORY):
                 raise ValueError("Important-message history retention is disabled; enable it before pinning.")
-            if operation in {"show", "save"}:
+            if operation=='show_policy':
+                matches=[row for row in before if row.get('message_id')==options['message_id']]
+                if len(matches)!=1:raise ValueError('Message missing or ambiguous.')
+                row=matches[0]
+                result.update(success=True,effect_status='observed',message_id=row['message_id'],revision=__import__('aurora_history_controls').message_revision(row),
+                    message_policy=message_policy.policy_readback(row,mode=MESSAGE_POLICY_MODE,settings=message_decay_settings()))
+            elif operation in {"show", "save"}:
                 saved_snapshot = before
                 result.update(success=True, effect_status="observed")
             else:
                 new_entry = None
+                if operation == "load_handoff":
+                    path = resolve_handoff_path(options['file_name']) if options['file_name'] else find_previous_handoff_path()
+                    if path is None and name == "CHECK_PREVIOUS_HANDOFF":
+                        result.update(success=True, effect_status="observed", changed=False,
+                                      reason="No previous handoff file was found.")
+                        proposed, counts = before, {}
+                    else:
+                        if path is None:
+                            raise FileNotFoundError("No matching handoff file was found.")
+                        text, source = read_handoff_source(path)
+                        COMMAND_WORK.current().check()
+                        result['source'] = source
+                        duplicate_index = handoff_duplicate(before, text)
+                        if duplicate_index is not None:
+                            proposed, counts = before, {}
+                            result.update(duplicate_suppressed=True,
+                                          duplicate_message_id=before[duplicate_index]['message_id'],
+                                          reason="Handoff summary already in chat history.")
+                        else:
+                            # Explicit imports historically bypass automatic append gates.
+                            # Typed protection matches existing legacy-prefix recognition.
+                            new_entry = make_history_control_entry('Handoff', text)
+                            new_entry.update(created_by=actor, handoff_source=source)
+                            ensure_message_ids([new_entry])
+                            proposed, counts = plan_history_change(before, options, new_entry=new_entry)
                 if operation in {"pin", "replace_init"}:
                     if not enable_important_messages or not ADD_IMSGS_TO_HISTORY:
                         raise ValueError("Important-message history retention is disabled; enable it before writing INIT/PIN.")
                     new_entry = make_history_control_entry("Init" if operation == "replace_init" else "Pinned", options["text"])
                     new_entry["created_by"] = actor
                     ensure_message_ids([new_entry])
-                proposed, counts = plan_history_change(before, options, new_entry=new_entry,
-                    editor=actor, edited_at=datetime.datetime.now().astimezone().isoformat(timespec="seconds"))
+                if operation != "load_handoff":
+                    proposed, counts = plan_history_change(before, options, new_entry=new_entry,
+                        editor=actor, edited_at=datetime.datetime.now().astimezone().isoformat(timespec="seconds"),policy_mode=MESSAGE_POLICY_MODE)
                 result.update(counts)
                 result["added_timestamps"] = [new_entry["timestamp"]] if new_entry else []
+                result["added_message_ids"] = [new_entry["message_id"]] if new_entry else []
                 if proposed != before:
+                    COMMAND_WORK.current().check()
                     # Cancel before publishing; readers/writers cannot cross this mutation.
                     result["cancelled_model_generation"] = MODEL_WORK.cancel("Explicit local history change: " + name)
                     result["model_work_cancelled"] = True
                     result["responses_invalidation_attempted"] = True
                     result["responses_invalidated"] = bool(invalidate_responses_history(name, cancel_model=False))
                     result["responses_invalidation_completed"] = True
-                    store[:] = proposed
+                    COMMAND_WORK.current().check()
+                    result['transcript']=publish_chat_history(proposed,name,actor=actor,check=COMMAND_WORK.current().check)
                     if operation in {"clear_init", "clear_pin", "clear_handoff"}:
                         update_pinned_information()
                 result.update(success=True, effect_status="observed", changed=store != before)
+                if operation=='message_policy':
+                    row=next(row for row in store if row.get('message_id')==options['message_id'])
+                    result.update(message_id=row['message_id'],revision=__import__('aurora_history_controls').message_revision(row),
+                        message_policy=message_policy.policy_readback(row,mode=MESSAGE_POLICY_MODE,settings=message_decay_settings()))
         except Exception as error:
-            store[:] = original
+            if store != original:
+                # A later projection failure must not silently erase a journaled mutation.
+                try:result['transcript_rollback']=publish_chat_history(original,name+'_rollback',actor=actor)
+                except Exception as rollback_error:result['transcript_rollback_error']=type(rollback_error).__name__
             context_uncertain = result.get("responses_invalidation_attempted") and not result.get("responses_invalidation_completed")
             result.update(reason=str(error), success=False,
                           effect_status="uncertain" if context_uncertain else "restored" if result["model_work_cancelled"] else "not_started",
                           local_state_restored=store == before, cancelled=isinstance(error, WorkCancelled))
-            result.update(removed_count=0, edited_count=0, added_count=0, added_timestamps=[])
+            if result['local_state_restored']:
+                result.update(removed_count=0, edited_count=0, added_count=0, added_timestamps=[], added_message_ids=[])
+            else:
+                result.update(effect_status='failed_uncertain',reason=str(error)+'; history rollback failed, inspect actual state; do not replay.')
             result["retained_context_effects"] = (["model_cancellation"] if result["model_work_cancelled"] else []) + (["responses_invalidation"] if result["responses_invalidated"] else [])
         ensure_message_ids(store)
         result["after"] = history_summary(store)
@@ -37540,7 +38853,7 @@ def clear_percentage_except_pinned_and_exempt(command: str):
                 kept_entries = other_entries[:num_to_keep]
 
                 # Merge the kept entries with the pinned/init/exempted ones
-                history_store[:] = pinned_and_exempted_entries + kept_entries
+                publish_chat_history(pinned_and_exempted_entries + kept_entries,'legacy_percentage_clear',actor=current_history_actor())
 
                 print(f"Cleared {percentage_to_clear*100}% of chat history excluding pinned and exempted entries.")
             else:
@@ -37556,27 +38869,13 @@ def add_pinned_init_summary(init_summary: str):
             print("Handoff summary already in chat history.")
             return
 
-        history_store.append({'role': 'user', 'content': f'Pinned Init summary: {init_summary}'})
+        publish_chat_history(list(history_store)+[{'role': 'user', 'content': f'Pinned Init summary: {init_summary}'}],
+            'legacy_pinned_init',actor=current_history_actor())
         print(f"Pinned Init summary: {init_summary}")
 
 def retrieve_and_add_handoff(handoff_filename: str):
-    with HISTORY_LOCK:
-        handoff_filepath = handoff_filename if os.path.isabs(handoff_filename) else f"{logging_folder}/{handoff_filename}"
-
-        if not os.path.exists(handoff_filepath):
-            print(f"No such file exists: {handoff_filepath}")
-            return
-
-        with open(handoff_filepath, "r") as file:
-            handoff_summary = file.read().strip()
-
-        history_store = get_chat_history_store()
-        if any(get_history_entry_text(entry).startswith(f'Pinned Handoff context: {handoff_summary}') for entry in history_store):
-            print("Handoff summary already in chat history.")
-            return
-
-        history_store.append({'role': 'assistant', 'content': f'Pinned Handoff context: {handoff_summary}'})
-        print(f"Pinned Handoff context from file: {handoff_summary}")
+    """Legacy callable retained; use the same mutation/duplicate authority as commands."""
+    return execute_history_command('RETRIEVE_HANDOFF', [handoff_filename], actor=current_history_actor())
 
 
 def resolve_handoff_path(file_name=None):
@@ -37845,8 +39144,16 @@ def save_pinned_tasks(file_name="pinned_tasks.json"):
     token = COMMAND_WORK.current()
     with GOAL_LOCK:
         goal_count = len(list(iter_all_goals()))
+        extension = getattr(agent_state, 'horizon_extension', None)
+        omission = None
+        if extension is not None:
+            saved_extension = extension.export()
+            omission = {'counts': {h:len(rows) for h,rows in saved_extension['rows'].items()},
+                'coverage': saved_extension['coverage'], 'note': 'Use SAVE_HORIZON_BUNDLE to preserve this separate extension.'}
         evidence = write_goal_document(file_name, build_pinned_tasks_snapshot(),
                                        format=GOAL_SAVE_FORMAT, check_cancel=token.check)
+        if omission is not None:
+            evidence['extension_omitted'] = omission
     return dict(evidence, success=True, effect_status="applied", goal_count=goal_count)
 
 def load_pinned_tasks(file_name="pinned_tasks.json"):
@@ -37856,6 +39163,11 @@ def load_pinned_tasks(file_name="pinned_tasks.json"):
         data, file_hash, saved_format = read_goal_document(file_name)
         replacement_goals = decode_goals(data["goals_list"])
         replacement_identity = HorizonIdentityLedger(data, data['horizon_identity']) if 'horizon_identity' in data else None
+        extension = getattr(agent_state, 'horizon_extension', None)
+        replacement_extension = None
+        if extension is not None:
+            preserved = horizon_bundle.from_task_document(data, extension=extension.export())
+            replacement_extension = horizon_bundle.HorizonExtensionState(preserved['extension'])
         token.check()
         before = hashlib.sha256(json.dumps(build_pinned_tasks_snapshot(), sort_keys=True).encode()).hexdigest()
         # Full validation and reconstruction precede publication. Preserve list
@@ -37865,6 +39177,8 @@ def load_pinned_tasks(file_name="pinned_tasks.json"):
             for disk_name, state_name in GOAL_LIST_FIELDS.items():
                 getattr(agent_state, state_name)[:] = data[disk_name]
             agent_state.horizon_identity = replacement_identity
+            if extension is not None:
+                agent_state.horizon_extension = replacement_extension
             route = data["route_state"]
             for key in ("current_area", "target_area", "travel_heading", "last_landmark", "status", "last_updated"):
                 agent_state.route_state[key] = route[key]
@@ -37877,6 +39191,9 @@ def load_pinned_tasks(file_name="pinned_tasks.json"):
                     "file_hash": file_hash, "reason": f"Task publication failed; memory may be partially updated: {error}"}
     result = {"success": True, "effect_status": "applied", "before_hash": before, "after_hash": after,
               "file_hash": file_hash, "format": saved_format, "goal_count": len(list(iter_all_goals()))}
+    if extension is not None:
+        result['extension_retained'] = True
+        result['extension_epoch_rotated'] = True
     try:
         update_pinned_information()
     except Exception as error:
@@ -38185,11 +39502,161 @@ def set_init_delivery_command(args, is_user):
     display_message("system", f"Init delivery: {INIT_DELIVERY_MODE}; stored history is preserved.")
 
 
+def message_decay_settings():
+    return dict(ordinary_enabled=CHECK_UMSGS_DECAY,ordinary_minutes=UMSGS_DECAY,
+                important_enabled=CHECK_IMSGS_DECAY,important_minutes=IMGS_DECAY)
+
+
+def set_message_policy_mode_command(args, is_user):
+    global MESSAGE_POLICY_MODE
+    if args:
+        require_runtime_setting_unlocked('execution','Message policies')
+        value=coerce_setting_value('context.message_policy',args[0])
+        with GOAL_LOCK,HISTORY_LOCK:
+            if value=='explicit':message_policy.validate_population(get_chat_history_store())
+            if value!=MESSAGE_POLICY_MODE:
+                invalidate_responses_history('Message policy mode changed')
+                MESSAGE_POLICY_MODE=value
+    display_message('system',f'Message policy mode: {MESSAGE_POLICY_MODE}; original history order is preserved.')
+
+
+def set_transcript_recording_command(args,is_user):
+    if args:
+        require_runtime_setting_unlocked('execution','Transcript recording')
+        if not is_user:raise ValueError('Transcript recording policy is operator-only.')
+        transcript_runtime.change_mode(sys.modules[__name__],coerce_setting_value('conversation.transcript',args[0]))
+    display_message('system',str(transcript_runtime.snapshot(sys.modules[__name__])))
+
+
+def set_message_policy_command(args, is_user):
+    return execute_history_command('SET_MESSAGE_POLICY',args,actor='operator' if is_user else current_history_actor())
+
+
+def show_message_policy_command(args, is_user):
+    return execute_history_command('SHOW_MESSAGE_POLICY',args,actor=current_history_actor())
+
+
+def set_context_accounting_command(args, is_user):
+    global CONTEXT_ACCOUNTING_MODE
+    if args:
+        require_runtime_setting_unlocked('execution','Context accounting')
+        CONTEXT_ACCOUNTING_MODE=coerce_setting_value('context.accounting',args[0])
+    display_message('system',f'Context accounting: {CONTEXT_ACCOUNTING_MODE}; next request; no prompt changes.')
+
+
+def set_context_model_limits_command(args, is_user):
+    global CONTEXT_MODEL_LIMITS
+    if args:
+        require_runtime_setting_unlocked('execution','Context model declarations')
+        CONTEXT_MODEL_LIMITS=coerce_setting_value('context.model_limits',args[0])
+    display_message('system',f'Context model declarations: {CONTEXT_MODEL_LIMITS}; next request; display only.')
+
+
+def set_card_projection_command(args,is_user):
+    global CONTEXT_CARD_PROJECTION
+    if args:
+        require_runtime_setting_unlocked('execution','Message-card request projection')
+        if not is_user:raise ValueError('Message-card request projection is operator-only.')
+        value=coerce_setting_value('context.card_projection',args[0])
+        if value!=CONTEXT_CARD_PROJECTION:
+            if json.loads(value).get('responses_policy','reject')=='fresh_chain_on_change':
+                MODEL_WORK.cancel('Message-card request projection changed')
+                if RESPONSES_REASONING.snapshot()['status']=='in_flight':
+                    invalidate_responses_history('Message-card request projection changed during request',cancel_model=False)
+            else:
+                invalidate_responses_history('Message-card request projection changed')
+            CONTEXT_CARD_PROJECTION=value
+    display_message('system',f'Card request projection: {CONTEXT_CARD_PROJECTION}; next request; originals preserved.')
+
+
+def set_navigation_context_command(args,is_user):
+    global CONTEXT_NAVIGATION
+    if args:
+        require_runtime_setting_unlocked('execution','Navigation context')
+        if not is_user:raise ValueError('Navigation context selection is operator-only.')
+        CONTEXT_NAVIGATION=coerce_setting_value('context.navigation',args[0])
+    display_message('system',f'Navigation context: {CONTEXT_NAVIGATION}; next request; no immediate read or inference.')
+
+
+def set_selected_source_reads_command(args, is_user):
+    global SELECTED_SOURCE_READS
+    if args:
+        require_runtime_setting_unlocked('execution', 'Selected source read commands')
+        if not is_user:raise ValueError('Selected-source read policy is operator-only.')
+        SELECTED_SOURCE_READS=coerce_setting_value('context.selected_source_reads', args[0])
+    display_message('system',f'Selected source read commands: {SELECTED_SOURCE_READS}; explicit calls only, no attachment or inference.')
+
+
+def freeze_message_card_command(args, is_user):
+    from aurora_message_card_publication import execute
+    return execute(sys.modules[__name__], 'FREEZE_MESSAGE_CARD', args, is_user)
+
+
+def publish_message_card_command(args, is_user):
+    from aurora_message_card_publication import execute
+    return execute(sys.modules[__name__], 'PUBLISH_MESSAGE_CARD', args, is_user)
+
+
+def search_message_cards_command(args, is_user):
+    from aurora_message_card_search import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def search_archived_messages_command(args, is_user):
+    from aurora_historical_search_commands import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def read_message_card_command(args, is_user):
+    from aurora_message_card_reads import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def readback_recovery_command(args, is_user):
+    from aurora_readback_operator import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def chat_workspace_command(args, is_user):
+    from aurora_chat_operator import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def show_direct_tools_command(args, is_user):
+    from aurora_direct_runtime import execute
+    return execute(sys.modules[__name__], 'SHOW_DIRECT_TOOLS', args, is_user)
+
+
+def run_direct_tool_command(args, is_user):
+    from aurora_direct_runtime import execute
+    return execute(sys.modules[__name__], 'RUN_DIRECT_TOOL', args, is_user)
+
+
+def read_direct_output_command(args, is_user):
+    from aurora_direct_runtime import execute
+    return execute(sys.modules[__name__], 'READ_DIRECT_OUTPUT', args, is_user)
+
+
+def read_selected_source_command(args, is_user):
+    from aurora_selected_source_commands import execute
+    return execute(sys.modules[__name__], args, is_user)
+
+
+def set_compaction_advisory_percent_command(args, is_user):
+    global COMPACTION_ADVISORY_PERCENT
+    if args:
+        require_runtime_setting_unlocked('execution','Compaction advisory')
+        COMPACTION_ADVISORY_PERCENT=coerce_setting_value('context.compaction_advisory_percent',args[0])
+    display_message('system',f'Compaction advisory: {COMPACTION_ADVISORY_PERCENT}%; zero disables; never triggers compaction.')
+
+
 def set_input_recovery(value):
     global INPUT_RECOVERY_MODE, INPUT_RECOVERY
     value = coerce_setting_value('conversation.input_recovery', value)
     with SETTINGS_TRANSACTION_LOCK, INPUT_RECOVERY_LOCK:
         require_runtime_setting_unlocked('execution', 'Input recovery')
+        if INPUT_RECOVERY is not None:
+            INPUT_RECOVERY.require_open()
         if value == INPUT_RECOVERY_MODE:
             return value
         if SEND_TO_MODEL or not get_input_queue_store().empty() or MODEL_IO.busy or MODEL_WORK.snapshot()['active_scopes']:
@@ -38221,20 +39688,53 @@ def set_input_recovery_command(args, is_user):
     return True
 
 
+def set_input_recovery_archives(value):
+    global INPUT_RECOVERY_ARCHIVES
+    value = coerce_setting_value('conversation.input_recovery_archives', value)
+    with SETTINGS_TRANSACTION_LOCK, INPUT_RECOVERY_LOCK:
+        require_runtime_setting_unlocked('execution', 'Recovery archive support')
+        if INPUT_RECOVERY is not None:
+            INPUT_RECOVERY.require_open()
+        if value == INPUT_RECOVERY_ARCHIVES:
+            return value
+        if SEND_TO_MODEL or not get_input_queue_store().empty() or MODEL_IO.busy or MODEL_WORK.snapshot()['active_scopes']:
+            raise ValueError('Pause inference and finish/cancel queued and active work before changing archive support.')
+        if INPUT_RECOVERY is not None:
+            INPUT_RECOVERY.configure_archive_support(value == 'verified')
+        INPUT_RECOVERY_ARCHIVES = value
+        return value
+
+
+def set_input_recovery_archives_command(args, is_user):
+    if args:
+        if not is_user:
+            raise ValueError('Only the operator may change recovery archive support.')
+        set_input_recovery_archives(args[0])
+    display_message('system', f'Recovery archive support: {INPUT_RECOVERY_ARCHIVES}; session-only. '
+                    'Configure AURORA_INPUT_RECOVERY_ARCHIVES for restart; enabling does not activate archives or replay input.')
+    return True
+
+
 def execute_input_recovery_command(name, args, is_user):
     result = dict(schema_version=MEMORY_RESULT_SCHEMA, command=name, scope='input_recovery',
                   success=False, changed=False, effect_status='not_started')
     reconciliation_write_started = False
-    with INPUT_RECOVERY_LOCK:
+    archive_apply_started = False
+    with SETTINGS_TRANSACTION_LOCK, INPUT_RECOVERY_LOCK:
         try:
             options = parse_input_recovery_arguments(name, args)
             COMMAND_WORK.current().check()
-            status_command = name in {'SHOW_INPUT_RECOVERY_STATUS', 'ACK_INPUT_RECOVERY_DIAGNOSTIC'}
+            status_command = name in {'SHOW_INPUT_RECOVERY_STATUS', 'ACK_INPUT_RECOVERY_DIAGNOSTIC', 'INSPECT_INPUT_RECOVERY_STORAGE'}
             recovery = None if status_command else get_input_recovery()
             if not status_command and recovery is None:
                 raise ValueError('Enable durable input recovery while paused to inspect or recover its inputs.')
             if name == 'SHOW_INPUT_RECOVERY_STATUS':
                 result['readback'] = get_input_recovery_readiness()
+            elif name == 'INSPECT_INPUT_RECOVERY_STORAGE':
+                if INPUT_RECOVERY_MODE != 'durable' or INPUT_RECOVERY is None:
+                    raise ValueError('Storage inspection requires an already-open durable recovery owner; inspect readiness first.')
+                result['readback'] = INPUT_RECOVERY.inspect_storage(**options,check=COMMAND_WORK.current().check)
+                result['note'] = result['readback']['note']
             elif name == 'ACK_INPUT_RECOVERY_DIAGNOSTIC':
                 if not is_user:
                     raise ValueError('Only the operator may acknowledge a recovery diagnostic.')
@@ -38268,6 +39768,31 @@ def execute_input_recovery_command(name, args, is_user):
             elif name == 'PREVIEW_INPUT_RECOVERY_ARCHIVE':
                 result['readback'] = recovery.archive_preview(**options)
                 result['note'] = result['readback']['note']
+            elif name in {'PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION', 'ACTIVATE_INPUT_RECOVERY_ARCHIVE'}:
+                if INPUT_RECOVERY_ARCHIVES != 'verified' or not recovery.allow_archives:
+                    raise ValueError('Select verified recovery archive support before previewing or applying activation.')
+                if name == 'PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION':
+                    preview = recovery.archive_activation_preview(**options)
+                    preview.update(apply_command=f"ACTIVATE_INPUT_RECOVERY_ARCHIVE({preview['limit']},{preview['version']},activate_v3)",
+                        required_acknowledgement='activate_v3',
+                        restart_support='Configure AURORA_INPUT_RECOVERY=durable and AURORA_INPUT_RECOVERY_ARCHIVES=verified for subsequent launches.')
+                    result.update(readback=preview, note='Read-only exact activation preview; originals are always preserved. Applying remains operator-only.')
+                else:
+                    if not is_user:
+                        raise ValueError('Only the operator may activate recovery archives.')
+                    def check_activation():
+                        COMMAND_WORK.current().check()
+                        require_runtime_setting_unlocked('execution', 'Recovery archive activation')
+                        if SEND_TO_MODEL or not get_input_queue_store().empty() or MODEL_IO.busy or MODEL_WORK.snapshot()['active_scopes']:
+                            raise ValueError('Pause inference and finish/cancel queued and active model work before archive activation.')
+                        if any(row['phase'] in {'claimed','preparing','prepared','submitted'} for row in recovery.rows.values()):
+                            raise ValueError('Resolve active delivery evidence before archive activation.')
+                    check_activation()
+                    result.update(before=recovery.summary(), preview_version=options['version'], activation_state='not_started')
+                    archive_apply_started = True
+                    after = recovery.activate_archive(**options, check=check_activation)
+                    result.update(after=after, changed=True, effect_status='applied', activation_state='committed',
+                                  note=after['note'])
             elif name == 'COMPACT_INPUT_RECOVERY':
                 if not is_user:
                     raise ValueError('Only the operator may discard retained recovery text.')
@@ -38284,10 +39809,13 @@ def execute_input_recovery_command(name, args, is_user):
                 if retry and (MODEL_IO.busy or MODEL_WORK.snapshot()['active_scopes']):
                     raise ValueError('Wait for active/draining model work before retrying input.')
                 result['before'] = next((row for row in recovery.snapshot(0,1000)['entries'] if row['entry_id'] == options['entry_id']), None)
-                row = recovery.act(**options, retry=retry)
+                route = (result['before'] or {}).get('route_intent')
+                if retry and route is not None:
+                    validate_message_route_permission(route)
+                row = recovery.act(**options, retry=retry, route_intent_supported=True)
                 result.update(changed=True, effect_status='applied', after=row)
                 if retry:
-                    value = TrackedInput(row['text'], row['identity'])
+                    value = TrackedInput(row['text'], row['identity'], route_intent=row.get('route_intent'))
                     value.recovery_managed = True
                     get_input_queue_store().put(value)
                 else:
@@ -38307,8 +39835,13 @@ def execute_input_recovery_command(name, args, is_user):
                 result['effect_status'] = 'observed'
         except Exception as error:
             result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
-            if result['changed'] or reconciliation_write_started:
+            if isinstance(error, RecoveryArchiveCommitUncertain):
+                result.update(effect_status='failed_uncertain', activation_state='unknown',
+                              recovery_required='Stop/restart with verified archive support and inspect; never auto-retry.')
+            elif result['changed'] or reconciliation_write_started:
                 result['effect_status'] = 'failed_uncertain'
+            if archive_apply_started:
+                result['artifact_note'] = 'An original snapshot or unreferenced segment may remain; do not delete or activate artifacts automatically.'
     set_runtime_value('last_input_recovery_result', result)
     display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
     return result
@@ -38320,6 +39853,10 @@ def show_input_recovery_command(args, is_user):
 
 def show_input_recovery_status_command(args, is_user):
     return execute_input_recovery_command('SHOW_INPUT_RECOVERY_STATUS', args, is_user)
+
+
+def inspect_input_recovery_storage_command(args, is_user):
+    return execute_input_recovery_command('INSPECT_INPUT_RECOVERY_STORAGE', args, is_user)
 
 
 def acknowledge_input_recovery_diagnostic_command(args, is_user):
@@ -38340,6 +39877,14 @@ def preview_input_recovery_compaction_command(args, is_user):
 
 def preview_input_recovery_archive_command(args, is_user):
     return execute_input_recovery_command('PREVIEW_INPUT_RECOVERY_ARCHIVE', args, is_user)
+
+
+def preview_input_recovery_archive_activation_command(args, is_user):
+    return execute_input_recovery_command('PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION', args, is_user)
+
+
+def activate_input_recovery_archive_command(args, is_user):
+    return execute_input_recovery_command('ACTIVATE_INPUT_RECOVERY_ARCHIVE', args, is_user)
 
 
 def compact_input_recovery_command(args, is_user):
@@ -38429,6 +39974,26 @@ def retry_execution_recording_command(args, is_user):
     return True
 
 
+def compact_context_command(args, is_user):
+    from aurora_summary_runtime import execute
+    return execute(sys.modules[__name__], 'AURORA_COMPACTION', args, is_user)
+
+
+def reference_summary_command(args, is_user):
+    from aurora_summary_runtime import execute
+    return execute(sys.modules[__name__], 'REFERENCE_SUMMARY', args, is_user)
+
+
+def context_source_command(args, is_user):
+    from aurora_summary_runtime import execute
+    return execute(sys.modules[__name__], 'CONTEXT_SOURCE', args, is_user)
+
+
+def show_summary_context_command(args, is_user):
+    from aurora_summary_runtime import execute
+    return execute(sys.modules[__name__], 'SHOW_SUMMARY_CONTEXT', args, is_user)
+
+
 def set_task_objective_mode_command(args, is_user):
     global TASK_OBJECTIVE_MODE
     if args:
@@ -38437,6 +40002,33 @@ def set_task_objective_mode_command(args, is_user):
         require_runtime_setting_unlocked("execution", "Next-task operator context")
         TASK_OBJECTIVE_MODE = coerce_setting_value("task.objective_mode", args[0])
     display_message("system", f"Next bounded task objective mode: {TASK_OBJECTIVE_MODE}; active task policy is latched. Stop then send a complete new objective to replace it.")
+    return True
+
+
+def set_task_provider_recovery_command(args, is_user):
+    global TASK_PROVIDER_RECOVERY
+    if args:
+        if not is_user:
+            raise ValueError('Only the operator may change provider recovery.')
+        require_runtime_setting_unlocked('execution', 'Provider recovery')
+        TASK_PROVIDER_RECOVERY = coerce_setting_value('task.provider_recovery', args[0])
+        if TASK_PROVIDER_RECOVERY == 'off':
+            status = TASK_CONTINUATION.provider_recovery_status()
+            if status['pending']:
+                stop_provider_recovery(status['ticket'], 'disabled')
+    display_message('system', f'Next bounded task provider recovery: {TASK_PROVIDER_RECOVERY}; one attempt, no action replay. Off also stops pending recovery.')
+    return TASK_PROVIDER_RECOVERY
+
+
+def set_task_quiet_recovery_command(args, is_user):
+    global TASK_QUIET_RECOVERY
+    if args:
+        if not is_user:
+            raise ValueError("Only the operator may change quiet-task recovery.")
+        require_runtime_setting_unlocked("execution", "Quiet-task recovery")
+        TASK_QUIET_RECOVERY = coerce_setting_value("task.quiet_recovery", args[0])
+    display_message("system", f"Next bounded task quiet recovery: {TASK_QUIET_RECOVERY}; off also gates pending recovery now. "
+                    "Once permits one text-only recheck; budgets, outcomes, approval and cancellation remain authoritative.")
     return True
 
 
@@ -38627,6 +40219,23 @@ def set_completed_goal_projection_command(args, is_user):
     return True
 
 
+def set_inferred_goal_policy(value):
+    global INFERRED_GOAL_POLICY
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked("execution", "Inferred goal policy")
+        INFERRED_GOAL_POLICY = coerce_setting_value("goals.inferred_policy", value)
+        return INFERRED_GOAL_POLICY
+
+
+def set_inferred_goal_policy_command(args, is_user):
+    if args:
+        if not is_user:
+            raise ValueError("Only the operator may change inferred goal policy.")
+        set_inferred_goal_policy(args[0])
+    display_message("system", f"goals.inferred_policy: {INFERRED_GOAL_POLICY}; session-only, next promotion/projection; retained entries unchanged.")
+    return True
+
+
 def set_hierarchy_dispatch(value):
     global HIERARCHY_DISPATCH, HIERARCHY_DISPATCH_ARMED
     with SETTINGS_TRANSACTION_LOCK:
@@ -38644,6 +40253,150 @@ def set_horizon_sync(value):
         require_runtime_setting_unlocked("execution", "Horizon synchronization")
         HORIZON_SYNC = coerce_setting_value("goals.horizon_sync", value)
         return HORIZON_SYNC
+
+
+def set_horizon_provenance(value):
+    """Select future exact/link/replacement/hierarchy recording; no backfill."""
+    global HORIZON_PROVENANCE
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked("execution", "Horizon provenance recording")
+        HORIZON_PROVENANCE = coerce_setting_value("goals.horizon_provenance", value)
+        return HORIZON_PROVENANCE
+
+
+def set_horizon_provenance_command(args, is_user):
+    if args:
+        if not is_user:
+            raise ValueError("Only the operator may change horizon provenance recording.")
+        set_horizon_provenance(args[0])
+    display_message("system", f"Horizon provenance: {HORIZON_PROVENANCE}; exact edits, goal links, whole replacements and hierarchy refreshes. Preserve-mode appends attribute new entries only; legacy append and older unknown origins stay unattributed.")
+    return True
+
+
+def set_horizon_responses(value):
+    global HORIZON_RESPONSES
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Horizon retained Responses policy')
+        HORIZON_RESPONSES = coerce_setting_value('goals.horizon_responses', value)
+        return HORIZON_RESPONSES
+
+
+def set_horizon_responses_command(args, is_user):
+    if args:
+        if not is_user: raise ValueError('Only the operator may change horizon Responses policy.')
+        set_horizon_responses(args[0])
+    display_message('system', f'Horizon Responses policy: {HORIZON_RESPONSES}; next request only; uncertainty requires explicit reset.')
+    return True
+
+
+def set_horizon_context(value):
+    global HORIZON_CONTEXT
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Horizon request context')
+        HORIZON_CONTEXT = coerce_setting_value('goals.horizon_context', value)
+        return HORIZON_CONTEXT
+
+
+def set_horizon_context_command(args, is_user):
+    if args:
+        if not is_user: raise ValueError('Only the operator may change horizon request context.')
+        set_horizon_context(args[0])
+    display_message('system', f'Horizon request policy: {HORIZON_CONTEXT}; next request only; originals retained.')
+    return True
+
+
+def set_horizon_context_rows(value):
+    global HORIZON_CONTEXT_ROWS
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Horizon request context')
+        HORIZON_CONTEXT_ROWS = coerce_setting_value('goals.horizon_context_rows', value)
+        return HORIZON_CONTEXT_ROWS
+
+
+def set_horizon_context_rows_command(args, is_user):
+    if args:
+        if not is_user: raise ValueError('Only the operator may change horizon request context.')
+        set_horizon_context_rows(args[0])
+    display_message('system', f'Horizon request policy: {HORIZON_CONTEXT_ROWS}; next request only; originals retained.')
+    return True
+
+
+def set_horizon_context_chars(value):
+    global HORIZON_CONTEXT_CHARS
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Horizon request context')
+        HORIZON_CONTEXT_CHARS = coerce_setting_value('goals.horizon_context_chars', value)
+        return HORIZON_CONTEXT_CHARS
+
+
+def set_horizon_context_chars_command(args, is_user):
+    if args:
+        if not is_user: raise ValueError('Only the operator may change horizon request context.')
+        set_horizon_context_chars(args[0])
+    display_message('system', f'Horizon request policy: {HORIZON_CONTEXT_CHARS}; next request only; originals retained.')
+    return True
+
+
+def set_horizon_extension(value):
+    global HORIZON_EXTENSION
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Extended horizon writes')
+        HORIZON_EXTENSION = coerce_setting_value('goals.horizon_extension', value)
+        return HORIZON_EXTENSION
+
+
+def set_near_horizon_capacity(value):
+    global NEAR_HORIZON_CAPACITY
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Near horizon capacity')
+        NEAR_HORIZON_CAPACITY = coerce_setting_value('goals.near_capacity', value)
+        return NEAR_HORIZON_CAPACITY
+
+
+def set_extra_long_horizon_capacity(value):
+    global EXTRA_LONG_HORIZON_CAPACITY
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Extra-long horizon capacity')
+        EXTRA_LONG_HORIZON_CAPACITY = coerce_setting_value('goals.extra_long_capacity', value)
+        return EXTRA_LONG_HORIZON_CAPACITY
+
+
+def extension_setting_command(args, is_user, setter, value):
+    if args:
+        if not is_user: raise ValueError('Only the operator may change extension policy.')
+        value = setter(args[0])
+    display_message('system', f'Extended horizon policy: {value}. Retained data is not evicted; request inclusion is separate.')
+    return True
+
+
+def set_horizon_extension_command(args, is_user):
+    return extension_setting_command(args, is_user, set_horizon_extension, HORIZON_EXTENSION)
+
+
+def set_near_horizon_capacity_command(args, is_user):
+    return extension_setting_command(args, is_user, set_near_horizon_capacity, NEAR_HORIZON_CAPACITY)
+
+
+def set_extra_long_horizon_capacity_command(args, is_user):
+    return extension_setting_command(args, is_user, set_extra_long_horizon_capacity, EXTRA_LONG_HORIZON_CAPACITY)
+
+
+def set_horizon_append(value):
+    """Choose the next append policy; changing this setting never rewrites memory."""
+    global HORIZON_APPEND
+    with SETTINGS_TRANSACTION_LOCK:
+        require_runtime_setting_unlocked('execution', 'Horizon append identity policy')
+        HORIZON_APPEND = coerce_setting_value('goals.horizon_append', value)
+        return HORIZON_APPEND
+
+
+def set_horizon_append_command(args, is_user):
+    if args:
+        if not is_user:
+            raise ValueError('Only the operator may change horizon append policy.')
+        set_horizon_append(args[0])
+    display_message('system', f'Horizon append: {HORIZON_APPEND}; future appends only. Provenance recording: {HORIZON_PROVENANCE}. Replacement and hierarchy policies are separate.')
+    return True
 
 
 def set_hierarchy_dispatch_command(args, is_user):
@@ -38752,6 +40505,21 @@ def set_capture_target_command(args, is_user):
     return True
 
 
+def set_capture_resize_policy(value):
+    global CAPTURE_RESIZE_POLICY
+    require_runtime_setting_unlocked("screenshot_interval", "Capture resize")
+    CAPTURE_RESIZE_POLICY = coerce_setting_value("capture.resize_policy", value)
+    append_runtime_feedback(f"Capture resize: {CAPTURE_RESIZE_POLICY}; frozen on next verified acquisition.")
+    return CAPTURE_RESIZE_POLICY
+
+
+def set_capture_resize_policy_command(args, is_user):
+    if args:
+        set_capture_resize_policy(args[0])
+    display_message("system", f"Capture resize: {CAPTURE_RESIZE_POLICY} (geometry: {CAPTURE_GEOMETRY_POLICY})")
+    return True
+
+
 def set_capture_request_timeout(value):
     global CAPTURE_REQUEST_TIMEOUT_SECONDS
     require_runtime_setting_unlocked("screenshot_interval", "Capture request timeout")
@@ -38856,42 +40624,48 @@ def set_show_user_commands_enabled(enabled):
 
 def set_unimportant_messages_enabled(enabled):
     global enable_unimportant_messages
-    enable_unimportant_messages = bool(enabled)
+    with HISTORY_LOCK:
+        enable_unimportant_messages = bool(enabled)
     append_runtime_feedback(f"Unimportant messages {'enabled' if enable_unimportant_messages else 'disabled'}.")
     return enable_unimportant_messages
 
 
 def set_important_messages_enabled(enabled):
     global enable_important_messages
-    enable_important_messages = bool(enabled)
+    with HISTORY_LOCK:
+        enable_important_messages = bool(enabled)
     append_runtime_feedback(f"Important messages {'enabled' if enable_important_messages else 'disabled'}.")
     return enable_important_messages
 
 
 def set_add_umsgs_to_history_enabled(enabled):
     global ADD_UMSGS_TO_HISTORY
-    ADD_UMSGS_TO_HISTORY = bool(enabled)
+    with HISTORY_LOCK:
+        ADD_UMSGS_TO_HISTORY = bool(enabled)
     append_runtime_feedback(f"Add unimportant messages to history {'enabled' if ADD_UMSGS_TO_HISTORY else 'disabled'}.")
     return ADD_UMSGS_TO_HISTORY
 
 
 def set_add_imsgs_to_history_enabled(enabled):
     global ADD_IMSGS_TO_HISTORY
-    ADD_IMSGS_TO_HISTORY = bool(enabled)
+    with HISTORY_LOCK:
+        ADD_IMSGS_TO_HISTORY = bool(enabled)
     append_runtime_feedback(f"Add important messages to history {'enabled' if ADD_IMSGS_TO_HISTORY else 'disabled'}.")
     return ADD_IMSGS_TO_HISTORY
 
 
 def set_umsgs_decay_check_enabled(enabled):
     global CHECK_UMSGS_DECAY
-    CHECK_UMSGS_DECAY = bool(enabled)
+    with HISTORY_LOCK:
+        CHECK_UMSGS_DECAY = bool(enabled)
     append_runtime_feedback(f"Unimportant-message decay check {'enabled' if CHECK_UMSGS_DECAY else 'disabled'}.")
     return CHECK_UMSGS_DECAY
 
 
 def set_imsgs_decay_check_enabled(enabled):
     global CHECK_IMSGS_DECAY
-    CHECK_IMSGS_DECAY = bool(enabled)
+    with HISTORY_LOCK:
+        CHECK_IMSGS_DECAY = bool(enabled)
     append_runtime_feedback(f"Important-message decay check {'enabled' if CHECK_IMSGS_DECAY else 'disabled'}.")
     return CHECK_IMSGS_DECAY
 
@@ -38919,7 +40693,8 @@ def set_latest_image_detail(value):
     normalized = normalize_image_detail(value, fallback="")
     if not normalized:
         raise ValueError(f"latest_image_detail must be {IMAGE_DETAIL_CHOICES_TEXT}.")
-    latest_image_detail = normalized
+    with HISTORY_LOCK:
+        latest_image_detail = normalized
     append_runtime_feedback(f"Global latest_image_detail set to: {latest_image_detail}")
     return latest_image_detail
 
@@ -38931,12 +40706,14 @@ def set_high_detail(value):
         raise ValueError("high_detail requires a value.")
     lowered = normalized.lower()
     if lowered in {"true", "all", "t", "a"}:
-        High_Detail = lowered
+        selected = lowered
     else:
         try:
-            High_Detail = int(normalized)
+            selected = int(normalized)
         except ValueError as error:
             raise ValueError("high_detail must be an integer or one of true/all/t/a.") from error
+    with HISTORY_LOCK:
+        High_Detail = selected
     append_runtime_feedback(f"Global High_Detail set to: {High_Detail}")
     return High_Detail
 
@@ -38949,7 +40726,8 @@ def set_max_images_in_history(value):
         raise ValueError("max_images_in_history must be an integer.") from error
     if numeric < 0:
         raise ValueError("max_images_in_history must be 0 or greater.")
-    MAX_IMAGES_IN_HISTORY = numeric
+    with HISTORY_LOCK:
+        MAX_IMAGES_IN_HISTORY = numeric
     append_runtime_feedback(f"Global MAX_IMAGES_IN_HISTORY set to: {MAX_IMAGES_IN_HISTORY}")
     return MAX_IMAGES_IN_HISTORY
 
@@ -38979,12 +40757,22 @@ def _build_runtime_preferences_snapshot():
             "capture_command_policy": CAPTURE_COMMAND_POLICY,
         "capture_geometry_policy": CAPTURE_GEOMETRY_POLICY,
         "capture_target": CAPTURE_TARGET,
+        "capture_resize_policy": CAPTURE_RESIZE_POLICY,
         "capture_request_timeout_seconds": CAPTURE_REQUEST_TIMEOUT_SECONDS,
         "capture_request_max_attempts": CAPTURE_REQUEST_MAX_ATTEMPTS,
         "gameplay_scene_policy": GAMEPLAY_SCENE_POLICY,
         "goal_save_format": GOAL_SAVE_FORMAT,
         "hierarchy_dispatch": HIERARCHY_DISPATCH,
         "horizon_sync": HORIZON_SYNC,
+        "horizon_provenance": HORIZON_PROVENANCE,
+        "horizon_append": HORIZON_APPEND,
+        "horizon_extension": HORIZON_EXTENSION,
+        "horizon_context": HORIZON_CONTEXT,
+        "horizon_responses": HORIZON_RESPONSES,
+        "horizon_context_rows": HORIZON_CONTEXT_ROWS,
+        "horizon_context_chars": HORIZON_CONTEXT_CHARS,
+        "near_horizon_capacity": NEAR_HORIZON_CAPACITY,
+        "extra_long_horizon_capacity": EXTRA_LONG_HORIZON_CAPACITY,
         "assistant_policy": ASSISTANT_POLICY,
         "turn_scheduler_profile": TURN_SCHEDULER_PROFILE_NAME,
         "turn_scheduler_mode": TURN_SCHEDULER_MODE,
@@ -40067,11 +41855,18 @@ def request_screenshot_capture_command(args, is_user, deferred=None):
     return True
 
 
-def observe_screen_change_command(args, is_user):
+def observe_screen_quiet_command(args, is_user):
+    """Observe sampled quiet without advancing dialogue or granting input."""
+    return observe_screen_change_command(args, is_user, command="OBSERVE_SCREEN_QUIET")
+
+
+def observe_screen_change_command(args, is_user, command="OBSERVE_SCREEN_CHANGE"):
     """Optional bounded observation in the command worker; no desktop input."""
     from aurora_observation_wait import parse_observation_arguments, observe_screen_change, RESULT_SCHEMA
-    frame_id, timeout, interval = parse_observation_arguments(args)
-    result = dict(schema_version=RESULT_SCHEMA, command="OBSERVE_SCREEN_CHANGE", success=False,
+    parsed = parse_observation_arguments(args, command)
+    frame_id, timeout, interval = parsed[:3]
+    quiet_seconds = parsed[3] if len(parsed) > 3 else None
+    result = dict(schema_version=RESULT_SCHEMA, command=command, success=False,
                   status="not_started", condition_met=None, baseline_frame_id=frame_id)
     try:
         require_runtime_setting_unlocked("screenshot_interval", "Bounded screen observation")
@@ -40097,13 +41892,13 @@ def observe_screen_change_command(args, is_user):
             # The observation runner holds the service lock and checks its owner.
             check()
             limit = min(remaining, CAPTURE_REQUEST_TIMEOUT_SECONDS) if CAPTURE_REQUEST_TIMEOUT_SECONDS else remaining
-            if not request_demand_capture("bounded_screen_change", 0, timeout_seconds=limit, max_attempts=1):
+            if not request_demand_capture("bounded_screen_quiet" if quiet_seconds is not None else "bounded_screen_change", 0, timeout_seconds=limit, max_attempts=1):
                 return None
             if first:
                 mark_turn_scheduler_command_result_pending(settle_seconds=0, request_capture=False)
             return service.generation
         result = observe_screen_change(service, frame_id, timeout, interval,
-            request=request, check=check, wait=token.wait)
+            request=request, check=check, wait=token.wait, quiet_seconds=quiet_seconds)
     except (ValueError, RuntimeError) as error:
         result.update(reason=str(error))
     if result.get("status") == "cancelled":
@@ -40585,75 +42380,27 @@ def set_show_user_commands_command(args, is_user):
 
 
 def set_unimportant_messages_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_UNIMPORTANT_MESSAGES")
-    if enabled is None and not valid:
-        display_message('system', f"Current unimportant message setting: {'on' if enable_unimportant_messages else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_unimportant_messages_enabled(enabled)
-    display_message('system', f"Unimportant messages {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_UNIMPORTANT_MESSAGES', args, is_user)
 
 
 def set_important_messages_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_IMPORTANT_MESSAGES")
-    if enabled is None and not valid:
-        display_message('system', f"Current important message setting: {'on' if enable_important_messages else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_important_messages_enabled(enabled)
-    display_message('system', f"Important messages {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_IMPORTANT_MESSAGES', args, is_user)
 
 
 def set_add_umsgs_to_history_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_ADD_UMSGS_TO_HISTORY")
-    if enabled is None and not valid:
-        display_message('system', f"Current add-UMSGS-to-history setting: {'on' if ADD_UMSGS_TO_HISTORY else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_add_umsgs_to_history_enabled(enabled)
-    display_message('system', f"Add unimportant messages to history {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_ADD_UMSGS_TO_HISTORY', args, is_user)
 
 
 def set_add_imsgs_to_history_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_ADD_IMSGS_TO_HISTORY")
-    if enabled is None and not valid:
-        display_message('system', f"Current add-IMSGS-to-history setting: {'on' if ADD_IMSGS_TO_HISTORY else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_add_imsgs_to_history_enabled(enabled)
-    display_message('system', f"Add important messages to history {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_ADD_IMSGS_TO_HISTORY', args, is_user)
 
 
 def set_umsgs_decay_check_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_UMSGS_DECAY_CHECK")
-    if enabled is None and not valid:
-        display_message('system', f"Current unimportant-message decay-check setting: {'on' if CHECK_UMSGS_DECAY else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_umsgs_decay_check_enabled(enabled)
-    display_message('system', f"Unimportant-message decay check {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_UMSGS_DECAY_CHECK', args, is_user)
 
 
 def set_imsgs_decay_check_command(args, is_user):
-    enabled, valid = _parse_boolean_command_arg(args, "SET_IMSGS_DECAY_CHECK")
-    if enabled is None and not valid:
-        display_message('system', f"Current important-message decay-check setting: {'on' if CHECK_IMSGS_DECAY else 'off'}")
-        return True
-    if not valid:
-        return False
-    set_imsgs_decay_check_enabled(enabled)
-    display_message('system', f"Important-message decay check {'enabled' if enabled else 'disabled'}.")
-    return True
+    return execute_retention_command('SET_IMSGS_DECAY_CHECK', args, is_user)
 
 
 def set_always_command(args, is_user):
@@ -41520,13 +43267,7 @@ def show_prompt_inclusion_activation_checklist_command(args, is_user):
 
 
 def _prompt_inclusion_snapshot_fresh(snapshot, max_age_seconds=PROMPT_INCLUSION_REVIEW_MAX_AGE_SECONDS):
-    if not isinstance(snapshot, dict):
-        return False
-    try:
-        generated = float(snapshot.get("generated_at_epoch", 0.0) or 0.0)
-    except (TypeError, ValueError):
-        generated = 0.0
-    return bool(generated and (time.time() - generated) <= float(max_age_seconds))
+    return review_timestamp_fresh(snapshot, now=time.time(), max_age_seconds=max_age_seconds)
 
 
 def _resolve_prompt_inclusion_review_snapshot(kind, requested):
@@ -41542,6 +43283,8 @@ def _resolve_prompt_inclusion_review_snapshot(kind, requested):
         id_key = "checklist_id"
     if normalized_lower in {"fresh", "auto"}:
         snapshot = builder()
+        if not _prompt_inclusion_snapshot_fresh(snapshot):
+            return {}, f"Fresh Prompt Inclusion {kind} snapshot has invalid or stale review timing; activation refused."
         if kind == "preview":
             set_runtime_value("prompt_inclusion_preview_last_status", snapshot.get("status", "watch"))
             set_runtime_value("prompt_inclusion_preview_last_summary", snapshot.get("summary", ""))
@@ -41564,17 +43307,76 @@ def _resolve_prompt_inclusion_review_snapshot(kind, requested):
     return snapshot, ""
 
 
-def set_prompt_inclusion_activation_command(args, is_user):
+def context_mark_command_snapshot():
+    return context_state_evidence(_build_context_mark_store_snapshot(strict=True), get_prompt_inclusion_activation_state(),
+        event_limit=CONTEXT_MARK_STORE_MAX_EVENTS, active_limit=CONTEXT_MARK_STORE_MAX_ACTIVE)
+
+
+def execute_context_mark_command(name, args, is_user=True):
+    """Existing handlers/stores, serialized bounded evidence, shared result envelope."""
+    name = name.upper()
+    result = dict(schema_version=HISTORY_RESULT_SCHEMA,
+        result_kind='prompt_inclusion' if name == 'SET_PROMPT_INCLUSION_ACTIVATION' else 'context_marks',
+        command=name, success=False, effect_status='not_applied', before=None, after=None,
+        reason='', error_type='', cancelled=False, actor=current_history_actor(),
+        scope='context_mark_store_and_runtime_activation')
+    handlers = {
+        "MARK_CONTEXT": _legacy_mark_context_command,
+        "MARK_TURN": _legacy_mark_turn_command,
+        "MARK_REPLY": _legacy_mark_reply_command,
+        "CLEAR_CONTEXT_MARK": _legacy_clear_context_mark_command,
+        "SET_CONTEXT_MARK_APPROVAL": _legacy_set_context_mark_approval_command,
+        "MARK_DO_NOT_INCLUDE": _legacy_mark_do_not_include_command,
+        "CLEAR_DO_NOT_INCLUDE": _legacy_clear_do_not_include_command,
+        "REQUEST_PROMPT_PIN": _legacy_request_prompt_pin_command,
+        "APPROVE_PROMPT_PIN": _legacy_approve_prompt_pin_command,
+        "REJECT_PROMPT_PIN": _legacy_reject_prompt_pin_command,
+        "SET_PROMPT_INCLUSION_ACTIVATION": _legacy_set_prompt_inclusion_activation_command,
+    }
+    token = COMMAND_WORK.current()
+    handler_succeeded = False
+    def report_feedback(kind, text):
+        if kind == 'error':
+            result['reason'] = str(text)[:1000]
+        display_message(kind, text)
+    with SETTINGS_TRANSACTION_LOCK, context_publication_scope(token.check) as publications:
+        try:
+            options = parse_context_mark_arguments(name, args)
+            result['operation'] = options['operation']
+            token.check()
+            result['before'] = context_mark_command_snapshot()
+            token.check()
+            handler_succeeded = handlers[name](args, is_user, feedback=report_feedback) is True
+            token.check()
+            if not handler_succeeded:
+                result['reason'] = result['reason'] or 'Command handler reported failure; inspect publication and existing feedback.'
+        except Exception as error:
+            result.update(reason=(result['reason'] + f' {type(error).__name__}: {error}').strip(), error_type=type(error).__name__, cancelled=isinstance(error, WorkCancelled))
+        try:
+            result['after'] = context_mark_command_snapshot()
+        except Exception as error:
+            result.update(reason=(result['reason'] + f' Readback failed: {type(error).__name__}: {error}').strip(),
+                error_type=type(error).__name__, readback_error=True)
+        result = finish_context_result(result, publications, handler_succeeded)
+    try:
+        display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    except Exception as error:
+        result['notification_error'] = type(error).__name__
+    return result
+
+
+def _legacy_set_prompt_inclusion_activation_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message('system', format_prompt_inclusion_activation_status(build_prompt_inclusion_activation_snapshot()))
+        feedback('system', format_prompt_inclusion_activation_status(build_prompt_inclusion_activation_snapshot()))
         return True
     action = normalize_text_content(args[0]).strip().lower()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("SET_PROMPT_INCLUSION_ACTIVATION", args)["options"]
     if action in {"off", "false", "0", "disable", "disabled"}:
         confirm = normalize_text_content(pairs.get("confirm", "") or pairs.get("confirmation", "")).strip().lower()
         if confirm and confirm not in {"rollback", "off", "disable", "disabled", "yes", "confirmed"}:
-            display_message('error', "SET_PROMPT_INCLUSION_ACTIVATION(off) confirm must be rollback/off/yes when supplied.")
+            feedback('error', "SET_PROMPT_INCLUSION_ACTIVATION(off) confirm must be rollback/off/yes when supplied.")
             return False
         previous = get_prompt_inclusion_activation_state()
         state = _default_prompt_inclusion_activation_state()
@@ -41586,39 +43388,39 @@ def set_prompt_inclusion_activation_command(args, is_user):
         snapshot = build_prompt_inclusion_activation_snapshot(activation_state=state, offline_proof={})
         set_runtime_value("prompt_inclusion_activation_last_snapshot", snapshot)
         append_runtime_feedback("Prompt Inclusion activation disabled.")
-        display_message('system', format_prompt_inclusion_activation_status(snapshot))
+        feedback('system', format_prompt_inclusion_activation_status(snapshot))
         return True
     if action not in {"on", "true", "1", "enable", "enabled"}:
-        display_message('error', "SET_PROMPT_INCLUSION_ACTIVATION requires on/off.")
+        feedback('error', "SET_PROMPT_INCLUSION_ACTIVATION requires on/off.")
         return False
 
     confirm = normalize_text_content(pairs.get("confirm", "") or pairs.get("confirmation", "")).strip().lower()
     if confirm != "offline_proof":
-        display_message('error', "SET_PROMPT_INCLUSION_ACTIVATION(on) requires confirm=offline_proof after reviewing the Prompt Ledger.")
+        feedback('error', "SET_PROMPT_INCLUSION_ACTIVATION(on) requires confirm=offline_proof after reviewing the Prompt Ledger.")
         return False
     preview_ref = pairs.get("preview_id", "") or pairs.get("preview", "")
     checklist_ref = pairs.get("checklist_id", "") or pairs.get("checklist", "")
     if not preview_ref or not checklist_ref:
-        display_message('error', "SET_PROMPT_INCLUSION_ACTIVATION(on) requires preview_id=latest|fresh|... and checklist_id=latest|fresh|....")
+        feedback('error', "SET_PROMPT_INCLUSION_ACTIVATION(on) requires preview_id=latest|fresh|... and checklist_id=latest|fresh|....")
         return False
     preview, preview_error = _resolve_prompt_inclusion_review_snapshot("preview", preview_ref)
     if preview_error:
-        display_message('error', preview_error)
+        feedback('error', preview_error)
         return False
     checklist, checklist_error = _resolve_prompt_inclusion_review_snapshot("checklist", checklist_ref)
     if checklist_error:
-        display_message('error', checklist_error)
+        feedback('error', checklist_error)
         return False
     if preview.get("hard_guardrail_flags"):
-        display_message('error', "Prompt Inclusion preview has hard guardrail flags; activation refused.")
+        feedback('error', "Prompt Inclusion preview has hard guardrail flags; activation refused.")
         return False
     if not bool(checklist.get("ready_for_activation_review", False)):
-        display_message('error', "Prompt Inclusion activation checklist is not ready for review; activation refused.")
+        feedback('error', "Prompt Inclusion activation checklist is not ready for review; activation refused.")
         return False
     include_prompt_pins = _prompt_inclusion_bool_from_pairs(pairs, "include_prompt_pins", default=True)
     enforce_do_not_include = _prompt_inclusion_bool_from_pairs(pairs, "enforce_do_not_include", default=True)
     if not include_prompt_pins and not enforce_do_not_include:
-        display_message('error', "Activation would have no selected effect. Enable include_prompt_pins or enforce_do_not_include.")
+        feedback('error', "Activation would have no selected effect. Enable include_prompt_pins or enforce_do_not_include.")
         return False
     now = time.time()
     activation_id = f"window19_prompt_inclusion_activation_{int(now * 1000)}"
@@ -41658,8 +43460,11 @@ def set_prompt_inclusion_activation_command(args, is_user):
     append_runtime_feedback(
         f"Prompt Inclusion activation {'enabled' if state.get('live_model_payload_mutation_allowed') else 'reviewed'} with proof {proof.get('proof_id', '-')}: {proof.get('status', '-')}"
     )
-    display_message('system', format_prompt_inclusion_activation_status(snapshot))
+    feedback('system', format_prompt_inclusion_activation_status(snapshot))
     return proof.get("status") == "ok"
+
+def set_prompt_inclusion_activation_command(args, is_user):
+    return execute_context_mark_command("SET_PROMPT_INCLUSION_ACTIVATION", args, is_user)
 
 
 def show_prompt_inclusion_activation_command(args, is_user):
@@ -42477,22 +44282,23 @@ def silence_agent_command(args, is_user):
     return True
 
 
-def mark_context_command(args, is_user):
+def _legacy_mark_context_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if len(args) < 2:
-        display_message(
+        feedback(
             'error',
             "MARK_CONTEXT requires target plus fields. Example: MARK_CONTEXT(turn:latest, mark_type=operator_pin, note=\"keep visible\")"
         )
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("MARK_CONTEXT", args)["options"]
     try:
         mark = create_context_mark("context", target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Context mark recorded:\n"
         f"- id={mark.get('mark_id')}\n"
@@ -42503,23 +44309,27 @@ def mark_context_command(args, is_user):
     )
     return True
 
+def mark_context_command(args, is_user):
+    return execute_context_mark_command("MARK_CONTEXT", args, is_user)
 
-def mark_turn_command(args, is_user):
+
+def _legacy_mark_turn_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if len(args) < 2:
-        display_message(
+        feedback(
             'error',
             "MARK_TURN requires target plus fields. Example: MARK_TURN(latest, mark_type=prompt_pin, approval=requested, note=\"important\")"
         )
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("MARK_TURN", args)["options"]
     try:
         mark = create_context_mark("turn", target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Turn context mark recorded:\n"
         f"- id={mark.get('mark_id')}\n"
@@ -42530,23 +44340,27 @@ def mark_turn_command(args, is_user):
     )
     return True
 
+def mark_turn_command(args, is_user):
+    return execute_context_mark_command("MARK_TURN", args, is_user)
 
-def mark_reply_command(args, is_user):
+
+def _legacy_mark_reply_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if len(args) < 2:
-        display_message(
+        feedback(
             'error',
             "MARK_REPLY requires target plus fields. Example: MARK_REPLY(latest, mark_type=search_pin, note=\"find this later\")"
         )
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("MARK_REPLY", args)["options"]
     try:
         mark = create_context_mark("reply", target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Reply context mark recorded:\n"
         f"- id={mark.get('mark_id')}\n"
@@ -42557,20 +44371,24 @@ def mark_reply_command(args, is_user):
     )
     return True
 
+def mark_reply_command(args, is_user):
+    return execute_context_mark_command("MARK_REPLY", args, is_user)
 
-def clear_context_mark_command(args, is_user):
+
+def _legacy_clear_context_mark_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message('error', "CLEAR_CONTEXT_MARK requires a mark id, target, or all.")
+        feedback('error', "CLEAR_CONTEXT_MARK requires a mark id, target, or all.")
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("CLEAR_CONTEXT_MARK", args)["options"]
     try:
         result = clear_context_mark(target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Context mark clear recorded:\n"
         f"- target={result.get('target')}\n"
@@ -42580,11 +44398,15 @@ def clear_context_mark_command(args, is_user):
     )
     return True
 
+def clear_context_mark_command(args, is_user):
+    return execute_context_mark_command("CLEAR_CONTEXT_MARK", args, is_user)
 
-def mark_do_not_include_command(args, is_user):
+
+def _legacy_mark_do_not_include_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     target = normalize_text_content(args[0]).strip() if args else "latest"
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("MARK_DO_NOT_INCLUDE", args)["options"]
     pairs["mark_type"] = "do_not_include"
     pairs["approval"] = pairs.get("approval", "") or pairs.get("approval_state", "") or "approved"
     pairs["value"] = pairs.get("value", "") or pairs.get("text", "") or "exclude_from_prompt"
@@ -42592,9 +44414,9 @@ def mark_do_not_include_command(args, is_user):
     try:
         mark = create_context_mark(target_type, target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Do Not Include metadata recorded:\n"
         f"- id={mark.get('mark_id')}\n"
@@ -42605,21 +44427,25 @@ def mark_do_not_include_command(args, is_user):
     )
     return True
 
+def mark_do_not_include_command(args, is_user):
+    return execute_context_mark_command("MARK_DO_NOT_INCLUDE", args, is_user)
 
-def clear_do_not_include_command(args, is_user):
+
+def _legacy_clear_do_not_include_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message('error', "CLEAR_DO_NOT_INCLUDE requires a mark id, target, or all.")
+        feedback('error', "CLEAR_DO_NOT_INCLUDE requires a mark id, target, or all.")
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("CLEAR_DO_NOT_INCLUDE", args)["options"]
     pairs["mark_type"] = "do_not_include"
     try:
         result = clear_context_mark(target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Do Not Include metadata clear recorded:\n"
         f"- target={result.get('target')}\n"
@@ -42629,19 +44455,23 @@ def clear_do_not_include_command(args, is_user):
     )
     return True
 
+def clear_do_not_include_command(args, is_user):
+    return execute_context_mark_command("CLEAR_DO_NOT_INCLUDE", args, is_user)
 
-def request_prompt_pin_command(args, is_user):
+
+def _legacy_request_prompt_pin_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     target = normalize_text_content(args[0]).strip() if args else "latest"
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("REQUEST_PROMPT_PIN", args)["options"]
     pairs["mark_type"] = "prompt_pin"
     pairs["approval"] = pairs.get("approval", "") or pairs.get("approval_state", "") or "requested"
     try:
         mark = create_context_mark("turn", target, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Prompt Pin requested:\n"
         f"- id={mark.get('mark_id')}\n"
@@ -42651,27 +44481,31 @@ def request_prompt_pin_command(args, is_user):
     )
     return True
 
+def request_prompt_pin_command(args, is_user):
+    return execute_context_mark_command("REQUEST_PROMPT_PIN", args, is_user)
 
-def set_context_mark_approval_command(args, is_user):
+
+def _legacy_set_context_mark_approval_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message(
+        feedback(
             'error',
             "SET_CONTEXT_MARK_APPROVAL requires target plus approval=. Example: SET_CONTEXT_MARK_APPROVAL(mark-..., approval=approved)"
         )
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("SET_CONTEXT_MARK_APPROVAL", args)["options"]
     approval = pairs.get("approval", "") or pairs.get("approval_state", "") or pairs.get("status", "")
     if not approval:
-        display_message('error', "SET_CONTEXT_MARK_APPROVAL requires approval=draft|requested|approved|rejected.")
+        feedback('error', "SET_CONTEXT_MARK_APPROVAL requires approval=draft|requested|approved|rejected.")
         return False
     try:
         result = set_context_mark_approval(target, approval, pairs)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Context mark approval updated:\n"
         f"- target={result.get('target')}\n"
@@ -42681,20 +44515,24 @@ def set_context_mark_approval_command(args, is_user):
     )
     return True
 
+def set_context_mark_approval_command(args, is_user):
+    return execute_context_mark_command("SET_CONTEXT_MARK_APPROVAL", args, is_user)
 
-def approve_prompt_pin_command(args, is_user):
+
+def _legacy_approve_prompt_pin_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message('error', "APPROVE_PROMPT_PIN requires a mark id or target.")
+        feedback('error', "APPROVE_PROMPT_PIN requires a mark id or target.")
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("APPROVE_PROMPT_PIN", args)["options"]
     try:
         result = set_context_mark_approval(target, "approved", pairs, prompt_pin_only=True)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Prompt Pin approved as metadata:\n"
         f"- target={result.get('target')}\n"
@@ -42704,20 +44542,24 @@ def approve_prompt_pin_command(args, is_user):
     )
     return True
 
+def approve_prompt_pin_command(args, is_user):
+    return execute_context_mark_command("APPROVE_PROMPT_PIN", args, is_user)
 
-def reject_prompt_pin_command(args, is_user):
+
+def _legacy_reject_prompt_pin_command(args, is_user, *, feedback=None):
+    if feedback is None:
+        feedback = display_message
     if not args:
-        display_message('error', "REJECT_PROMPT_PIN requires a mark id or target.")
+        feedback('error', "REJECT_PROMPT_PIN requires a mark id or target.")
         return False
     target = normalize_text_content(args[0]).strip()
-    option_text = "; ".join(normalize_text_content(arg).strip() for arg in args[1:] if normalize_text_content(arg).strip())
-    pairs = parse_named_option_pairs(option_text)
+    pairs = parse_context_mark_arguments("REJECT_PROMPT_PIN", args)["options"]
     try:
         result = set_context_mark_approval(target, "rejected", pairs, prompt_pin_only=True)
     except Exception as error:
-        display_message('error', str(error))
+        feedback('error', str(error))
         return False
-    display_message(
+    feedback(
         'system',
         "Prompt Pin rejected as metadata:\n"
         f"- target={result.get('target')}\n"
@@ -42726,6 +44568,9 @@ def reject_prompt_pin_command(args, is_user):
         "- model-visible inclusion remains off"
     )
     return True
+
+def reject_prompt_pin_command(args, is_user):
+    return execute_context_mark_command("REJECT_PROMPT_PIN", args, is_user)
 
 
 def execute_episodic_snapshot_command(name, args, is_user):
@@ -42742,13 +44587,15 @@ def execute_episodic_snapshot_command(name, args, is_user):
     try:
         check_cancel()
         if name == "WRITE_EPISODIC_SNAPSHOT":
-            before = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0))
-            effect_started = True
-            record = append_episodic_snapshot(trigger="manual", reason=options["reason"], extra_tags=options["tags"], force=True)
-            if not record:
-                display_message('error', "No episodic snapshot was written.")
-                return retrieval_commands.episodic_receipt(name, success=False, effect_status="not_applied", reason="No episodic snapshot was written.", requested=options)
-            after = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0))
+            with EPISODIC_SNAPSHOT_LOCK:
+                check_cancel()
+                before = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0))
+                effect_started = True
+                record = append_episodic_snapshot(trigger="manual", reason=options["reason"], extra_tags=options["tags"], force=True)
+                if not record:
+                    display_message('error', "No episodic snapshot was written.")
+                    return retrieval_commands.episodic_receipt(name, success=False, effect_status="not_applied", reason="No episodic snapshot was written.", requested=options)
+                after = _coerce_episodic_snapshot_count(runtime_state.get("episodic_memory_snapshot_count", 0))
             display_message('system', f"Wrote episodic snapshot {record.get('snapshot_id', '-')} | reason={record.get('reason', '-')} | tags={', '.join(record.get('tags', [])[:8]) or '-'}")
             return retrieval_commands.episodic_receipt(name, effect_status="appended", requested=options,
                 snapshot={"snapshot_id": record.get("snapshot_id"), "timestamp": record.get("timestamp"),
@@ -42773,17 +44620,26 @@ def execute_episodic_snapshot_command(name, args, is_user):
             scored.sort(key=lambda item: (item.get("score", 0), item.get("record", {}).get("importance_score", 0), item.get("record", {}).get("timestamp", "")), reverse=True)
             selected, matched = scored[:options["limit"]], len(scored)
             check_cancel()
-            effect_started = True
-            set_runtime_value("episodic_memory_last_search_query", query)
             lines = [f"Episodic snapshot search for '{query}' [lexical foundation mode]:"] if scored else [f"No episodic snapshot matches found for '{query}'."]
             for item in selected:
                 row = item["record"]
                 lines.append(f"- score={item.get('score', 0)} | hits=summary:{item.get('summary_hits', 0)} tag:{item.get('tag_hits', 0)} | [{row.get('timestamp', '?')}] {row.get('trigger', 'unknown')} | {summarize_runtime_text(row.get('summary_text', ''), max_chars=150)}")
-        display_message('system', "\n".join(lines))
         preview = _build_retrieval_state_items(selected)
         if name == "SEARCH_EPISODIC_SNAPSHOTS":
             for row, selected_item in zip(preview, selected):
                 row.update(lexical_score=selected_item.get("score"), summary_hits=selected_item.get("summary_hits"), tag_hits=selected_item.get("tag_hits"))
+            lexical = copy.deepcopy(dict(query=query, matched_count=matched, returned_count=len(selected),
+                preview=preview, preview_limit=8, source="SEARCH_EPISODIC_SNAPSHOTS"))
+            with RETRIEVAL_PUBLICATION_LOCK:
+                check_cancel()
+                effect_started = True
+                # Older in-memory states lack the scored-query identity. Capture
+                # their previous query before retaining the legacy any-search field.
+                if "episodic_memory_last_retrieval_query" not in runtime_state:
+                    set_runtime_value("episodic_memory_last_retrieval_query", runtime_state.get("episodic_memory_last_search_query", ""))
+                set_runtime_value("episodic_memory_last_search_query", query)
+                set_runtime_value("episodic_memory_last_lexical_search", lexical)
+        display_message('system', "\n".join(lines))
         return retrieval_commands.episodic_receipt(name, effect_status="listed" if name == "LIST_EPISODIC_SNAPSHOTS" else "lexical_search_completed", requested=options, matched_count=matched, returned_count=len(selected),
             preview=preview, preview_limit=8)
     except WorkCancelled as error:
@@ -43705,8 +45561,133 @@ def init_command(args, is_user):
 def pin_command(args, is_user):
     return execute_history_command('PIN', args)
 
+def build_horizon_extension_source():
+    """Freeze semantic task state without command bookkeeping that changes on dispatch."""
+    task = build_pinned_tasks_snapshot()
+    for field in ('recent_action_intents', 'recent_command_proposals', 'command_drip_history', 'recent_executed_actions'):
+        task[field] = []
+    return task
+
+
+def build_horizon_extension_policy():
+    """Use actual registered settings under the caller's settings/GOAL locks."""
+    return dict(enabled=HORIZON_EXTENSION == 'enabled', recording=HORIZON_PROVENANCE,
+        capacities=dict(near=NEAR_HORIZON_CAPACITY, extra_long=EXTRA_LONG_HORIZON_CAPACITY),
+        settings_version=build_settings_version(build_registered_settings_runtime_state()))
+
+
+def execute_horizon_extension_command(name, args, is_user=True):
+    """Existing memory receipts/admission own explicit extension work; no scheduler."""
+    result = dict(schema_version=MEMORY_RESULT_SCHEMA, command=name, success=False,
+        effect_status='not_started', changed=False, actor=current_history_actor(),
+        persistence={'saved': False, 'note': 'SAVE_HORIZON_BUNDLE stores extension; SAVE_TASKS omits it.'})
+    started = False
+    try:
+        options = parse_extension_arguments(name, args)
+        token = COMMAND_WORK.current()
+        with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+            token.check()
+            task = build_horizon_extension_source()
+            if getattr(agent_state, 'horizon_extension', None) is None:
+                agent_state.horizon_extension = horizon_bundle.HorizonExtensionState()
+            state = agent_state.horizon_extension
+            policy = build_horizon_extension_policy()
+            snapshot = horizon_extension_snapshot(task, state, policy)
+            expected = options.get('expected_snapshot_version')
+            if expected is not None and expected != snapshot['snapshot_version']:
+                raise ValueError('Extension source, epoch or settings changed; inspect again.')
+
+            def guard():
+                token.check()
+                current = horizon_extension_snapshot(build_horizon_extension_source(),
+                    agent_state.horizon_extension, build_horizon_extension_policy())
+                if current['snapshot_version'] != snapshot['snapshot_version']:
+                    raise ValueError('Extension source or settings changed during preparation.')
+
+            if name == 'PREVIEW_HORIZON_CONTEXT':
+                from aurora_horizon_context import preview_horizon_context
+                preview = preview_horizon_context(snapshot['bundle'],
+                    extension_enabled=policy['enabled'], check_cancel=token.check, **options)
+                preview['snapshot_version'] = snapshot['snapshot_version']
+                guard()
+                result.update(success=True, effect_status='unchanged', readback=preview)
+            elif name == 'SHOW_EXTENDED_HORIZONS':
+                page = inspect_horizon_extension(task, state, policy, **options)
+                page['snapshot_excluded_fields'] = ['recent_action_intents', 'recent_command_proposals', 'command_drip_history', 'recent_executed_actions']
+                for row in page['entries']:
+                    text = row['text'] if isinstance(row['text'], str) else json.dumps(row['text'], ensure_ascii=False)
+                    row.update(text=text[:1000], text_omitted_chars=max(0, len(text)-1000), text_preview_only=len(text)>1000 or not row['text_is_string'])
+                guard()
+                result.update(success=True, effect_status='unchanged', readback=page)
+            elif name == 'UPDATE_HORIZON_EXTENSION':
+                started = True
+                publication = publish_horizon_extension(task, state, policy, **options,
+                    actor=result['actor'], check_cancel=guard)
+                result.update(success=True, changed=publication['changed'], readback=publication,
+                    effect_status='applied' if publication['changed'] else 'unchanged')
+            elif name == 'SAVE_HORIZON_BUNDLE':
+                started = True
+                # Save all original task data, including bookkeeping excluded only
+                # from edit freshness. The captured file is not a new edit token.
+                complete = horizon_bundle.from_task_document(build_pinned_tasks_snapshot(), extension=state.export())
+                saved = horizon_bundle.write_bundle(options['path'], complete, check_cancel=guard)
+                result.update(success=True, changed=True, effect_status='applied', readback=saved,
+                    persistence={'saved': True, 'format': horizon_bundle.BUNDLE_SCHEMA, 'path': saved['path']})
+            else:
+                if not policy['enabled']: raise ValueError('Extension imports are disabled; retained data is unchanged.')
+                loaded, file_hash = horizon_bundle.read_bundle(options['path'])
+                if file_hash != options['file_sha256']: raise ValueError('Bundle file bytes changed; inspect the file again.')
+                # Import only native extension data, never the source task, settings or goals.
+                candidate = horizon_bundle.from_task_document(task, extension=loaded['extension'])
+                replacement = horizon_bundle.HorizonExtensionState(candidate['extension'])
+                after = horizon_extension_snapshot(task, replacement, policy)
+                publication = dict(before_snapshot_version=snapshot['snapshot_version'],
+                    after_snapshot_version=after['snapshot_version'], file_sha256=file_hash,
+                    source_bundle_version=horizon_bundle.bundle_version(loaded), imported='extension_only',
+                    counts={h:len(rows) for h,rows in candidate['extension']['rows'].items()},
+                    coverage=candidate['extension']['coverage'], epoch_rotated=True)
+                guard()
+                started = True
+                agent_state.horizon_extension = replacement
+                result.update(success=True, changed=True, effect_status='applied', readback=publication)
+            # No post-commit cancellation check: terminal receipts describe known effects.
+    except Exception as error:
+        if isinstance(error, horizon_bundle.BundleWriteError):
+            uncertain = error.commitment == 'unknown'
+            result.update(file_commitment=error.commitment, path=error.destination, cleanup_path=error.cleanup_path)
+        else:
+            uncertain = isinstance(error, HorizonPublicationUncertain) or (started and not isinstance(error, (ValueError, WorkCancelled)))
+        result.update(success=False, effect_status='failed_uncertain' if uncertain else 'not_started',
+            changed=None if uncertain else False, reason=f'{type(error).__name__}: {error}',
+            cancelled=isinstance(error, WorkCancelled) and not uncertain, no_automatic_replay=True)
+        result.pop('readback', None)
+    set_runtime_value('last_memory_command_result', result)
+    display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def show_extended_horizons_command(args, is_user):
+    return execute_horizon_extension_command('SHOW_EXTENDED_HORIZONS', args, is_user)
+
+
+def preview_horizon_context_command(args, is_user):
+    return execute_horizon_extension_command('PREVIEW_HORIZON_CONTEXT', args, is_user)
+
+
+def update_horizon_extension_command(args, is_user):
+    return execute_horizon_extension_command('UPDATE_HORIZON_EXTENSION', args, is_user)
+
+
+def save_horizon_bundle_command(args, is_user):
+    return execute_horizon_extension_command('SAVE_HORIZON_BUNDLE', args, is_user)
+
+
+def load_horizon_extension_command(args, is_user):
+    return execute_horizon_extension_command('LOAD_HORIZON_EXTENSION', args, is_user)
+
+
 def execute_horizon_identity_command(name, args, is_user=True):
-    """Inspect/link through the shared lock and memory receipt path."""
+    """Inspect/link/edit through the shared lock and memory receipt path."""
     result = dict(schema_version=MEMORY_RESULT_SCHEMA, command=name, success=False,
                   effect_status='not_started', changed=False, actor=current_history_actor())
     with GOAL_LOCK:
@@ -43715,12 +45696,25 @@ def execute_horizon_identity_command(name, args, is_user=True):
             COMMAND_WORK.current().check()
             goals = horizon_goal_rows()
             ledger = horizon_identity_state(create=True)
+            recording = HORIZON_PROVENANCE
+            result['provenance_recording'] = {'mode': recording, 'coverage': ['exact_edit', 'goal_link', 'bulk_replace', 'hierarchy_sync'] + (['new_preserved_append_entries'] if HORIZON_APPEND == 'preserve' else []),
+                'uncovered': ['unknown_direct_write'] + (['append'] if HORIZON_APPEND == 'legacy' else []),
+                'note': 'Older origins remain unknown. Declared source evidence is not outcome verification.'}
             if name == 'SHOW_HORIZON_ENTRIES':
                 result['readback'] = ledger.inspect(goals, **options)
                 result['persistence'] = {'save_format': GOAL_SAVE_FORMAT,
                     'note': 'Only explicit versioned saves retain identity links; legacy saves omit metadata. Loads invalidate old edit tokens.'}
+            elif name == 'EDIT_HORIZON_ENTRY':
+                stores = {field: getattr(agent_state, field) for field in HORIZON_FIELDS.values()}
+                evidence = (make_write_evidence('explicit', 'edit', actor=result['actor'],
+                    source_id='entry:' + options['entry_id'], source_version=options['expected_version'])
+                    if recording == 'record' else None)
+                result.update(ledger.edit(stores=stores, evidence=evidence, **options))
             else:
-                result.update(ledger.link(goals=goals, **options))
+                evidence = (make_write_evidence('explicit', 'link', actor=result['actor'],
+                    source_id='entry:' + options['entry_id'], source_version=options['expected_version'])
+                    if recording == 'record' else None)
+                result.update(ledger.link(goals=goals, evidence=evidence, **options))
             result.update(success=True, effect_status='applied' if result['changed'] else 'unchanged')
         except Exception as error:
             result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
@@ -43738,8 +45732,149 @@ def show_horizon_entries_command(args, is_user):
     return execute_horizon_identity_command('SHOW_HORIZON_ENTRIES', args, is_user)
 
 
+def preview_horizon_refresh_command(args, is_user):
+    """Read-only source/current-memory comparison through the shared receipt path."""
+    result = dict(schema_version=MEMORY_RESULT_SCHEMA, command='PREVIEW_HORIZON_REFRESH', success=False,
+                  effect_status='not_started', changed=False, actor=current_history_actor())
+    try:
+        options = parse_identity_arguments(result['command'], args)
+        token = COMMAND_WORK.current()
+        with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+            token.check()
+            snapshot = copy.deepcopy(hierarchical_tasks)
+            source_version = 'sha256:' + hashlib.sha256(json.dumps(snapshot, sort_keys=True,
+                ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
+            stores = {field: list(getattr(agent_state, field)) for field in HORIZON_FIELDS.values()}
+            result['readback'] = build_horizon_refresh_preview(stores,
+                getattr(agent_state, 'horizon_identity', None), build_horizon_projection(snapshot), source_version,
+                effective_sync=HORIZON_SYNC, recording=HORIZON_PROVENANCE, **options)
+            token.check()
+        result.update(success=True, effect_status='unchanged')
+    except Exception as error:
+        result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
+        result.pop('readback', None)
+    set_runtime_value('last_memory_command_result', result)
+    display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def draft_horizon_refresh_command(args, is_user):
+    """Build a historical draft from runtime-owned locked snapshots; never publish."""
+    result = dict(schema_version=MEMORY_RESULT_SCHEMA, command='DRAFT_HORIZON_REFRESH', success=False,
+                  effect_status='not_started', changed=False, actor=current_history_actor())
+    try:
+        options = parse_draft_arguments(args)
+        token = COMMAND_WORK.current()
+        with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+            token.check()
+            snapshot = copy.deepcopy(hierarchical_tasks)
+            source_version = 'sha256:' + hashlib.sha256(json.dumps(snapshot, sort_keys=True,
+                ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
+            stores = {field: list(getattr(agent_state, field)) for field in HORIZON_FIELDS.values()}
+            draft = build_horizon_preservation_draft(stores, getattr(agent_state, 'horizon_identity', None),
+                build_horizon_projection(snapshot), source_version, options['selection'],
+                effective_sync=HORIZON_SYNC, recording=HORIZON_PROVENANCE, check_cancel=token.check)
+            result['readback'] = preservation_draft_view(draft, offset=options['offset'], limit=options['limit'])
+            token.check()
+        result.update(success=True, effect_status='unchanged')
+    except Exception as error:
+        result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
+        result.pop('readback', None)
+    set_runtime_value('last_memory_command_result', result)
+    display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def apply_horizon_refresh_command(args, is_user):
+    """Explicit selective publication through normal memory admission and receipts."""
+    result = dict(schema_version=MEMORY_RESULT_SCHEMA, command='APPLY_HORIZON_REFRESH', success=False,
+                  effect_status='not_started', changed=False, actor=current_history_actor(),
+                  persistence={'saved': False, 'note': 'In-memory publication only; SAVE_TASKS is separate.'})
+    publication_started = False
+    try:
+        options = parse_publication_arguments(args)
+        token = COMMAND_WORK.current()
+        with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+            token.check()
+            snapshot = copy.deepcopy(hierarchical_tasks)
+            source_version = 'sha256:' + hashlib.sha256(json.dumps(snapshot, sort_keys=True,
+                ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
+            stores = {field: getattr(agent_state, field) for field in HORIZON_FIELDS.values()}
+            projection = build_horizon_projection(snapshot)
+            publication_started = True
+            publication = publish_horizon_selection(stores, getattr(agent_state, 'horizon_identity', None),
+                projection, source_version, effective_sync=HORIZON_SYNC, recording=HORIZON_PROVENANCE,
+                actor=result['actor'], check_cancel=token.check, **options)
+            # The service's final cancellation check precedes commit. Do not
+            # mislabel committed work as cancelled if cancellation arrives now.
+            result.update(success=True, changed=publication['changed'], readback=publication,
+                effect_status='applied' if publication['changed'] else 'unchanged',
+                before={'version': publication['before_snapshot_version']},
+                after={'version': publication['after_snapshot_version']})
+    except Exception as error:
+        uncertain = isinstance(error, HorizonPublicationUncertain) or (
+            publication_started and not isinstance(error, (ValueError, WorkCancelled)))
+        result.update(success=False, reason=f'{type(error).__name__}: {error}',
+            effect_status='failed_uncertain' if uncertain else 'not_started',
+            changed=None if uncertain else False, cancelled=isinstance(error, WorkCancelled) and not uncertain,
+            no_automatic_replay=True)
+        result.pop('readback', None)
+    if result['success'] and result['changed']:
+        try:
+            update_pinned_information()
+        except Exception as error:
+            result['refresh_warning'] = str(error)
+    set_runtime_value('last_memory_command_result', result)
+    display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    return result
+
+
 def link_horizon_goal_command(args, is_user):
     return execute_horizon_identity_command('LINK_HORIZON_GOAL', args, is_user)
+
+
+def edit_horizon_entry_command(args, is_user):
+    return execute_horizon_identity_command('EDIT_HORIZON_ENTRY', args, is_user)
+
+
+def append_horizon_command(args, is_user):
+    """Operator/model append using shared settings, memory receipts and admission."""
+    result = dict(schema_version=MEMORY_RESULT_SCHEMA, command='APPEND_HORIZON', success=False,
+                  changed=False, effect_status='not_started', actor=current_history_actor(),
+                  persistence={'saved': False, 'note': 'In-memory append only; SAVE_TASKS is separate.'})
+    started = False
+    try:
+        options = parse_identity_arguments('APPEND_HORIZON', args)
+        with SETTINGS_TRANSACTION_LOCK, GOAL_LOCK:
+            token = COMMAND_WORK.current()
+            token.check()
+            started = True
+            _, publication = publish_memory_append(getattr(agent_state, options['field']), options['text'], options['limit'])
+            changed = publication['changed'] or publication.get('metadata_changed', False)
+            # Full retained entries remain available through SHOW_HORIZON_ENTRIES.
+            # Bound the added receipt instead of injecting entire lists of text.
+            readback = {key: value for key, value in publication.items() if key not in {'before', 'after'}}
+            readback['omitted'] = {}
+            for key, value in list(readback.items()):
+                if isinstance(value, list):
+                    readback['omitted'][key] = max(0, len(value)-50)
+                    readback[key] = value[:50]
+            result.update(success=True, changed=changed, effect_status='applied' if changed else 'unchanged',
+                          readback=readback, field=options['field'], effective_policy=HORIZON_APPEND,
+                          provenance_recording=HORIZON_PROVENANCE)
+    except Exception as error:
+        uncertain = isinstance(error, HorizonPublicationUncertain) or (started and not isinstance(error, (ValueError, WorkCancelled)))
+        result.update(reason=f'{type(error).__name__}: {error}', changed=None if uncertain else False,
+            effect_status='failed_uncertain' if uncertain else 'not_started',
+            cancelled=isinstance(error, WorkCancelled) and not uncertain, no_automatic_replay=True)
+    if result['success']:
+        try:
+            update_pinned_information()
+        except Exception as error:
+            result['refresh_warning'] = f'{type(error).__name__}: {error}'
+    set_runtime_value('last_memory_command_result', result)
+    display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    return result
 
 
 def memory_command_readback(name):
@@ -44064,22 +46199,11 @@ def save_handoff_command(args, is_user):
 
 
 def retrieve_handoff_command(args, is_user):
-    file_name = args[0].strip() if args else None
-    handoff_path = resolve_handoff_path(file_name) if file_name else find_previous_handoff_path()
-    if not handoff_path or not os.path.exists(handoff_path):
-        display_message('error', "No matching handoff file was found.")
-        return
-    retrieve_and_add_handoff(handoff_path)
-    display_message('system', f"Retrieved handoff from {handoff_path}.")
+    return execute_history_command('RETRIEVE_HANDOFF', args, actor="operator" if is_user else current_history_actor())
 
 
 def check_previous_handoff_command(args, is_user):
-    handoff_path = find_previous_handoff_path()
-    if not handoff_path:
-        display_message('system', "No previous handoff file was found.")
-        return
-    retrieve_and_add_handoff(handoff_path)
-    display_message('system', f"Loaded previous handoff from {handoff_path}.")
+    return execute_history_command('CHECK_PREVIOUS_HANDOFF', args, actor="operator" if is_user else current_history_actor())
 
 
 def recall_previous_summary_command(args, is_user):
@@ -44151,23 +46275,119 @@ def toggle_image_detail_command(args, is_user):
     return True
 
 def toggle_latest_image_detail_command(args, is_user):
-    global latest_image_detail
-    latest_image_detail = 'high' if latest_image_detail == 'low' else 'low'
-    display_message('system', f"Global latest_image_detail toggled to: {latest_image_detail}")
+    return execute_image_history_command('TOGGLE_LATEST_IMAGE_DETAIL', args, is_user)
+
+
+def execute_retention_command(name, args, is_user=True):
+    """Serialize policy-only outcomes with profiles; never acquire settings from history."""
+    name = name.upper()
+    result = dict(schema_version=HISTORY_RESULT_SCHEMA, result_kind='retention_policy',
+        command=name, success=False, effect_status='not_started', changed=None,
+        reason='', scope='runtime_session', version_scope='retention_policy',
+        actor=current_history_actor())
+    attempted = False
+    token = COMMAND_WORK.current()
+    with SETTINGS_TRANSACTION_LOCK, HISTORY_LOCK:
+        try:
+            options = parse_retention_arguments(name, args)
+            result.update(operation=options['operation'], field=options['field'])
+            token.check()
+            result['before'] = retention_policy_snapshot(enable_unimportant_messages, enable_important_messages,
+                ADD_UMSGS_TO_HISTORY, ADD_IMSGS_TO_HISTORY, CHECK_UMSGS_DECAY, CHECK_IMSGS_DECAY)
+            result['before_version'] = result['before']['version']
+            value = options['value']
+            if options['operation'] == 'toggle':
+                value = not result['before']['values'][options['field']]
+            elif options['operation'] == 'query':
+                value = result['before']['values'][options['field']]
+            result['requested_value'] = value
+            setters = {
+                'enable_unimportant_messages': set_unimportant_messages_enabled,
+                'enable_important_messages': set_important_messages_enabled,
+                'ADD_UMSGS_TO_HISTORY': set_add_umsgs_to_history_enabled,
+                'ADD_IMSGS_TO_HISTORY': set_add_imsgs_to_history_enabled,
+                'CHECK_UMSGS_DECAY': set_umsgs_decay_check_enabled,
+                'CHECK_IMSGS_DECAY': set_imsgs_decay_check_enabled,
+            }
+            token.check()
+            if options['operation'] != 'query':
+                attempted = True
+                setters[options['field']](value)
+            token.check()
+            result['success'] = True
+        except Exception as error:
+            result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
+        try:
+            result['after'] = retention_policy_snapshot(enable_unimportant_messages, enable_important_messages,
+                ADD_UMSGS_TO_HISTORY, ADD_IMSGS_TO_HISTORY, CHECK_UMSGS_DECAY, CHECK_IMSGS_DECAY)
+            result['after_version'] = result['after']['version']
+            if 'before' in result:
+                result['changed'] = result['before_version'] != result['after_version']
+            if result['success'] and result['after']['values'][result['field']] != result['requested_value']:
+                result.update(success=False, reason='Observed retention policy did not match the requested value.')
+        except Exception as error:
+            result.update(success=False, changed=None, after=None, after_version='',
+                          reason=(result['reason'] + f' Readback failed: {error}').strip())
+        result['effect_status'] = ('applied' if result['changed'] else 'unchanged') if result['success'] else (
+            'failed_uncertain' if attempted else 'not_started')
+    try:
+        display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    except Exception as error:
+        result['notification_error'] = str(error)
+    return result
+
+def execute_image_history_command(name, args, is_user=True):
+    """Serialize policy-only outcomes with profiles; never acquire settings from history."""
+    name = name.upper()
+    result = dict(schema_version=HISTORY_RESULT_SCHEMA, result_kind='image_history_policy',
+        command=name, success=False, effect_status='not_started', changed=None,
+        reason='', scope='runtime_session', version_scope='image_history_policy',
+        actor=current_history_actor())
+    attempted = False
+    token = COMMAND_WORK.current()
+    with SETTINGS_TRANSACTION_LOCK, HISTORY_LOCK:
+        try:
+            options = parse_image_history_arguments(name, args)
+            result.update(operation=options['operation'], field=options['field'])
+            token.check()
+            result['before'] = image_history_policy_snapshot(MAX_IMAGES_IN_HISTORY, High_Detail, latest_image_detail)
+            result['before_version'] = result['before']['version']
+            value = options['value']
+            if options['operation'] == 'toggle':
+                value = 'high' if latest_image_detail == 'low' else 'low'
+            result['requested_value'] = value
+            setters = {'max_images_in_history': set_max_images_in_history,
+                       'high_detail': set_high_detail, 'latest_image_detail': set_latest_image_detail}
+            token.check()
+            attempted = True
+            setters[options['field']](value)
+            token.check()
+            result['success'] = True
+        except Exception as error:
+            result.update(reason=f'{type(error).__name__}: {error}', cancelled=isinstance(error, WorkCancelled))
+        try:
+            result['after'] = image_history_policy_snapshot(MAX_IMAGES_IN_HISTORY, High_Detail, latest_image_detail)
+            result['after_version'] = result['after']['version']
+            if 'before' in result:
+                result['changed'] = result['before_version'] != result['after_version']
+            if result['success'] and result['after']['values'][result['field']] != result['requested_value']:
+                result.update(success=False, reason='Observed image-history policy did not match the requested value.')
+        except Exception as error:
+            result.update(success=False, changed=None, after=None, after_version='',
+                          reason=(result['reason'] + f' Readback failed: {error}').strip())
+        result['effect_status'] = ('applied' if result['changed'] else 'unchanged') if result['success'] else (
+            'failed_uncertain' if attempted else 'not_started')
+    try:
+        display_message('system' if result['success'] else 'error', json.dumps(result, ensure_ascii=False))
+    except Exception as error:
+        result['notification_error'] = str(error)
+    return result
 
 def set_high_detail_command(args, is_user):
-    try:
-        new_value = set_high_detail(args[0])
-        display_message('system', f"Global High_Detail set to: {new_value}")
-    except (ValueError, IndexError) as error:
-        display_message('error', str(error))
+    return execute_image_history_command('SET_HIGH_DETAIL', args, is_user)
 
 def set_max_images_in_history_command(args, is_user):
-    try:
-        new_value = set_max_images_in_history(args[0])
-        display_message('system', f"Global MAX_IMAGES_IN_HISTORY set to: {new_value}")
-    except (ValueError, IndexError) as error:
-        display_message('error', str(error))
+    return execute_image_history_command('SET_MAX_IMAGES_IN_HISTORY', args, is_user)
 
 def set_image_detail_command(args, is_user):
     if not args:
@@ -44182,11 +46402,7 @@ def set_image_detail_command(args, is_user):
     return True
 
 def set_latest_image_detail_command(args, is_user):
-    try:
-        new_value = set_latest_image_detail(args[0])
-        display_message('system', f"Global latest_image_detail set to: {new_value}")
-    except (ValueError, IndexError) as error:
-        display_message('error', str(error))
+    return execute_image_history_command('SET_LATEST_IMAGE_DETAIL', args, is_user)
 
 def hide_user_text_command(args, is_user):
     global show_user_text
@@ -44214,41 +46430,23 @@ def hide_user_commands_command(args, is_user):
 
 
 def toggle_unimportant_messages_command(args, is_user):
-    global enable_unimportant_messages
-    enable_unimportant_messages = not enable_unimportant_messages
-    status = 'enabled' if enable_unimportant_messages else 'disabled'
-    display_message('system', f"Unimportant messages have been {status}.")
+    return execute_retention_command('TOGGLE_UMSGS', args, is_user)
 
 def toggle_important_messages_command(args, is_user):
-    global enable_important_messages
-    enable_important_messages = not enable_important_messages
-    status = 'enabled' if enable_important_messages else 'disabled'
-    display_message('system', f"Important messages have been {status}.")
+    return execute_retention_command('TOGGLE_IMSGS', args, is_user)
 
 def toggle_add_umsgs_to_history_command(args, is_user):
-    global ADD_UMSGS_TO_HISTORY
-    ADD_UMSGS_TO_HISTORY = not ADD_UMSGS_TO_HISTORY
-    status = 'enabled' if ADD_UMSGS_TO_HISTORY else 'disabled'
-    display_message('system', f"Adding unimportant messages to history is now {status}.")
+    return execute_retention_command('TOGGLE_ADD_UMSGS_TO_HISTORY', args, is_user)
 
 def toggle_add_imsgs_to_history_command(args, is_user):
-    global ADD_IMSGS_TO_HISTORY
-    ADD_IMSGS_TO_HISTORY = not ADD_IMSGS_TO_HISTORY
-    status = 'enabled' if ADD_IMSGS_TO_HISTORY else 'disabled'
-    display_message('system', f"Adding important messages to history is now {status}.")
+    return execute_retention_command('TOGGLE_ADD_IMSGS_TO_HISTORY', args, is_user)
 
 
 def toggle_umsgs_decay_check_command(args, is_user):
-    global CHECK_UMSGS_DECAY
-    CHECK_UMSGS_DECAY = not CHECK_UMSGS_DECAY
-    status = 'ON' if CHECK_UMSGS_DECAY else 'OFF'
-    display_message('system', f"Unimportant messages decay check toggled to {status}.")
+    return execute_retention_command('TOGGLE_UMSGS_DECAY_CHECK', args, is_user)
 
 def toggle_imsgs_decay_check_command(args, is_user):
-    global CHECK_IMSGS_DECAY
-    CHECK_IMSGS_DECAY = not CHECK_IMSGS_DECAY
-    status = 'ON' if CHECK_IMSGS_DECAY else 'OFF'
-    display_message('system', f"Important messages decay check toggled to {status}.")
+    return execute_retention_command('TOGGLE_IMSGS_DECAY_CHECK', args, is_user)
 
 
 
@@ -44450,6 +46648,7 @@ def display_help():
     - SET_TURN_POST_ACTION_SETTLE_SECONDS(seconds): Set the post-action settle delay before a follow-up turn may run.
     - SET_DEMAND_CAPTURE(on|off): Enable or disable auxiliary command-push screenshot requests. This is an observation/wake lane, not pending-command approval.
     - REQUEST_SCREENSHOT_CAPTURE(optional_reason, optional_settle_seconds): Request a one-off screenshot capture without changing the normal timer heartbeat or reordering pending commands.
+    - OBSERVE_SCREEN_QUIET(frame_id, optional_timeout_seconds, optional_poll_seconds, optional_quiet_seconds): Standalone opt-in sampled quiet observation for typewriter dialogue or animations. Defaults 3s/0.25s/0.5s; at most 12 fresh samples. No input; quiet is not dialogue completion or absence of choices. Inspect the final frame before acting. Same verified request-only requirements as OBSERVE_SCREEN_CHANGE.
     - OBSERVE_SCREEN_CHANGE(frame_id, optional_timeout_seconds, optional_poll_seconds): Opt-in standalone bounded observation from the exact latest frame; sampled pixel change is not proof that a transition finished. Requires request-only capture and verified geometry/provenance; default 3s/0.25s, at most 12 samples. Inspect its typed receipt before acting.
     - SET_EPISODIC_MEMORY(on|off): Enable or disable compact episodic snapshot writing.
     - SET_EPISODIC_MEMORY_INTERVAL(seconds): Set the periodic episodic snapshot interval. Minimum 60 seconds.
@@ -44828,6 +47027,7 @@ command_dispatch = {
     'REQUEST_SCREENSHOT_CAPTURE': request_screenshot_capture_command,
     'REQUEST_DEMAND_CAPTURE': request_screenshot_capture_command,
     'OBSERVE_SCREEN_CHANGE': observe_screen_change_command,
+    'OBSERVE_SCREEN_QUIET': observe_screen_quiet_command,
     'SET_EPISODIC_MEMORY': set_episodic_memory_command,
     'SET_EPISODIC_MEMORY_INTERVAL': set_episodic_memory_interval_command,
     'SET_EPISODIC_MEMORY_PERIODIC': set_episodic_memory_periodic_command,
@@ -44878,19 +47078,45 @@ command_dispatch = {
     'SET_CAPTURE_COMMAND_POLICY': set_capture_command_policy_command,
     'SET_CAPTURE_GEOMETRY_POLICY': set_capture_geometry_policy_command,
     'SET_CAPTURE_TARGET': set_capture_target_command,
+    'SET_CAPTURE_RESIZE_POLICY': set_capture_resize_policy_command,
     'SET_CAPTURE_REQUEST_TIMEOUT': set_capture_request_timeout_command,
     'SET_CAPTURE_REQUEST_ATTEMPTS': set_capture_request_attempts_command,
     'SET_GAMEPLAY_SCENE_POLICY': set_gameplay_scene_policy_command,
     'SET_ASSISTANT_POLICY': set_assistant_policy_command,
     'SET_INIT_DELIVERY': set_init_delivery_command,
+    'SET_MESSAGE_POLICY_MODE': set_message_policy_mode_command,
+    'SET_TRANSCRIPT_RECORDING': set_transcript_recording_command,
+    'SET_MESSAGE_POLICY': set_message_policy_command,
+    'SHOW_MESSAGE_POLICY': show_message_policy_command,
+    'SET_CONTEXT_ACCOUNTING': set_context_accounting_command,
+    'SET_CONTEXT_MODEL_LIMITS': set_context_model_limits_command,
+    'SET_NAVIGATION_CONTEXT': set_navigation_context_command,
+    'SET_CARD_PROJECTION': set_card_projection_command,
+    'SET_SELECTED_SOURCE_READS': set_selected_source_reads_command,
+    'READBACK_RECOVERY': readback_recovery_command,
+    'CHAT_WORKSPACE': chat_workspace_command,
+    'SHOW_DIRECT_TOOLS': show_direct_tools_command,
+    'RUN_DIRECT_TOOL': run_direct_tool_command,
+    'READ_DIRECT_OUTPUT': read_direct_output_command,
+    'READ_SELECTED_SOURCE': read_selected_source_command,
+    'READ_MESSAGE_CARD': read_message_card_command,
+    'SEARCH_MESSAGE_CARDS': search_message_cards_command,
+    'SEARCH_ARCHIVED_MESSAGES': search_archived_messages_command,
+    'FREEZE_MESSAGE_CARD': freeze_message_card_command,
+    'PUBLISH_MESSAGE_CARD': publish_message_card_command,
+    'SET_COMPACTION_ADVISORY_PERCENT': set_compaction_advisory_percent_command,
     'SET_INPUT_RECOVERY': set_input_recovery_command,
+    'SET_INPUT_RECOVERY_ARCHIVES': set_input_recovery_archives_command,
     'SHOW_INPUT_RECOVERY': show_input_recovery_command,
     'SHOW_INPUT_RECOVERY_STATUS': show_input_recovery_status_command,
+    'INSPECT_INPUT_RECOVERY_STORAGE': inspect_input_recovery_storage_command,
     'ACK_INPUT_RECOVERY_DIAGNOSTIC': acknowledge_input_recovery_diagnostic_command,
     'CANCEL_QUEUED_INPUT': cancel_queued_input_command,
     'RETRY_INPUT': retry_input_command,
     'PREVIEW_INPUT_RECOVERY_COMPACTION': preview_input_recovery_compaction_command,
     'PREVIEW_INPUT_RECOVERY_ARCHIVE': preview_input_recovery_archive_command,
+    'PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION': preview_input_recovery_archive_activation_command,
+    'ACTIVATE_INPUT_RECOVERY_ARCHIVE': activate_input_recovery_archive_command,
     'COMPACT_INPUT_RECOVERY': compact_input_recovery_command,
     'PREVIEW_INPUT_RECONCILIATION': preview_input_reconciliation_command,
     'RECONCILE_INPUT_DELIVERY': reconcile_input_delivery_command,
@@ -44903,6 +47129,13 @@ command_dispatch = {
     'SET_TASK_UNKNOWN_USAGE_POLICY': set_task_unknown_usage_policy_command,
     'SET_TASK_PLAN_CARRY_POLICY': set_task_plan_carry_policy_command,
     'SET_TASK_OBJECTIVE_MODE': set_task_objective_mode_command,
+    'COMPACT_CONTEXT': compact_context_command,
+    'AURORA_COMPACTION': compact_context_command,
+    'REFERENCE_SUMMARY': reference_summary_command,
+    'CONTEXT_SOURCE': context_source_command,
+    'SHOW_SUMMARY_CONTEXT': show_summary_context_command,
+    'SET_TASK_QUIET_RECOVERY': set_task_quiet_recovery_command,
+    'SET_TASK_PROVIDER_RECOVERY': set_task_provider_recovery_command,
     'SET_EXECUTION_RECORDING': set_execution_recording_command,
     'RETRY_EXECUTION_RECORDING': retry_execution_recording_command,
     'SET_TASK_PENDING_CARRY_POLICY': set_task_pending_carry_policy_command,
@@ -44915,10 +47148,30 @@ command_dispatch = {
     'SET_GOAL_SAVE_FORMAT': set_goal_save_format_command,
     'SET_HIERARCHY_DISPATCH': set_hierarchy_dispatch_command,
     'SET_HORIZON_SYNC': set_horizon_sync_command,
+    'SET_HORIZON_PROVENANCE': set_horizon_provenance_command,
+    'SET_HORIZON_APPEND': set_horizon_append_command,
+    'SET_HORIZON_EXTENSION': set_horizon_extension_command,
+    'SET_HORIZON_CONTEXT': set_horizon_context_command,
+    'SET_HORIZON_RESPONSES': set_horizon_responses_command,
+    'SET_HORIZON_CONTEXT_ROWS': set_horizon_context_rows_command,
+    'SET_HORIZON_CONTEXT_CHARS': set_horizon_context_chars_command,
+    'SET_NEAR_HORIZON_CAPACITY': set_near_horizon_capacity_command,
+    'SET_EXTRA_LONG_HORIZON_CAPACITY': set_extra_long_horizon_capacity_command,
+    'SHOW_EXTENDED_HORIZONS': show_extended_horizons_command,
+    'PREVIEW_HORIZON_CONTEXT': preview_horizon_context_command,
+    'UPDATE_HORIZON_EXTENSION': update_horizon_extension_command,
+    'SAVE_HORIZON_BUNDLE': save_horizon_bundle_command,
+    'LOAD_HORIZON_EXTENSION': load_horizon_extension_command,
     'SET_JOURNAL_ORDER': set_journal_order_command,
     'SET_COMPLETED_GOAL_PROJECTION': set_completed_goal_projection_command,
+    'SET_INFERRED_GOAL_POLICY': set_inferred_goal_policy_command,
     'SHOW_HORIZON_ENTRIES': show_horizon_entries_command,
+    'PREVIEW_HORIZON_REFRESH': preview_horizon_refresh_command,
+    'DRAFT_HORIZON_REFRESH': draft_horizon_refresh_command,
+    'APPLY_HORIZON_REFRESH': apply_horizon_refresh_command,
     'LINK_HORIZON_GOAL': link_horizon_goal_command,
+    'EDIT_HORIZON_ENTRY': edit_horizon_entry_command,
+    'APPEND_HORIZON': append_horizon_command,
     'SET_LIVE_INIT': set_live_init_command,
     'SET_SOUND_EFFECTS': set_sound_effects_command,
     'SET_TIME_LOGGING': set_time_logging_command,
@@ -45205,6 +47458,10 @@ def monitor_and_restart_processes(processes, context):
 
 def build_cli_parser():
     parser = argparse.ArgumentParser(description="Aurora 2 runtime launcher")
+    parser.add_argument("--direct-binding", help="Explicit operator direct policy JSON; default off, session only.")
+    parser.add_argument("--direct-state-root", help="Existing dedicated direct receipt folder, outside workspace/runtime storage.")
+    parser.add_argument("--direct-disk-only-writes", action="store_true", help="Explicitly allow selected disk writes without editor-buffer verification.")
+    parser.add_argument("--direct-startup-ticket", help="Exact reviewed GUI startup selection; cannot be mixed with direct policy flags.")
 
     auth_group = parser.add_mutually_exclusive_group()
     auth_group.add_argument("--auth-mode", choices=["api_key", "openai_chatgpt", "codex_oauth", "auto"], dest="auth_mode")
@@ -45285,7 +47542,8 @@ def build_cli_parser():
     parser.add_argument("--capture-mode", choices=["heartbeat", "request_only"])
     parser.add_argument("--capture-provenance-policy", choices=["verified", "legacy"])
     parser.add_argument("--capture-geometry-policy", choices=["verified", "legacy"])
-    parser.add_argument("--capture-target", choices=["legacy_options", "primary", "virtual", "foreground"])
+    parser.add_argument("--capture-target", choices=["legacy_options", "primary", "virtual", "foreground", "foreground_client"])
+    parser.add_argument("--capture-resize-policy", choices=["stretch", "fit"])
     parser.add_argument("--capture-request-timeout", type=float)
     parser.add_argument("--capture-request-attempts", type=int)
     parser.add_argument("--gameplay-scene-policy", choices=["evidence", "legacy"])
@@ -45341,12 +47599,22 @@ def build_startup_config_snapshot():
             "capture_command_policy": CAPTURE_COMMAND_POLICY,
         "capture_geometry_policy": CAPTURE_GEOMETRY_POLICY,
         "capture_target": CAPTURE_TARGET,
+        "capture_resize_policy": CAPTURE_RESIZE_POLICY,
         "capture_request_timeout_seconds": CAPTURE_REQUEST_TIMEOUT_SECONDS,
         "capture_request_max_attempts": CAPTURE_REQUEST_MAX_ATTEMPTS,
         "gameplay_scene_policy": GAMEPLAY_SCENE_POLICY,
         "goal_save_format": GOAL_SAVE_FORMAT,
         "hierarchy_dispatch": HIERARCHY_DISPATCH,
         "horizon_sync": HORIZON_SYNC,
+        "horizon_provenance": HORIZON_PROVENANCE,
+        "horizon_append": HORIZON_APPEND,
+        "horizon_extension": HORIZON_EXTENSION,
+        "horizon_context": HORIZON_CONTEXT,
+        "horizon_responses": HORIZON_RESPONSES,
+        "horizon_context_rows": HORIZON_CONTEXT_ROWS,
+        "horizon_context_chars": HORIZON_CONTEXT_CHARS,
+        "near_horizon_capacity": NEAR_HORIZON_CAPACITY,
+        "extra_long_horizon_capacity": EXTRA_LONG_HORIZON_CAPACITY,
         "assistant_policy": ASSISTANT_POLICY,
         "auth_mode": AUTH_MODE,
         "live_mode": bool(SEND_TO_MODEL and ENABLE_MODEL_RESPONSES),
@@ -45412,6 +47680,18 @@ def build_startup_config_snapshot():
 
 
 def apply_cli_args(parsed_args):
+    global DIRECT_TOOLS
+    from aurora_direct_startup import select_runtime_tools as selected_runtime
+    if DIRECT_TOOLS is not None:
+        raise ValueError("Close/restart the current direct-tool session before changing startup policy.")
+    DIRECT_TOOLS = selected_runtime(getattr(parsed_args, "direct_binding", None),
+        getattr(parsed_args, "direct_state_root", None),
+        disk_only_writes=getattr(parsed_args, "direct_disk_only_writes", False),
+        ticket=getattr(parsed_args, "direct_startup_ticket", None),
+        reserved_roots=(str(Path(__file__).resolve().parent),))
+    if DIRECT_TOOLS is not None:
+        import atexit
+        atexit.register(DIRECT_TOOLS.close)
     global MODEL_TRANSPORT
     if parsed_args.model_transport is not None:
         MODEL_TRANSPORT = parsed_args.model_transport
@@ -45490,6 +47770,8 @@ def apply_cli_args(parsed_args):
         set_capture_geometry_policy(parsed_args.capture_geometry_policy)
     if parsed_args.capture_target is not None:
         set_capture_target(parsed_args.capture_target)
+    if parsed_args.capture_resize_policy is not None:
+        set_capture_resize_policy(parsed_args.capture_resize_policy)
     if parsed_args.capture_request_timeout is not None:
         set_capture_request_timeout(parsed_args.capture_request_timeout)
     if parsed_args.capture_request_attempts is not None:
@@ -45896,6 +48178,14 @@ def main():
     finally:
         set_agent_running(False)
         safe_print("Aurora runtime shutdown starting.")
+        from aurora_readback_operator import close_runtime_recovery
+        if not close_runtime_recovery(sys.modules[__name__]):
+            append_runtime_feedback("Readback recovery owner cleanup unconfirmed; preserve its folder and duplicate evidence.")
+        from aurora_chat_operator import close_runtime_chats
+        if not close_runtime_chats(sys.modules[__name__]):
+            append_runtime_feedback("Chat catalog cleanup unconfirmed; preserve its folder and duplicate evidence.")
+        if DIRECT_TOOLS is not None and not DIRECT_TOOLS.close():
+            append_runtime_feedback("Direct tool cleanup is still pending; preserve its owner and receipt evidence.")
         shutdown_result_deadline = time.monotonic() + 0.75
         shutdown_quiet_cycles = 0
         shutdown_results_processed = False

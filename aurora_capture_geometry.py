@@ -34,7 +34,7 @@ class CaptureTarget:
     window_dpi: int = 0
 
     def __post_init__(self):
-        if self.kind not in {"primary", "virtual", "foreground"}:
+        if self.kind not in {"primary", "virtual", "foreground", "foreground_client"}:
             raise ValueError("Unknown capture target")
         object.__setattr__(self, "bounds", _bounds(self.bounds))
         object.__setattr__(self, "desktop_bounds", _bounds(self.desktop_bounds))
@@ -49,10 +49,13 @@ class FrameGeometry:
     dpi_context: str = "unknown"
     policy: str = "legacy"
     composition: str = "raw"
+    resize_policy: str = "stretch"
 
     def __post_init__(self):
         object.__setattr__(self, "acquired_size", _size(self.acquired_size))
         object.__setattr__(self, "image_size", _size(self.image_size))
+        if self.resize_policy not in {"stretch", "fit"}:
+            raise ValueError("Unknown capture resize policy")
         if self.target and self.dpi_context not in {"per_monitor", "per_monitor_v2"}:
             raise ValueError("Physical coordinate context is required for a capture target")
         if self.target:
@@ -90,6 +93,7 @@ class FrameGeometry:
                   "status": "bracketed" if self.target else "unknown",
                   "acquired_size": list(self.acquired_size), "image_size": list(self.image_size),
                   "dpi_context": self.dpi_context, "composition": self.composition,
+                  "resize_policy": self.resize_policy,
                   "coordinate_space": "physical_desktop_pixels" if self.target else "unknown",
                   "input_commands": "existing desktop commands remain literal; no automatic conversion"}
         if self.target:
@@ -124,6 +128,18 @@ def physical_pixel_scope():
             raise OSError("Could not restore the capture thread DPI context")
 
 
+def fitted_size(source, maximum, policy="stretch"):
+    """Fit within the canvas without padding; actual integer dimensions map pixels."""
+    width, height = _size(source)
+    bound_w, bound_h = _size(maximum)
+    if policy == "stretch":
+        return bound_w, bound_h
+    if policy != "fit":
+        raise ValueError("Unknown capture resize policy")
+    factor = min(bound_w / width, bound_h / height)
+    return max(1, min(bound_w, round(width * factor))), max(1, min(bound_h, round(height * factor)))
+
+
 def query_capture_target(kind):
     """Query inside physical_pixel_scope; no titles or application content retained."""
     import ctypes
@@ -140,7 +156,7 @@ def query_capture_target(kind):
         return CaptureTarget(kind, bounds, desktop)
     if kind == "virtual":
         return CaptureTarget(kind, desktop, desktop)
-    if kind != "foreground":
+    if kind not in {"foreground", "foreground_client"}:
         raise ValueError("Unknown capture target")
     user32.GetForegroundWindow.restype = wintypes.HWND
     user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
@@ -159,8 +175,23 @@ def query_capture_target(kind):
     if not user32.GetWindowThreadProcessId(hwnd, ctypes.byref(process)):
         raise OSError("Foreground capture identity unavailable")
     window = (rect.left, rect.top, rect.right, rect.bottom)
-    bounds = (max(rect.left, desktop[0]), max(rect.top, desktop[1]),
-              min(rect.right, desktop[2]), min(rect.bottom, desktop[3]))
+    region = window
+    if kind == "foreground_client":
+        user32.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        user32.GetClientRect.restype = wintypes.BOOL
+        user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+        user32.ClientToScreen.restype = wintypes.BOOL
+        client = wintypes.RECT()
+        if not user32.GetClientRect(hwnd, ctypes.byref(client)):
+            raise OSError("Foreground client bounds unavailable")
+        first, last = wintypes.POINT(client.left, client.top), wintypes.POINT(client.right, client.bottom)
+        if not user32.ClientToScreen(hwnd, ctypes.byref(first)) or not user32.ClientToScreen(hwnd, ctypes.byref(last)):
+            raise OSError("Foreground client origin unavailable")
+        region = (first.x, first.y, last.x, last.y)
+    bounds = (max(region[0], desktop[0]), max(region[1], desktop[1]),
+              min(region[2], desktop[2]), min(region[3], desktop[3]))
+    if bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+        raise OSError("Capture target has no visible area")
     dpi = 0
     if hasattr(user32, "GetDpiForWindow"):
         user32.GetDpiForWindow.argtypes, user32.GetDpiForWindow.restype = [wintypes.HWND], wintypes.UINT
@@ -168,7 +199,7 @@ def query_capture_target(kind):
     return CaptureTarget(kind, bounds, desktop, window, int(hwnd), int(process.value), dpi)
 
 
-def capture_pixels(grab, target, *, scope=None, query=None):
+def capture_pixels(grab, target, *, scope=None, query=None, resize_policy="stretch"):
     """Capture one explicit rectangle and reject geometry changes/dimension mismatch."""
     with (scope or physical_pixel_scope)() as dpi:
         inspect = query or query_capture_target
@@ -182,7 +213,7 @@ def capture_pixels(grab, target, *, scope=None, query=None):
             raise OSError("Capture target or geometry changed during acquisition")
         if tuple(image.size) != (right - left, bottom - top):
             raise OSError("Captured dimensions do not match the physical desktop rectangle")
-        return image, FrameGeometry(tuple(image.size), tuple(image.size), before, dpi, "verified")
+        return image, FrameGeometry(tuple(image.size), tuple(image.size), before, dpi, "verified", resize_policy=resize_policy)
 
 
 def query_cursor_position():

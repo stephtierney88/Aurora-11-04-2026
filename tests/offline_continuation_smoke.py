@@ -102,16 +102,52 @@ try:
     try:
         runtime.INIT_PROMPT_PROFILE, runtime.ASSISTANT_POLICY, runtime.DEMAND_CAPTURE_ENABLED = 'current', 'task_flow', True
         check('dynamic prompt explains automatic post-action capture', 'Dynamic observation flow:' in runtime.build_base_system_prompt())
+        menu_guide = runtime.build_game_menu_guidance()
+        check('current system and visual prompts share menu-tap guidance',
+              'prefer GB:press(up|down|left|right)' in menu_guide
+              and menu_guide in runtime.build_base_system_prompt()
+              and menu_guide in runtime.build_visual_user_prompt('fixture'))
+        for scene in ('title', 'main_menu'):
+            check('task-flow single menu tap admitted in ' + scene,
+                  runtime.evaluate_task_flow_permission('GB:press(down)', 'game', scene, 'press', ['down'])[0] == 'allow')
+        check('menu taps cannot broaden to repeated hold unknown or literal input', all(
+            runtime.evaluate_task_flow_permission(command, 'game', scene, action, args) is None
+            for command, scene, action, args in (
+                ('GB:press(down,2)', 'main_menu', 'press', ['down','2']),
+                ('GB:hold(down,1)', 'main_menu', 'hold', ['down','1']),
+                ('GB:press(down)', 'unknown', 'press', ['down']),
+                ('PYAG:press(down)', 'main_menu', 'press', ['down']))))
+        old_action_lock = runtime.RUNTIME_SETTING_LOCKS['action']
+        try:
+            runtime.RUNTIME_SETTING_LOCKS['action'] = True
+            check('menu-tap policy respects action lock',
+                  runtime.evaluate_task_flow_permission('GB:press(down)', 'game', 'main_menu', 'press', ['down'])[0] == 'reject')
+        finally:
+            runtime.RUNTIME_SETTING_LOCKS['action'] = old_action_lock
         runtime.DEMAND_CAPTURE_ENABLED = False
         check('disabled demand never promises automatic capture', 'Dynamic observation flow:' not in runtime.build_base_system_prompt())
         runtime.DEMAND_CAPTURE_ENABLED = True
         runtime.ASSISTANT_POLICY = 'legacy'
         check('legacy admission keeps prior prompt path', 'Dynamic observation flow:' not in runtime.build_base_system_prompt())
+        check('legacy menu guidance and tap admission survive',
+              'or GB:move_key(up|down|left|right, 1)' in runtime.build_game_menu_guidance()
+              and runtime.evaluate_task_flow_permission('GB:press(down)', 'game', 'main_menu', 'press', ['down']) is None)
         runtime.ASSISTANT_POLICY = 'task_flow'
         runtime.INIT_PROMPT_PROFILE = 'legacy'
         check('legacy Init keeps prior prompt path', 'Dynamic observation flow:' not in runtime.build_base_system_prompt())
     finally:
         runtime.INIT_PROMPT_PROFILE, runtime.ASSISTANT_POLICY, runtime.DEMAND_CAPTURE_ENABLED = saved_prompt_modes
+    saved_init = runtime.init_prompt
+    try:
+        runtime.init_prompt = (Path.cwd().parent / 'aurora2_init.txt').read_text(encoding='utf-8').strip()
+        actual_system = runtime.build_base_system_prompt()
+        check('shipped Init fits configured system cap without losing its tail',
+              len(runtime.init_prompt) <= runtime.MAX_INIT_PROMPT_CHARS and runtime.init_prompt in actual_system)
+        init_row = {'role': 'system', 'Exemption': 'Init', 'content': {'type': 'text', 'text': runtime.init_prompt}}
+        kept, _, report = runtime.prepare_init_delivery([init_row], runtime.init_prompt, actual_system, mode='system_once')
+        check('shipped Init is eligible for exact request deduplication', report['eligible'] and not kept and report['removed_history_copies'] == 1)
+    finally:
+        runtime.init_prompt = saved_init
     before_generation = runtime.TASK_CONTINUATION.readback()["generation"]
     runtime.enable_unimportant_messages = False
     runtime.publish_command_discovery(False, "REJECTED_READBACK_SENTINEL")

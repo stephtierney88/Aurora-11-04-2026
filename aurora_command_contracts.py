@@ -4,11 +4,17 @@ Coverage is deliberately explicit. Unreviewed handlers retain their existing
 argument behavior; discovery must not present heuristic signatures as schemas.
 """
 from __future__ import annotations
+from aurora_horizon_extension_commands import COMMANDS as EXTENSION_COMMANDS, SIGNATURES as EXTENSION_SIGNATURES, SUMMARY as EXTENSION_SUMMARY, parse_extension_arguments, extension_contract
 
 from aurora_goal_store import (GOAL_FILE_COMMANDS, parse_task_file_arguments, describe_goal_file_contract,
                                MEMORY_COMMANDS, HORIZON_COMMANDS, parse_memory_command_arguments, describe_memory_command_contract)
 from aurora_horizon_identity import IDENTITY_COMMANDS, parse_identity_arguments, describe_identity_contract
-from aurora_observation_wait import COMMAND as OBSERVATION_COMMAND, parse_observation_arguments, describe_observation_contract
+from aurora_horizon_draft_commands import (COMMAND as HORIZON_DRAFT_COMMAND, SIGNATURE as HORIZON_DRAFT_SIGNATURE,
+    SUMMARY as HORIZON_DRAFT_SUMMARY, parse_draft_arguments, draft_contract)
+from aurora_horizon_publication_commands import (COMMAND as HORIZON_PUBLICATION_COMMAND,
+    SIGNATURE as HORIZON_PUBLICATION_SIGNATURE, SUMMARY as HORIZON_PUBLICATION_SUMMARY,
+    parse_publication_arguments, publication_contract)
+from aurora_observation_wait import COMMANDS as OBSERVATION_COMMANDS, parse_observation_arguments, describe_observation_contract
 from aurora_input_recovery import COMMANDS as INPUT_RECOVERY_COMMANDS, parse_arguments as parse_recovery_arguments, describe_contract as describe_recovery_contract
 
 import copy
@@ -28,6 +34,21 @@ from aurora_task_continuation import TASK_CONTROL_COMMANDS, parse_task_control_a
 from aurora_retrieval_commands import EPISODIC_COMMANDS, parse_episodic_command, describe_episodic_contract
 from aurora_retrieval_results import RETRIEVAL_RESULT_COMMANDS, parse_retrieval_result_arguments, describe_retrieval_result_contract
 from aurora_history_controls import HISTORY_COMMANDS, parse_history_arguments, describe_history_contract
+from aurora_retention_controls import (RETENTION_COMMANDS, parse_retention_arguments,
+    describe_retention_contract, retention_signature)
+from aurora_context_mark_controls import (COMMANDS as CONTEXT_MARK_COMMANDS,
+    SIGNATURES as CONTEXT_MARK_SIGNATURES, parse_context_mark_arguments, describe_context_mark_contract)
+from aurora_image_history_controls import (IMAGE_HISTORY_COMMANDS, SIGNATURES as IMAGE_HISTORY_SIGNATURES,
+    SEMANTICS as IMAGE_HISTORY_SEMANTICS, parse_image_history_arguments, describe_image_history_contract)
+from aurora_summary_context import COMMANDS as SUMMARY_COMMANDS, parse_command as parse_summary_command, contract as summary_contract
+from aurora_readback_operator import COMMAND as READBACK_OPERATOR_COMMAND, parse_arguments as parse_readback_operator, contract as readback_operator_contract, SIGNATURE as READBACK_OPERATOR_SIGNATURE, SUMMARY as READBACK_OPERATOR_SUMMARY
+from aurora_chat_operator import COMMAND as CHAT_OPERATOR_COMMAND, parse_arguments as parse_chat_operator, contract as chat_operator_contract, SIGNATURE as CHAT_OPERATOR_SIGNATURE, SUMMARY as CHAT_OPERATOR_SUMMARY
+from aurora_direct_runtime import COMMANDS as DIRECT_TOOL_COMMANDS, parse_arguments as parse_direct_arguments, contract as direct_tool_contract, SIGNATURES as DIRECT_TOOL_SIGNATURES, SUMMARY as DIRECT_TOOL_SUMMARY
+from aurora_selected_source_commands import COMMAND as SELECTED_READ_COMMAND, parse_arguments as parse_selected_read, contract as selected_read_contract, SIGNATURE as SELECTED_READ_SIGNATURE, SUMMARY as SELECTED_READ_SUMMARY
+from aurora_historical_search_commands import COMMAND as ARCHIVED_SEARCH_COMMAND, parse_arguments as parse_archived_search, contract as archived_search_contract, SIGNATURE as ARCHIVED_SEARCH_SIGNATURE, SUMMARY as ARCHIVED_SEARCH_SUMMARY
+from aurora_message_card_publication import COMMANDS as MESSAGE_CARD_WRITE_COMMANDS, parse_arguments as parse_message_card_write, contract as message_card_write_contract, SIGNATURES as MESSAGE_CARD_WRITE_SIGNATURES, SUMMARY as MESSAGE_CARD_WRITE_SUMMARY
+from aurora_message_card_reads import COMMAND as MESSAGE_CARD_READ_COMMAND, parse_arguments as parse_message_card_read, contract as message_card_read_contract, SIGNATURE as MESSAGE_CARD_READ_SIGNATURE, SUMMARY as MESSAGE_CARD_READ_SUMMARY
+from aurora_message_card_search import COMMAND as MESSAGE_CARD_SEARCH_COMMAND, parse_arguments as parse_message_card_search, contract as message_card_search_contract, SIGNATURE as MESSAGE_CARD_SEARCH_SIGNATURE, SUMMARY as MESSAGE_CARD_SEARCH_SUMMARY
 from aurora_settings_registry import (
     SETTING_DEFINITIONS, RUNTIME_LOCK_ALIASES, RUNTIME_LOCK_KEYS, coerce_setting_value, normalize_runtime_lock_key,
 )
@@ -370,7 +391,24 @@ def parse_lock_command_arguments(name, args):
 
 
 def command_failure_stops_batch(name):
-    if name.upper() == OBSERVATION_COMMAND:
+    if name.upper() in CONTEXT_MARK_COMMANDS:return True
+    if name.upper() in RETENTION_COMMANDS:return True
+    if name.upper() in IMAGE_HISTORY_COMMANDS:return True
+    if name.upper() in EXTENSION_COMMANDS:return True
+    if name.upper() == READBACK_OPERATOR_COMMAND:return True
+    if name.upper() == CHAT_OPERATOR_COMMAND:return True
+    if name.upper() in DIRECT_TOOL_COMMANDS:return True
+    if name.upper() in MESSAGE_CARD_WRITE_COMMANDS:
+        return True
+    if name.upper() == HORIZON_PUBLICATION_COMMAND:
+        return True
+    if name.upper() == HORIZON_DRAFT_COMMAND:
+        return True
+    if name.upper() in (SELECTED_READ_COMMAND, MESSAGE_CARD_READ_COMMAND, MESSAGE_CARD_SEARCH_COMMAND, ARCHIVED_SEARCH_COMMAND):
+        return True
+    if name.upper() in SUMMARY_COMMANDS:
+        return True
+    if name.upper() in OBSERVATION_COMMANDS:
         return True
     if name.upper() in INPUT_RECOVERY_COMMANDS:
         return True
@@ -622,8 +660,36 @@ def validate_desktop_keys(name, values, *, keyboard_keys, game_key_validator):
 
 def validate_command_arguments(name: str, args) -> None:
     """Validate reviewed parameters before any member of a batch dispatches."""
-    if name.upper() == OBSERVATION_COMMAND:
-        parse_observation_arguments(args)
+    if name.upper() in CONTEXT_MARK_COMMANDS:
+        parse_context_mark_arguments(name, args)
+    elif name.upper() in RETENTION_COMMANDS:
+        parse_retention_arguments(name, args)
+    elif name.upper() in IMAGE_HISTORY_COMMANDS:
+        parse_image_history_arguments(name, args)
+    elif name.upper() in EXTENSION_COMMANDS:
+        parse_extension_arguments(name.upper(), args)
+    elif name.upper() == READBACK_OPERATOR_COMMAND:
+        parse_readback_operator(args)
+    elif name.upper() == CHAT_OPERATOR_COMMAND:
+        parse_chat_operator(args)
+    elif name.upper() in DIRECT_TOOL_COMMANDS:
+        parse_direct_arguments(name.upper(), args)
+    elif name.upper() == HORIZON_PUBLICATION_COMMAND:
+        parse_publication_arguments(args)
+    elif name.upper() == HORIZON_DRAFT_COMMAND:
+        parse_draft_arguments(args)
+    elif name.upper() == SELECTED_READ_COMMAND:
+        parse_selected_read(args)
+    elif name.upper() == ARCHIVED_SEARCH_COMMAND:
+        parse_archived_search(args)
+    elif name.upper() in MESSAGE_CARD_WRITE_COMMANDS:
+        parse_message_card_write(name.upper(), args)
+    elif name.upper() == MESSAGE_CARD_READ_COMMAND:
+        parse_message_card_read(args)
+    elif name.upper() == MESSAGE_CARD_SEARCH_COMMAND:
+        parse_message_card_search(args)
+    elif name.upper() in OBSERVATION_COMMANDS:
+        parse_observation_arguments(args, name)
     elif name.upper() in INPUT_RECOVERY_COMMANDS:
         parse_recovery_arguments(name, args)
     elif name.upper() in IDENTITY_COMMANDS:
@@ -642,6 +708,8 @@ def validate_command_arguments(name: str, args) -> None:
         parse_retrieval_result_arguments(name, args)
     elif name.upper() in HISTORY_COMMANDS:
         parse_history_arguments(name, args)
+    elif name.upper() in SUMMARY_COMMANDS:
+        parse_summary_command(name.upper(), args)
     elif name.upper() in PENDING_COMMANDS:
         validate_pending_arguments(name, args)
     elif name.upper() in INPUT_CONTROL_COMMANDS or name.upper() == RECORDING_COMMAND:
@@ -673,21 +741,54 @@ def desktop_result(name, *, success=True, effect_status="submitted", reason=""):
 
 
 def reviewed_command_description(name):
-    if name.upper() == OBSERVATION_COMMAND:
-        return dict(signature='OBSERVE_SCREEN_CHANGE(frame_id[, timeout_seconds=3, poll_seconds=0.25])',
-                    summary=describe_observation_contract()['effects'])
+    if name.upper() in CONTEXT_MARK_COMMANDS:
+        return dict(signature=CONTEXT_MARK_SIGNATURES[name.upper()], summary=describe_context_mark_contract(name)['semantics'])
+    if name.upper() in RETENTION_COMMANDS:
+        return dict(signature=retention_signature(name), summary=describe_retention_contract(name)["semantics"])
+    if name.upper() in IMAGE_HISTORY_COMMANDS:
+        return dict(signature=IMAGE_HISTORY_SIGNATURES[name.upper()], summary=IMAGE_HISTORY_SEMANTICS[name.upper()])
+    if name.upper() in EXTENSION_COMMANDS:return dict(signature=EXTENSION_SIGNATURES[name.upper()], summary=EXTENSION_SUMMARY)
+    if name.upper() in MESSAGE_CARD_WRITE_COMMANDS:
+        return dict(signature=MESSAGE_CARD_WRITE_SIGNATURES[name.upper()], summary=MESSAGE_CARD_WRITE_SUMMARY)
+    if name.upper() == HORIZON_PUBLICATION_COMMAND:
+        return dict(signature=HORIZON_PUBLICATION_SIGNATURE, summary=HORIZON_PUBLICATION_SUMMARY)
+    if name.upper() == HORIZON_DRAFT_COMMAND:
+        return dict(signature=HORIZON_DRAFT_SIGNATURE, summary=HORIZON_DRAFT_SUMMARY)
+    if name.upper() == READBACK_OPERATOR_COMMAND:
+        return dict(signature=READBACK_OPERATOR_SIGNATURE,summary=READBACK_OPERATOR_SUMMARY)
+    if name.upper() == CHAT_OPERATOR_COMMAND:
+        return dict(signature=CHAT_OPERATOR_SIGNATURE,summary=CHAT_OPERATOR_SUMMARY)
+    if name.upper() in DIRECT_TOOL_COMMANDS:
+        return dict(signature=DIRECT_TOOL_SIGNATURES[name.upper()],summary=DIRECT_TOOL_SUMMARY)
+    if name.upper() == SELECTED_READ_COMMAND:
+        return dict(signature=SELECTED_READ_SIGNATURE, summary=SELECTED_READ_SUMMARY)
+    if name.upper() == ARCHIVED_SEARCH_COMMAND:
+        return dict(signature=ARCHIVED_SEARCH_SIGNATURE, summary=ARCHIVED_SEARCH_SUMMARY)
+    if name.upper() == MESSAGE_CARD_READ_COMMAND:
+        return dict(signature=MESSAGE_CARD_READ_SIGNATURE, summary=MESSAGE_CARD_READ_SUMMARY)
+    if name.upper() == MESSAGE_CARD_SEARCH_COMMAND:
+        return dict(signature=MESSAGE_CARD_SEARCH_SIGNATURE, summary=MESSAGE_CARD_SEARCH_SUMMARY)
+    if name.upper() in OBSERVATION_COMMANDS:
+        return dict(signature=name.upper() + '(frame_id[, timeout_seconds=3, poll_seconds=0.25' + (', quiet_seconds=0.5' if name.upper() == 'OBSERVE_SCREEN_QUIET' else '') + '])',
+                    summary=describe_observation_contract(name)['effects'])
     if name.upper() in INPUT_RECOVERY_COMMANDS:
         args = {'SHOW_INPUT_RECOVERY':'[offset, limit]',
                 'SHOW_INPUT_RECOVERY_STATUS':'', 'ACK_INPUT_RECOVERY_DIAGNOSTIC':'version',
+                'INSPECT_INPUT_RECOVERY_STORAGE':'[limit=32]',
                 'PREVIEW_INPUT_RECONCILIATION':'entry_id, version',
                 'RECONCILE_INPUT_DELIVERY':'entry_id, version, evidence_version',
                 'PREVIEW_INPUT_RECOVERY_COMPACTION':'[keep_terminal, limit]',
                 'PREVIEW_INPUT_RECOVERY_ARCHIVE':'[limit=1000]',
+                'PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION':'[limit=1000]',
+                'ACTIVATE_INPUT_RECOVERY_ARCHIVE':'limit, version, activate_v3',
                 'COMPACT_INPUT_RECOVERY':'keep_terminal, limit, version, discard_text'}.get(name.upper(),
                 'entry_id, version' + ('[, allow_uncertain]' if name.upper() == 'RETRY_INPUT' else ''))
         return {'signature': f'{name.upper()}({args})', 'summary': describe_recovery_contract(name)['semantics']}
     if name.upper() in IDENTITY_COMMANDS:
-        args = '[all|goals|immediate|short|medium|long[, offset, limit]]' if name.upper() == 'SHOW_HORIZON_ENTRIES' else 'entry_id, entry_version, goal_uid|none'
+        args = ('immediate|short|medium|long, "text"[, limit]' if name.upper() == 'APPEND_HORIZON'
+                else '[all|immediate|short|medium|long[, offset, limit]]' if name.upper() == 'PREVIEW_HORIZON_REFRESH'
+                else '[all|goals|immediate|short|medium|long[, offset, limit]]' if name.upper() == 'SHOW_HORIZON_ENTRIES'
+                else 'entry_id, entry_version, "text"' if name.upper() == 'EDIT_HORIZON_ENTRY' else 'entry_id, entry_version, goal_uid|none')
         return {'signature': f'{name.upper()}({args})', 'summary': describe_identity_contract(name)['semantics']}
     if name.upper() in TASK_CONTROL_COMMANDS:
         args = {"REPORT_TASK_OUTCOME": "task_id, done|wait|approval|error, reason", "CANCEL_ACTIVE_WORK_IF_TASK": "task_id",
@@ -714,13 +815,19 @@ def reviewed_command_description(name):
         return {"signature": f"{name.upper()}({signature})", "summary": describe_retrieval_result_contract(name)["semantics"]}
     if name.upper() in HISTORY_COMMANDS:
         operation = HISTORY_COMMANDS[name.upper()]
+        if operation in {'message_policy','show_policy'}:
+            signature='message_id, revision, policy_json_or_base64url' if operation=='message_policy' else 'message_id'
+            return {'signature':f'{name.upper()}({signature})','summary':describe_history_contract(name)['semantics']}
         signature = ("message_id, revision, text_json_base64url, on|off|keep" if operation == "update_message" else
                      "text..." if operation in {"pin", "replace_init"} else
                      "percentage[, random|oldest|newest]" if operation == "clear_unprotected_percentage" else
                      "percentage" if operation == "clear_percentage" else
                      "timestamp, text[, timestamp, text...]" if operation == "edit" else
-                     "timestamp" if operation == "delete" else "[path_prefix]" if operation == "save" else "")
+                     "timestamp" if operation == "delete" else "[path_prefix]" if operation == "save" else
+                     "[filename]" if name.upper() == "RETRIEVE_HANDOFF" else "")
         return {"signature": f"{name.upper()}({signature})", "summary": describe_history_contract(name)["semantics"]}
+    if name.upper() in SUMMARY_COMMANDS:
+        return {'signature': name.upper() + ('()' if name.upper()=='SHOW_SUMMARY_CONTEXT' else '([options_json_base64url])' if name.upper() in {'AURORA_COMPACTION','COMPACT_CONTEXT'} else '(options_json_base64url)'), 'summary': summary_contract(name)['semantics']}
     if name.upper() in PENDING_COMMANDS:
         operation = PENDING_COMMANDS[name.upper()]
         signature = "command" if operation == "queue" else "" if operation == "show" else "[selectors..., version:hash]"
@@ -774,8 +881,29 @@ def command_result_failed(result: Any) -> bool:
 
 
 def describe_command_contract(name: str) -> dict[str, Any]:
-    if name.upper() == OBSERVATION_COMMAND:
-        return describe_observation_contract()
+    if name.upper() in CONTEXT_MARK_COMMANDS:return describe_context_mark_contract(name)
+    if name.upper() in RETENTION_COMMANDS:return describe_retention_contract(name)
+    if name.upper() in IMAGE_HISTORY_COMMANDS:return describe_image_history_contract(name)
+    if name.upper() in EXTENSION_COMMANDS:return extension_contract(name.upper())
+    if name.upper() == READBACK_OPERATOR_COMMAND:return readback_operator_contract()
+    if name.upper() == CHAT_OPERATOR_COMMAND:return chat_operator_contract()
+    if name.upper() in DIRECT_TOOL_COMMANDS:return direct_tool_contract(name.upper())
+    if name.upper() in MESSAGE_CARD_WRITE_COMMANDS:
+        return message_card_write_contract(name.upper())
+    if name.upper() == HORIZON_PUBLICATION_COMMAND:
+        return publication_contract()
+    if name.upper() == HORIZON_DRAFT_COMMAND:
+        return draft_contract()
+    if name.upper() == SELECTED_READ_COMMAND:
+        return selected_read_contract()
+    if name.upper() == ARCHIVED_SEARCH_COMMAND:
+        return archived_search_contract()
+    if name.upper() == MESSAGE_CARD_READ_COMMAND:
+        return message_card_read_contract()
+    if name.upper() == MESSAGE_CARD_SEARCH_COMMAND:
+        return message_card_search_contract()
+    if name.upper() in OBSERVATION_COMMANDS:
+        return describe_observation_contract(name)
     if name.upper() in INPUT_RECOVERY_COMMANDS:
         return describe_recovery_contract(name)
     if name.upper() in IDENTITY_COMMANDS:
@@ -795,6 +923,8 @@ def describe_command_contract(name: str) -> dict[str, Any]:
         return describe_retrieval_result_contract(name)
     if name.upper() in HISTORY_COMMANDS:
         return describe_history_contract(name)
+    if name.upper() in SUMMARY_COMMANDS:
+        return summary_contract(name.upper())
     if name.upper() in PENDING_COMMANDS:
         return describe_pending_contract(name)
     if name.upper() in DEFAULT_PROFILE_COMMANDS:

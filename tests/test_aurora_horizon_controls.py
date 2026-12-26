@@ -1,5 +1,6 @@
 """Real response/hierarchy functions with no runtime import or native I/O."""
 import ast
+import copy
 from pathlib import Path
 import threading
 from types import SimpleNamespace
@@ -20,6 +21,7 @@ class HorizonControlsTests(unittest.TestCase):
         noop = lambda *a, **k: None
         self.scope = s = dict(
             HorizonIdentityLedger=HorizonIdentityLedger, HORIZON_FIELDS=HORIZON_FIELDS,
+            copy=copy, HORIZON_PROVENANCE='off', COMMAND_WORK=SimpleNamespace(current=lambda:SimpleNamespace(check=noop)),
             split_response_sections=lambda text: ("", "fresh" if self.fresh else "", {}, text),
             write_chat_history_log=noop, summarize_runtime_text=lambda v, **k: v,
             normalize_action_command=str, normalize_memory_item=str, split_commands_preserving_parentheses=lambda text: [],
@@ -31,10 +33,11 @@ class HorizonControlsTests(unittest.TestCase):
             dedupe_preserve_order=lambda seq: list(dict.fromkeys(seq)), SETTINGS_TRANSACTION_LOCK=threading.RLock(),
             GOAL_LOCK=threading.RLock(), HIERARCHY_DISPATCH="legacy", HORIZON_SYNC="legacy", HIERARCHY_DISPATCH_ARMED=True,
             require_runtime_setting_unlocked=noop, coerce_setting_value=coerce_setting_value, display_message=noop)
-        names = ("process_assistant_response", "execute_immediate_actions", "sync_action_horizons_from_hierarchical_tasks",
+        names = ("process_assistant_response", "execute_immediate_actions", "build_horizon_projection", "sync_action_horizons_from_hierarchical_tasks",
                  "summarize_hierarchical_action", "set_hierarchy_dispatch", "set_horizon_sync",
                  "set_hierarchy_dispatch_command", "set_horizon_sync_command", "horizon_identity_state")
         exec(compile(ast.Module(body=[FUNCTIONS[n] for n in names], type_ignores=[]), "aurora2.py", "exec"), s)
+        s['parse_hierarchical_tasks'] = lambda *a, **k: s['sync_action_horizons_from_hierarchical_tasks']() if k.get('sync_horizons') else None
 
     def response(self):
         self.scope["process_assistant_response"]("ordinary response")

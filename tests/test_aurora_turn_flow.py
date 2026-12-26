@@ -29,6 +29,7 @@ class StartupHeartbeatTests(unittest.TestCase):
         arguments = SimpleNamespace(**dict.fromkeys(fields))
         arguments.turn_heartbeat_seconds = value
         scope = {"TURN_SCHEDULER_HEARTBEAT_SECONDS": initial,
+                 "DIRECT_TOOLS": None, "Path": Path, "__file__": str(ROOT/'aurora2.py'),
                  "coerce_setting_value": coerce_setting_value,
                  "infer_turn_scheduler_profile_name": lambda: "custom"}
         exec(compile(ast.Module(body=[function], type_ignores=[]), "startup", "exec"), scope)
@@ -64,7 +65,7 @@ class TurnFlowTests(unittest.TestCase):
             "CAPTURE_SERVICE": CaptureService(epoch=lambda: self.now, monotonic=lambda: self.now), "time": SimpleNamespace(time=lambda: self.now), "queue": queue,
             "SEND_TO_MODEL": True, "ENABLE_MODEL_RESPONSES": True,
             "CAPTURE_MODE": "request_only",
-            "TASK_CONTINUATION_MODE": "legacy", "READBACK_WAKE_ENABLED": False, "READBACK_SCOPE": "discovery",
+            "TASK_CONTINUATION_MODE": "legacy", "TASK_QUIET_RECOVERY": "off", "READBACK_WAKE_ENABLED": False, "READBACK_SCOPE": "discovery",
             "TASK_CONTINUATION": TaskContinuation(clock=lambda: self.now),
             "TURN_SCHEDULER_MODE": "event", "TURN_SCHEDULER_HEARTBEAT_SECONDS": 0,
             "TURN_SCHEDULER_MIN_GAP_SECONDS": 0, "TURN_SCHEDULER_CAPTURE_WAKE_ENABLED": True,

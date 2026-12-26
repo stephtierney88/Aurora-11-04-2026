@@ -1,0 +1,6 @@
+# Optional offline private-browser worker lab; not required for legacy Aurora.
+# Install with the same Python that launches Aurora, then:
+# python -m playwright install chromium --only-shell
+playwright==1.65.0
+# Process creation-time identity for opt-in scratch recovery; tested host version.
+psutil==7.0.0

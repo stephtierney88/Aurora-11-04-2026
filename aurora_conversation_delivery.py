@@ -4,13 +4,14 @@ Receipt ingestion is not provider delivery. This module never retries a send,
 changes inference permissions or inserts display-only messages into AI context.
 """
 from collections import OrderedDict
+from copy import deepcopy
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
 
 from aurora_control_plane import build_bridge_request, extract_request_identity, read_jsonl_batch
 from aurora_delivery_receipts import DELIVERY_SCHEMA, TURN_PHASES, TERMINAL_PHASES
-from aurora_panel_layout import FlowBar, ScrollablePane, fit_popout_window, ui_scale
+from aurora_panel_layout import FlowBar, FocusViewport, ScrollablePane, fit_popout_window, ui_scale
 from aurora_task_continuation import task_outcome_summary
 from aurora_recovery_panel import RecoveryPane
 
@@ -23,13 +24,16 @@ OUTBOX_NOTICE = "Closing this list does not cancel queued input. Cancel work sto
 
 
 def delivery_note(row):
+    route=row.get('route_intent') or {}
+    prefix=('Selected '+{'api_key':'API','openai_chatgpt':'Subscription'}.get(route.get('mode'),'route')+
+        (' · resolved '+row['resolved_auth_mode'] if row.get('resolved_auth_mode') else '')+' · ') if route else ''
     if row["phase"] == "responded":
-        return "Usable model response received; command results are separate."
+        return prefix+"Usable model response received; command results are separate."
     if row["phase"] == "cancelled":
-        return "Remote cancellation unconfirmed." if row.get("request_started") else "Cancelled before a request started."
+        return prefix+("Remote cancellation unconfirmed." if row.get("request_started") else "Cancelled before a request started.")
     if row["phase"] in {"failed", "not_sent", "rejected"}:
-        return "No successful reply confirmed; inspect before resending."
-    return "Model delivery unconfirmed."
+        return prefix+"No successful reply confirmed; inspect before resending."
+    return prefix+"Model delivery unconfirmed."
 
 
 def show_main_conversation(app):
@@ -60,9 +64,10 @@ class SessionOutbox:
         except OSError:
             self.offset, self.file_identity = 0, ""
 
-    def prepare(self, text):
+    def prepare(self, text, *, route_intent=None):
         return build_bridge_request(text, source="panel_conversation", author="operator",
-                                    subject="[AURORA CONVERSATION]", client_id="aurora_control_panel")
+                                    subject="[AURORA CONVERSATION]", client_id="aurora_control_panel",
+                                    metadata={'route_intent':route_intent} if route_intent is not None else None)
 
     def track(self, record, *, uncertain=False):
         identity = extract_request_identity(record)
@@ -72,6 +77,9 @@ class SessionOutbox:
                           "timestamp": record.get("timestamp", ""), "phase": "uncertain" if uncertain else "queued",
                           "receipt_time": "", "reason": "", "inference_request_id": "", "sequence": 0,
                           "requested_model": "", "provider_model": "", "request_started": False}
+        if 'route_intent' in (record.get('metadata') or {}):
+            from aurora_message_routes import validate_message_route_intent
+            self.rows[key]['route_intent'] = validate_message_route_intent(record['metadata']['route_intent'])
         while len(self.rows) > self.max_rows:
             self.rows.popitem(last=False)
             self.omitted += 1
@@ -110,6 +118,8 @@ class SessionOutbox:
                            requested_model=str(receipt.get("requested_model", ""))[:200],
                            provider_model=str(receipt.get("provider_model", ""))[:200],
                            request_started=row["request_started"] or receipt.get("request_started") is True)
+                if row.get('route_intent') and receipt.get('route_intent') == row['route_intent']:
+                    row['resolved_auth_mode'] = str(receipt.get('resolved_auth_mode', ''))[:40]
             elif row["phase"] not in {"queued", "uncertain"}:
                 # Replayed ingestion and older logs cannot undo later evidence.
                 continue
@@ -363,9 +373,10 @@ class ConversationPopout(tk.Toplevel):
     def __init__(self, app):
         super().__init__(app)
         self.app, self.revision = app, None
+        self.card_rows, self.card_ranges, self.card_mode, self.card_selected = [], {}, None, None
         self.title("Aurora · Conversation")
         scale = ui_scale(app)
-        self.page = ScrollablePane(self, background="#0b1220", padding=14, fit_width=True)
+        self.page = FocusViewport(self, background="#0b1220", padding=14)
         self.page.pack(fill="both", expand=True)
         body = self.page.inner
         body.columnconfigure(0, weight=1)
@@ -378,6 +389,7 @@ class ConversationPopout(tk.Toplevel):
         actions = FlowBar(body)
         actions.grid(row=2, column=0, sticky="ew", pady=(0, 8))
         for label, callback in (("Main view", lambda: show_main_conversation(app)),
+                                ("Card / references…", self.inspect_card),
                                 ("View options", app.conversation_navigator.open_settings),
                                 ("Outbox", app.open_conversation_outbox), ("Legacy chat strip", app.toggle_chat_head_request),
                                 ("Pause inference", lambda: app.send_raw("SET_LIVE_MODE(off)")),
@@ -386,6 +398,9 @@ class ConversationPopout(tk.Toplevel):
         transcript = ttk.Frame(body)
         transcript.grid(row=3, column=0, sticky="nsew")
         self.text = tk.Text(transcript, wrap="word", bg="#151f30", fg="#e1e9f5", font=("Segoe UI", 11), height=4, state="disabled", padx=12, pady=10)
+        self.text.bind('<ButtonRelease-1>',lambda event:self.select_card_index(self.text.index(f'@{event.x},{event.y}')),add='+')
+        self.text.bind('<KeyRelease>',self.select_card_keyboard,add='+')
+        self.text.bind('<Control-i>',self.inspect_card)
         scroll = ttk.Scrollbar(transcript, command=self.text.yview)
         self.text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
@@ -401,19 +416,55 @@ class ConversationPopout(tk.Toplevel):
         self.awaiting.grid(row=5, column=0, sticky="ew", pady=(0, 6))
         self.composer.grid(row=6, column=0, sticky="ew")
         self.composer.bind("<Control-Return>", lambda event: app.send_conversation_message(event, composer=self.composer))
-        self.composer.bind("<FocusIn>", lambda _event: self.page.canvas.yview_moveto(1))
+        self.composer.bind("<FocusIn>", lambda _event: self.page.reveal(self.composer))
+        from aurora_message_route_panel import MessageRouteControls
+        self.routes = MessageRouteControls(body, app)
+        self.routes.grid(row=7,column=0,sticky='ew',pady=(6,0))
         self.send = ttk.Button(body, text="Send message · Ctrl+Enter", command=lambda: app.send_conversation_message(composer=self.composer))
-        self.send.grid(row=7, column=0, sticky="w", pady=6)
+        self.send.grid(row=8, column=0, sticky="w", pady=6)
         feedback = ttk.Label(body, textvariable=app.conversation_delivery_var, wraplength=round(740*scale))
-        feedback.grid(row=8, column=0, sticky="ew")
+        feedback.grid(row=9, column=0, sticky="ew")
         feedback.bind("<Configure>", lambda event: feedback.configure(wraplength=max(100, event.width)))
         self.protocol("WM_DELETE_WINDOW", self.withdraw)
         self.minsize(round(500*scale), round(420*scale))
         fit_popout_window(self, round(820*scale), round(650*scale), parent=app)
 
+    def select_card_index(self, index):
+        key = next((key for key,(start,end) in self.card_ranges.items()
+                    if self.text.compare(start,'<=',index) and self.text.compare(index,'<=',end)),None)
+        self.card_selected = next((row for row in self.card_rows if row['message_id']==key),None)
+        self.text.tag_remove('card_selected','1.0','end')
+        if not self.app.conversation_navigator.select_snapshot_message(self.card_selected,self.card_mode):
+            self.caption.set('Selection unavailable or changed. Refresh this view and select the message again.')
+            return False
+        self.text.tag_configure('card_selected',background='#23364c')
+        self.text.tag_add('card_selected',*self.card_ranges[key])
+        return True
+
+    def select_card_keyboard(self,event):
+        if event.keysym in {'Up','Down','Left','Right','Home','End','Prior','Next'}:
+            self.select_card_index(self.text.index('insert'))
+
+    def inspect_card(self,_event=None):
+        if self.app.conversation_navigator.select_snapshot_message(self.card_selected,self.card_mode):
+            self.app.inspect_conversation_card()
+        else:
+            self.caption.set('Select a current message here before opening Card / references. Changed messages need a fresh selection.')
+        return 'break'
+
     def refresh(self, content):
         self.awaiting.refresh()
+        self.routes.refresh()
         self.caption.set(self.app.conversation_mode_var.get() + " · " + self.app.conversation_status_var.get())
+        nav=self.app.conversation_navigator
+        if content == nav.text.get('1.0','end-1c'):
+            self.card_rows,self.card_ranges,self.card_mode=deepcopy(nav.rows),dict(nav.line_ranges),nav.mode.get()
+        else:
+            self.card_rows,self.card_ranges,self.card_mode=[],{},None
+        # A refresh must not silently retarget a selection at a new revision.
+        if self.card_selected and self.card_selected not in self.card_rows:
+            self.card_selected=None
+            self.text.tag_remove('card_selected','1.0','end')
         if content == self.revision:
             return
         bottom, position = self.text.yview()[1] >= .98, self.text.yview()[0]
@@ -425,5 +476,11 @@ class ConversationPopout(tk.Toplevel):
             for start, end in zip(ranges[::2], ranges[1::2]):
                 self.text.tag_add(tag, str(start), str(end))
         self.text.configure(state="disabled")
+        # Replacing the text clears tags even when the selected source itself
+        # is unchanged. Reapply at this snapshot's ranges, never the old lines.
+        if self.card_selected is not None:
+            selected_range = self.card_ranges.get(self.card_selected['message_id'])
+            if selected_range:
+                self.text.tag_add('card_selected', *selected_range)
         self.text.see("end") if bottom else self.text.yview_moveto(position)
         self.revision = content

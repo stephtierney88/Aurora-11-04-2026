@@ -59,7 +59,7 @@ class ChatGPTTests(unittest.TestCase):
 
     def save_account(self, **overrides):
         row = {"subject": "synthetic-sub", "client_id": "synthetic-client", "email": "test.invalid",
-               "access_token": "synthetic-access", "refresh_token": "synthetic-refresh",
+               "access_token": "test-synthetic-access", "refresh_token": "test-synthetic-refresh",
                "scopes": ["chatgpt.tokens.use.direct"], "expires_at": time.time() + 1000, **overrides}
         with self.store.locked():
             data = self.store.read()
@@ -81,9 +81,9 @@ class ChatGPTTests(unittest.TestCase):
 
     def test_windows_store_atomic_protection_and_redacted_status(self):
         self.save_account()
-        self.assertNotIn(b"synthetic-access", self.store.path.read_bytes())
-        self.assertNotIn("synthetic-access", json.dumps(self.auth.status()))
-        self.assertEqual(self.auth.access(), ("synthetic-access", "synthetic"))
+        self.assertNotIn(b"test-synthetic-access", self.store.path.read_bytes())
+        self.assertNotIn("test-synthetic-access", json.dumps(self.auth.status()))
+        self.assertEqual(self.auth.access(), ("test-synthetic-access", "synthetic"))
         self.assertEqual(list(self.store.path.parent.glob(".chatgpt-*")), [])
 
     def test_login_cancel_closes_listener_and_preserves_active_account(self):
@@ -104,14 +104,14 @@ class ChatGPTTests(unittest.TestCase):
     def test_refresh_rotation_serialized_across_threads(self):
         self.save_account(expires_at=0)
         response = Mock(status_code=200)
-        response.json.return_value = {"access_token": "new-synthetic", "refresh_token": "rotated", "expires_in": 3600, "token_type": "Bearer"}
+        response.json.return_value = {"access_token": "new-test-synthetic", "refresh_token": "rotated", "expires_in": 3600, "token_type": "Bearer"}
         with patch("aurora_chatgpt_auth.requests.post", return_value=response) as post:
             results = []
             threads = [threading.Thread(target=lambda: results.append(self.auth.access())) for _ in range(4)]
             for thread in threads: thread.start()
             for thread in threads: thread.join(3)
             self.assertEqual(post.call_count, 1)
-            self.assertEqual(results, [("new-synthetic", "synthetic")] * 4)
+            self.assertEqual(results, [("new-test-synthetic", "synthetic")] * 4)
         with self.store.locked():
             self.assertEqual(self.store.read()["accounts"]["synthetic"]["refresh_token"], "rotated")
 

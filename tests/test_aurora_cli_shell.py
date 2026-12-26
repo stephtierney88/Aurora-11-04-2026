@@ -19,6 +19,7 @@ from aurora_cli import (
     shell_history_is_sensitive,
 )
 from aurora_control_plane import append_bridge_request, append_jsonl_record, control_plane_paths
+from aurora_settings_registry import registry_summary
 
 
 COMMAND_INDEX = """command\tsignature\tcategory\thandler\tsummary
@@ -109,7 +110,7 @@ class AuroraCliShellTests(unittest.TestCase):
             self.assertEqual(exit_code, 0)
             self.assertEqual(payload["schema_version"], "aurora_operator_dashboard_v1")
             self.assertEqual(payload["events"]["count"], 0)
-        self.assertEqual(payload["settings"]["count"], 54)
+        self.assertEqual(payload["settings"]["count"], registry_summary()["setting_count"])
 
     def test_direct_runtime_command_routes_through_stopped_control_plane(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -14,11 +14,11 @@ import tkinter as tk
 from tkinter import ttk
 
 from aurora_capture_artifacts import ArtifactCheck
-from aurora_execution_projection import LIMIT, NOTICE, FIELDS, NESTED, inspection_snapshot, inspection_detail
+from aurora_execution_projection import LIMIT, NOTICE, FIELDS, NESTED, inspection_snapshot, inspection_detail, inspection_limits
 from aurora_execution_history import NOTICE as HISTORY_NOTICE
 from aurora_execution_history_job import HistoryJob
 from pathlib import Path
-from aurora_panel_layout import FlowBar, bind_label_wrap, fit_popout_window, reconcile_tree_rows, ui_scale
+from aurora_panel_layout import FlowBar, FocusViewport, bind_label_wrap, fit_popout_window, reconcile_tree_rows, ui_scale
 
 
 class ExecutionInspector(tk.Toplevel):
@@ -48,8 +48,9 @@ class ExecutionInspector(tk.Toplevel):
         self.configure(bg='#0b1320')
         self.minsize(360, 300)
         fit_popout_window(self, round(980*ui_scale(app)), round(700*ui_scale(app)), app)
-        body = ttk.Frame(self, padding=12)
-        body.pack(fill='both', expand=True)
+        self.viewport = FocusViewport(self)
+        self.viewport.pack(fill='both', expand=True)
+        body = self.viewport.inner
         body.columnconfigure(0, weight=1)
         body.rowconfigure(4, weight=1)
         body.rowconfigure(5, weight=2)
@@ -141,11 +142,17 @@ class ExecutionInspector(tk.Toplevel):
         self.snapshot = snapshot
         self.summary.set(f"Frozen task: {task.get('task_id', 'none')} · {task.get('status', 'unknown')}\n"
                          f"{build_state_freshness_text(state)} (at load)\n"
-                         f"Evicted: {snapshot['retention']} · view omissions: {snapshot['display_omitted']}")
+                         f"Evicted: {snapshot['retention']} · view omissions: {snapshot['display_omitted']}" + self.limits_summary())
         if changed:
             self.tree.selection_remove(*self.tree.selection())
         self.render()
         self.history_controls()
+
+    def limits_summary(self):
+        limits = inspection_limits(self.snapshot)
+        return (f"\nKnown shortened display fields: {len(limits['shortened_fields'])} · "
+                f"IDs at uncertain length boundary: {len(limits['identity_boundary_fields'])}. "
+                "Select a record for limits and link explanations.")
 
     def render(self, _event=None):
         collection = self.collection.get()
@@ -254,7 +261,7 @@ class ExecutionInspector(tk.Toplevel):
         self.notice.set('HISTORICAL controller boundary. Current outcome unknown. Linked records reflect this boundary only. No runtime state, actions or model context are restored.')
         self.summary.set(f"RECORDED session {record['session_id']} · sequence {record['sequence']} · {record['kind']}\n"
             f"Task {record['task_id']} · recorded status {self.snapshot['task'].get('status','unknown')} · current outcome unknown\n"
-            f"Observed: {self.history_time_label(record['observed_at_epoch'])} · exact identity {record['identity']}")
+            f"Observed: {self.history_time_label(record['observed_at_epoch'])} · exact identity {record['identity']}" + self.limits_summary())
         self.tree.selection_remove(*self.tree.selection())
         self.render();self.history_controls()
 
@@ -411,7 +418,7 @@ class ExecutionInspector(tk.Toplevel):
             self.history_context = {key:result[key] for key in ('checkpoint_id','saved_at_epoch','integrity','notice')}
             self.notice.set(HISTORY_NOTICE)
             task = self.snapshot['task']
-            self.summary.set(f"HISTORICAL checkpoint {result['checkpoint_id']}\nTask {task['task_id']} · recorded status {task.get('status','unknown')} · current outcome unknown\nSource export: {self.snapshot.get('source_export',{}).get('timestamp') or 'unknown'} · snapshot links reflect saved export only")
+            self.summary.set(f"HISTORICAL checkpoint {result['checkpoint_id']}\nTask {task['task_id']} · recorded status {task.get('status','unknown')} · current outcome unknown\nSource export: {self.snapshot.get('source_export',{}).get('timestamp') or 'unknown'} · snapshot links reflect saved export only" + self.limits_summary())
             self.tree.selection_remove(*self.tree.selection())
             self.render()
             self.history_status.set(self.history_result_text(result))

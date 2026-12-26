@@ -86,6 +86,63 @@ try:
     # The fixture ends by reopening evidence, then preserving it cancelled; no provider retry.
     recovery.close();runtime.INPUT_RECOVERY=None;recovery=runtime.get_input_recovery();current=row()
     run('CANCEL_QUEUED_INPUT('+current['entry_id']+','+current['version']+')')
+
+    def lost_undispatched_abandon(text):
+        runtime.SEND_TO_MODEL=False
+        send(text)
+        store=runtime.get_input_recovery();publish=store._publish
+        def fail_abandon(rows,**kwargs):
+            if list(rows.values())[-1]['phase']=='not_sent':raise OSError('fixture abandonment write failure')
+            return publish(rows,**kwargs)
+        def before_dispatch():
+            current=row()
+            run('PREVIEW_INPUT_RECONCILIATION('+current['entry_id']+','+current['version']+')',success=False)
+            raise RuntimeError('fixture before dispatch')
+        runtime.SEND_TO_MODEL=runtime.ENABLE_MODEL_RESPONSES=True
+        try:
+            with patch.object(store,'_publish',fail_abandon):
+                try:runtime.handle_queued_input('','',before_dispatch=before_dispatch)
+                except OSError as error:assert 'fixture abandonment write failure' in str(error)
+                else:raise AssertionError('Expected abandonment failure')
+        finally:runtime.SEND_TO_MODEL=False
+        return store
+    recovery=lost_undispatched_abandon('OWNER_RELEASE_PRIVATE_FIXTURE')
+    current=row();p=preview();before=recovery.path.read_bytes()
+    check('failed pre-dispatch abandonment preserves claim without provider or queue replay',
+          current['phase']=='claimed' and not current['turn_id'] and len(calls)==4 and runtime.get_input_queue_store().empty())
+    check('readback exposes explicit owner-release preview',current['reconciliation_preview_command'].startswith('PREVIEW_INPUT_RECONCILIATION('))
+    check('owner-release preview is distinct private-text-free session evidence',
+          p['evidence']['kind']=='undispatched_owner_release' and p['after']['phase']=='not_sent'
+          and not p['coverage']['survives_restart'] and 'OWNER_RELEASE_PRIVATE_FIXTURE' not in json.dumps(p))
+    apply=p['apply_command']
+    run(apply,success=False,user=False)
+    runtime.SEND_TO_MODEL=True;run(apply,success=False);runtime.SEND_TO_MODEL=False
+    with runtime.MODEL_WORK.scope():run(apply,success=False)
+    run('LOCK_SETTING(execution)');run(apply,success=False);run('UNLOCK_SETTING(execution)')
+    with runtime.COMMAND_WORK.scope():
+        runtime.COMMAND_WORK.cancel('fixture owner-release cancellation')
+        cancelled=runtime.execute_input_recovery_command('RECONCILE_INPUT_DELIVERY',[p['entry_id'],p['version'],p['evidence_version']],True)
+    check('cancelled owner-release repair leaves exact file',cancelled.get('cancelled') is True and recovery.path.read_bytes()==before)
+    with patch('aurora_input_recovery.os.replace',side_effect=OSError('fixture owner-release repair write')):
+        failed=run(apply,success=False)['memory_command_results'][0]
+    check('failed owner-release repair preserves candidate and reports uncertainty',
+          failed['effect_status']=='failed_uncertain' and recovery.path.read_bytes()==before and preview()['evidence_version']==p['evidence_version'])
+    done=run(apply)['memory_command_results'][0]
+    check('owner-release reconciliation changes only bookkeeping',done['after']['phase']=='not_sent' and len(calls)==4 and runtime.get_input_queue_store().empty())
+    run(apply,success=False)
+    check('original admission stays suppressed after repair',not runtime.queue_recoverable_input(current['text'],current['original_identity']))
+    repaired=row();run('RETRY_INPUT('+repaired['entry_id']+','+repaired['version']+')');retried=row()
+    check('separate retry creates fresh attempt but does not enable inference',
+          retried['phase']=='queued' and retried['identity']!=current['identity'] and len(calls)==4 and not runtime.SEND_TO_MODEL)
+    run('CANCEL_QUEUED_INPUT('+retried['entry_id']+','+retried['version']+')')
+
+    recovery=lost_undispatched_abandon('Owner release expiry after restart')
+    expired=preview();recovery.close();runtime.INPUT_RECOVERY=None;recovery=runtime.get_input_recovery();current=row()
+    check('restart drops owner-release proof and retains uncertainty',current['phase']=='uncertain' and 'reconciliation_preview_command' not in current)
+    run(expired['apply_command'],success=False)
+    run('PREVIEW_INPUT_RECONCILIATION('+current['entry_id']+','+current['version']+')',success=False)
+    run('RETRY_INPUT('+current['entry_id']+','+current['version']+')',success=False)
+    run('CANCEL_QUEUED_INPUT('+current['entry_id']+','+current['version']+')')
     run('SET_INPUT_RECOVERY(legacy)')
     check('legacy mode and all prior controls remain available',runtime.INPUT_RECOVERY is None and runtime.INPUT_RECOVERY_MODE=='legacy')
     check('native input/capture guard untouched',not Path('forbidden-native-input.txt').exists())

@@ -10,15 +10,16 @@ from aurora_execution_history import ordinary
 
 
 class RecordingGate:
-    def __init__(self, root, *, exclusive=False):
+    def __init__(self, root, *, exclusive=False, create=True):
         self.handle = None
+        if type(create) is not bool:raise TypeError('create must be Boolean.')
         root = Path(root).absolute()
-        root.mkdir(parents=True, exist_ok=True)
+        if create:root.mkdir(parents=True, exist_ok=True)
         ordinary(root, directory=True)
         path = root / 'recording.guard'
         if path.exists() or path.is_symlink():
             ordinary(path)
-        handle = open(path, 'a+b')
+        handle = open(path, 'a+b' if create else 'r+b')
         try:
             ordinary(path)
             if os.name == 'nt':

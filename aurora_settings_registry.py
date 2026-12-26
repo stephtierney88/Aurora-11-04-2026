@@ -150,6 +150,132 @@ def _setting(
 
 SETTING_DEFINITIONS = (
     _setting(
+        'goals.horizon_extension', 'Extended horizon writes', 'memory',
+        'Enable explicit near/extra-long writes and imports. Off retains data; no prompt inclusion or scheduling.',
+        'enum', ('modes', 'horizon_extension'), ('defaults', 'system_profile', 'horizon_extension'),
+        'SET_HORIZON_EXTENSION({value})', allowed_values=('off', 'enabled'), compatibility_default='off',
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_extension_mutation', notes='Inspect/save remain available while off. Rich bundle saves are separate from SAVE_TASKS.',
+    ),
+    _setting(
+        'goals.near_capacity', 'Near horizon capacity', 'memory',
+        'Maximum rows admitted by growth; reducing this never evicts existing rows.',
+        'integer', ('modes', 'near_horizon_capacity'), ('defaults', 'system_profile', 'near_horizon_capacity'),
+        'SET_NEAR_HORIZON_CAPACITY({value})', minimum=0, maximum=10000, compatibility_default=8,
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_extension_mutation', notes='Storage admission only; not a view or request cap. Zero blocks growth.',
+    ),
+    _setting(
+        'goals.extra_long_capacity', 'Extra-long horizon capacity', 'memory',
+        'Maximum rows admitted by growth; reducing this never evicts existing rows.',
+        'integer', ('modes', 'extra_long_horizon_capacity'), ('defaults', 'system_profile', 'extra_long_horizon_capacity'),
+        'SET_EXTRA_LONG_HORIZON_CAPACITY({value})', minimum=0, maximum=10000, compatibility_default=10,
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_extension_mutation', notes='Imported rows retain full content subject to codec safety bounds; counts can exceed this growth cap.',
+    ),
+    _setting(
+        'goals.horizon_context', 'Horizon request context', 'memory',
+        'Select original dual-source context or one bounded full/collapsed horizon section.',
+        'enum', ('modes', 'horizon_context'), ('defaults', 'system_profile', 'horizon_context'),
+        'SET_HORIZON_CONTEXT({value})', allowed_values=('legacy', 'full', 'collapsed'), compatibility_default='legacy',
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_model_request', notes='Full/collapsed requires full history or explicit goals.horizon_responses=fresh_chain_on_change. Exact generated-range proof required. Stored memory unchanged.',
+    ),
+    _setting(
+        'goals.horizon_responses', 'Horizon retained Responses policy', 'memory',
+        'Explicitly allow horizon replacement/removal to start a fresh retained Responses chain.',
+        'enum', ('modes', 'horizon_responses'), ('defaults', 'system_profile', 'horizon_responses'),
+        'SET_HORIZON_RESPONSES({value})', allowed_values=('reject', 'fresh_chain_on_change'), compatibility_default='reject',
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_model_request', notes='Frozen per request; unchanged context inherits once. No automatic retry or uncertainty reset. Legacy rejection and full-history routes remain.',
+    ),
+    _setting(
+        'goals.horizon_context_rows', 'Horizon context rows per bucket', 'memory',
+        'Request display cap, separate from stored capacity; zero omits all horizon rows.',
+        'integer', ('modes', 'horizon_context_rows'), ('defaults', 'system_profile', 'horizon_context_rows'),
+        'SET_HORIZON_CONTEXT_ROWS({value})', minimum=0, maximum=32, compatibility_default=5,
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_model_request', notes='Full has six buckets; collapsed shares near/short and long/extra-long quotas. No eviction.',
+    ),
+    _setting(
+        'goals.horizon_context_chars', 'Horizon context character budget', 'memory',
+        'Maximum characters in the complete generated horizon section; omitted rows stay stored.',
+        'integer', ('modes', 'horizon_context_chars'), ('defaults', 'system_profile', 'horizon_context_chars'),
+        'SET_HORIZON_CONTEXT_CHARS({value})', minimum=512, maximum=64000, compatibility_default=8000,
+        lock_key='execution', operator_only=True, gui_tier='advanced', maturity='experimental',
+        apply_timing='next_model_request', notes='Includes source/coverage envelope; complete rows only. Whole request has separate token accounting.',
+    ),
+    _setting(
+        "context.card_projection", "Message-card request projection", "context",
+        "History preset or exact Description/Summary selection; Hybrid is the new-session default; off keeps originals.",
+        "string", ("modes", "card_projection"), (), "SET_CARD_PROJECTION({value})",
+        compatibility_default='{"mode":"off"}', lock_key="execution", operator_only=True, apply_timing="next_model_request",
+        notes="Session setting, independent of display. New unconfigured sessions use hybrid: recent6 messages and latest2 user turns stay exact; older completed summaries use references. Presets: hybrid, summary, description, preferred, original_references; each retains unverified/protected material, explicit keep_original IDs and saved Original preference. keep_recent 0..128; keep_user_turns 1..32. Presets default current_or_frozen evidence and fresh_chain_on_change; no summary model is called. Legacy off remains the compatibility value. selected still requires exact message_id/revision/view items, maximum32; its evidence and Responses defaults stay current_task/reject. Off can keep fresh_chain_on_change for restoration. Existing explicit configuration wins. Failed/in-flight uncertainty requires explicit reset; no replay or file-body reads.",
+    ),
+    _setting(
+        "context.selected_source_reads", "Selected source read commands", "context",
+        "Allow explicit bounded command reads from active operator-selected navigation sources.",
+        "enum", ("modes", "selected_source_reads"), (), "SET_SELECTED_SOURCE_READS({value})",
+        allowed_values=("off", "selected"), compatibility_default="off", lock_key="execution", operator_only=True,
+        notes="Off preserves existing behavior. READ_SELECTED_SOURCE requires exact current source ID/version and range. No arbitrary paths, automatic attachment, retry or sibling fallback. Existing GUI/CLI readers keep their own limits.",
+    ),
+    _setting(
+        "context.navigation", "Selected navigation context", "context",
+        "Opt-in JSON selection of versioned metadata cards; off preserves all existing request behavior.",
+        "string", ("modes", "context_navigation"), (), "SET_NAVIGATION_CONTEXT({value})",
+        compatibility_default='{"mode":"off"}', lock_key="execution", operator_only=True, apply_timing="next_model_request",
+        notes="Exact preview source/selection/options. Partial omissions reject unless explicitly allowed; empty/header-only results always reject. Optional responses_policy=fresh_chain_on_change starts a new chain from current context on replacement/removal; reject retains the old selected-card gate. No remote deletion, body reads, history mutation or uncertain-work reset. Whole-request accounting remains observational.",
+    ),
+    _setting(
+        "conversation.transcript", "Durable transcript recording", "context",
+        "Opt-in durable history mutation events; metadata omits bodies, full_text preserves redacted text and image references.",
+        "enum", ("modes", "transcript"), (), "SET_TRANSCRIPT_RECORDING({value})",
+        allowed_values=("legacy", "metadata", "full_text"), compatibility_default="legacy", lock_key="execution", operator_only=True,
+        notes="Legacy keeps existing logs. Enabling starts a new recording boundary; never restores history. Storage failure blocks covered history mutations before application; uncertain completion is exposed. Mode changes cannot erase recorded data.",
+    ),
+    _setting(
+        "context.message_policy", "Explicit message policies", "context",
+        "Enable per-message protection, expiry, inclusion and placement overrides; legacy preserves prior behavior.",
+        "enum", ("modes", "message_policy"), (), "SET_MESSAGE_POLICY_MODE({value})",
+        allowed_values=("legacy", "explicit"), compatibility_default="legacy", lock_key="execution", operator_only=True,
+        apply_timing="immediate", notes="Changing modes cancels stale inference and invalidates provider continuation. No replay, immediate decay sweep or stored reordering. Saved overrides remain when disabled.",
+    ),
+    _setting(
+        "context.accounting", "Request context accounting", "context",
+        "Observe frozen assembled/wire inputs and provider usage without changing requests or history.",
+        "enum", ("modes", "context_accounting"), (), "SET_CONTEXT_ACCOUNTING({value})",
+        allowed_values=("legacy", "request"), compatibility_default="request", lock_key="execution", operator_only=True,
+        apply_timing="next_model_request", notes="Legacy keeps the old history-only estimate. No automatic trimming, compaction, retry or inference. Current request evidence keeps its original settings.",
+    ),
+    _setting(
+        "context.model_limits", "Per-model context declarations", "context",
+        "JSON mapping exact model IDs to context_tokens and optional output_reserve. Empty means unknown.",
+        "string", ("modes", "context_model_limits"), (), "SET_CONTEXT_MODEL_LIMITS({value})",
+        compatibility_default="{}", lock_key="execution", operator_only=True, apply_timing="next_model_request",
+        notes="Operator declarations, not provider discovery. No wildcard/family inheritance. Capacity and reserve only affect accounting displays; they do not change provider limits or request settings.",
+    ),
+    _setting(
+        "context.compaction_advisory_percent", "Compaction advisory threshold (%)", "context",
+        "Optional advisory against declared capacity minus reserved output. Zero disables the advisory.",
+        "integer", ("modes", "compaction_advisory_percent"), (), "SET_COMPACTION_ADVISORY_PERCENT({value})",
+        minimum=0, maximum=100, compatibility_default=0, lock_key="execution", operator_only=True,
+        apply_timing="next_model_request", notes="Display only; reaching the threshold never calls a model or modifies history. Automatic Aurora_Compaction remains off.",
+    ),
+    _setting(
+        "task.provider_recovery", "Provider overload recovery", "scheduler",
+        "One bounded new request after a structured overload; requires fresh verified pixels or an explicit reviewed-readback turn.",
+        "enum", ("continuation", "provider_recovery"), (), "SET_TASK_PROVIDER_RECOVERY({value})",
+        allowed_values=("off", "overload_once"), compatibility_default="off", lock_key="execution", operator_only=True,
+        apply_timing="next_task", notes="Session-only; off stops pending recovery immediately. Rollback restores the setting, never a stopped task. Five-second wait, one attempt per task, no action replay or budget renewal. Chat Completions with explicit API-key or ChatGPT auth only; adaptive Responses/auto auth remain operator recovery. Failed usage stays charged/unknown.",
+    ),
+    _setting(
+        "task.quiet_recovery", "Quiet-task recovery", "scheduler",
+        "Once allows one text-only reassessment after a successful response goes quiet for five seconds. No action replay or task restart.",
+        "enum", ("continuation", "quiet_recovery"), (), "SET_TASK_QUIET_RECOVERY({value})",
+        allowed_values=("off", "once"), compatibility_default="off", lock_key="execution", operator_only=True,
+        apply_timing="next_task", notes="Session-only. Off also gates pending recovery immediately. Once latches at task start; all task budgets and cancellation still apply. Waiting/approval/error outcomes and capture waits do not trigger recovery. One attempt includes failed preparation; no automatic resend.",
+    ),
+    _setting(
         "execution.recording", "Execution recording", "execution",
         "Request bounded metadata recording at controller boundaries. Off closes and drains the current session; errors require explicit retry.",
         "enum", ("continuation", "recording", "mode"), (), "SET_EXECUTION_RECORDING({value})",
@@ -289,12 +415,28 @@ SETTING_DEFINITIONS = (
         apply_timing="next_response", notes="Changing policy disarms retained hierarchy until a fresh hierarchy arrives. Does not cancel already admitted commands or erase memory.",
     ),
     _setting(
+        "goals.horizon_provenance", "Horizon edit provenance recording", "memory",
+        "Record future edits, links, replacements, hierarchy refreshes and new entries in preserve-mode appends. Legacy append and unknown older origins remain unattributed.",
+        "enum", ("modes", "horizon_provenance"), ("defaults", "system_profile", "horizon_provenance"),
+        "SET_HORIZON_PROVENANCE({value})", allowed_values=("off", "record"),
+        compatibility_default="off", lock_key="execution", operator_only=True, gui_tier="advanced",
+        apply_timing="next_entry_mutation", notes="Off stops new attribution without erasing imported origins. No selective merge, execution or automatic origin backfill. Versioned saves retain evidence; legacy saves disclose omission.",
+    ),
+    _setting(
+        "goals.horizon_append", "Horizon append identity policy", "memory",
+        "Legacy rebuilds changed lists. Preserve retains surviving IDs, links and origins; only new entries can receive provenance when recording is enabled.",
+        "enum", ("modes", "horizon_append"), ("defaults", "system_profile", "horizon_append"),
+        "SET_HORIZON_APPEND({value})", allowed_values=("legacy", "preserve"),
+        compatibility_default="legacy", lock_key="execution", operator_only=True, gui_tier="advanced",
+        apply_timing="next_append", notes="No retroactive recovery of lost identities. Normalization may revise text and clear stale writer claims. Explicit replacements and hierarchy synchronization retain their separate policies.",
+    ),
+    _setting(
         "goals.horizon_sync", "Hierarchy to horizon synchronization", "memory",
-        "Legacy replaces four horizon lists from hierarchy levels; preserve keeps explicit horizon lists and hierarchy separate.",
+        "Legacy replaces four horizon lists from hierarchy levels; preserve skips all hierarchy-to-horizon updates, including previously derived entries.",
         "enum", ("modes", "horizon_sync"), ("defaults", "system_profile", "horizon_sync"),
         "SET_HORIZON_SYNC({value})", allowed_values=("legacy", "preserve"),
         compatibility_default="legacy", lock_key="execution", operator_only=True, gui_tier="advanced",
-        apply_timing="next_hierarchy", notes="Preserve does not merge or rank entries. Existing explicit memory commands still update their own lists.",
+        apply_timing="next_hierarchy", notes="Preserve freezes hierarchy synchronization, not explicit edits. It does not distinguish manual from derived entries, merge or rank them. Existing memory commands still update their own lists.",
     ),
     _setting(
         "conversation.input_recovery", "Durable input recovery", "memory",
@@ -303,6 +445,14 @@ SETTING_DEFINITIONS = (
         "SET_INPUT_RECOVERY({value})", allowed_values=("legacy", "durable"),
         compatibility_default="legacy", lock_key="execution", operator_only=True,
         apply_timing="paused_empty_queue", notes="Session-only; AURORA_INPUT_RECOVERY selects startup mode. Local full message text is stored; no automatic replay.",
+    ),
+    _setting(
+        "conversation.input_recovery_archives", "Recovery archive support", "memory",
+        "Off preserves v1/v2-only startup. Verified permits v3 referenced archives, verifying all segments before admission/publication. Enabling does not activate an archive or replay input.",
+        "enum", ("modes", "input_recovery_archives"), (),
+        "SET_INPUT_RECOVERY_ARCHIVES({value})", allowed_values=("off", "verified"),
+        compatibility_default="off", lock_key="execution", operator_only=True, gui_tier="advanced",
+        apply_timing="paused_empty_queue", notes="Session-only setter; AURORA_INPUT_RECOVERY_ARCHIVES selects startup support. Keep verified configured when restarting a v3 store. Disabling on active v3 is rejected; no automatic downgrade.",
     ),
     _setting(
         "memory.journal_order", "Journal snapshot selection", "memory",
@@ -319,6 +469,14 @@ SETTING_DEFINITIONS = (
         "SET_COMPLETED_GOAL_PROJECTION({value})", allowed_values=("legacy", "annotate", "linked"),
         compatibility_default="legacy", lock_key="execution", operator_only=True,
         apply_timing="next_memory_projection", notes="Session-only, legacy default. Linked view lazily creates identity metadata; text lists remain unchanged. Versioned task saves preserve links.",
+    ),
+    _setting(
+        "goals.inferred_policy", "Narrative-derived goals", "memory",
+        "Legacy promotes narrative keywords into Apriority goals. Explicit-only accepts explicit goal sections/commands and labels retained generic goals as unverified; it never deletes or completes them.",
+        "enum", ("modes", "inferred_goal_policy"), (),
+        "SET_INFERRED_GOAL_POLICY({value})", allowed_values=("legacy", "explicit_only"),
+        compatibility_default="legacy", lock_key="execution", operator_only=True,
+        apply_timing="next_memory_projection", notes="Session-only; AURORA_INFERRED_GOAL_POLICY selects startup mode. Applies to subsequent promotion and projection, not stored goals or outcome verification.",
     ),
     _setting(
         "goals.save_format", "Goal save format", "memory",
@@ -726,12 +884,21 @@ SETTING_DEFINITIONS = (
     ),
     _setting(
         "capture.target", "Capture target", "capture",
-        "Choose primary monitor, virtual desktop or foreground window for verified geometry.",
+        "Choose primary monitor, virtual desktop, foreground window or its client area for verified geometry.",
         "enum", ("modes", "capture_target"), ("defaults", "system_profile", "capture_target"),
-        "SET_CAPTURE_TARGET({value})", allowed_values=("legacy_options", "primary", "virtual", "foreground"),
+        "SET_CAPTURE_TARGET({value})", allowed_values=("legacy_options", "primary", "virtual", "foreground", "foreground_client"),
         compatibility_default="legacy_options", lock_key="screenshot_interval", gui_tier="advanced", risk_class="advanced",
         apply_timing="next_verified_acquisition",
         notes="legacy_options resolves existing flags: native cursor first (primary), current window next, then entire screen. Legacy geometry ignores this selector. Foreground is a desktop crop; overlapping windows may be visible.",
+    ),
+    _setting(
+        "capture.resize_policy", "Capture resize", "capture",
+        "Stretch keeps the legacy canvas; fit preserves proportions within that canvas without padding. Verified geometry only.",
+        "enum", ("modes", "capture_resize_policy"), ("defaults", "system_profile", "capture_resize_policy"),
+        "SET_CAPTURE_RESIZE_POLICY({value})", allowed_values=("stretch", "fit"),
+        compatibility_default="stretch", lock_key="screenshot_interval", gui_tier="advanced", risk_class="advanced",
+        apply_timing="next_verified_acquisition",
+        notes="Policy is frozen in each frame. Fit redraws the static overlay on the actual canvas; pixel rounding is recorded in its transform. Legacy geometry keeps its existing resize path.",
     ),
     _setting(
         "capture.request_timeout_seconds", "Capture request timeout (s; 0 = unlimited)", "capture",
@@ -889,6 +1056,18 @@ def list_setting_definitions(
 
 def coerce_setting_value(key: Any, value: Any, *, for_readback: bool = False) -> Any:
     definition = resolve_setting_definition(key)
+    if definition.key == 'context.card_projection':
+        from aurora_card_projection import normalize_projection
+        try:return normalize_projection(value)
+        except ValueError as error:raise InvalidSettingValueError(str(error)) from error
+    if definition.key == 'context.navigation':
+        from aurora_navigation_context import normalize_navigation
+        try:return normalize_navigation(value)
+        except ValueError as error:raise InvalidSettingValueError(str(error)) from error
+    if definition.key == 'context.model_limits':
+        from aurora_context_accounting import normalize_limits
+        try:return normalize_limits(value)
+        except ValueError as error:raise InvalidSettingValueError(str(error)) from error
     if isinstance(value, str) and not for_readback:
         value = dict(definition.value_aliases).get(value.strip().lower(), value)
     if definition.value_type == "boolean":

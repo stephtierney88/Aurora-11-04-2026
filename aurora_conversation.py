@@ -10,6 +10,7 @@ import re
 import threading
 import uuid
 from aurora_history_controls import message_revision
+from aurora_conversation_cards import export_card, card_text, CARD_VIEW_BYTES
 from collections import OrderedDict
 
 MAX_VIEW_CHARS = 256_000
@@ -34,10 +35,11 @@ def message_key(entry):
 
 
 def build_conversation_view(entries, *, source, max_chars=MAX_VIEW_CHARS,
-                            max_message_chars=MAX_MESSAGE_CHARS, max_rows=MAX_VIEW_ROWS):
+                            max_message_chars=MAX_MESSAGE_CHARS, max_rows=MAX_VIEW_ROWS, policy_mode=None, decay=None):
     """Export newest retained rows without image bytes or silent truncation."""
     entries = [entry for entry in entries if isinstance(entry, dict)]
     rows, used, clipped = [], 0, 0
+    card_remaining = CARD_VIEW_BYTES
     for entry in reversed(entries[-max_rows:]):
         content = entry.get("content", {})
         kind = content.get("type", "text") if isinstance(content, dict) else "text"
@@ -57,7 +59,10 @@ def build_conversation_view(entries, *, source, max_chars=MAX_VIEW_CHARS,
         used += len(text)
         rows.append({"role": str(entry.get("role", "unknown")), "text": text,
                      "message_id": message_key(entry), "revision": message_revision(entry), "exemption": str(entry.get("Exemption", "")),
-                     "pinned": entry.get("Exemption") in {"Pinned", "PinnedInfo", "Init", "Handoff"},
+                     "pinned": entry.get('pinned') is True or entry.get("Exemption") in {"Pinned", "PinnedInfo", "Init", "Handoff"},
+                     "important": entry.get('important') is True,
+                     "context_policy": copy.deepcopy(entry.get('context_policy',{})),
+                     "policy_modified_at": entry.get('policy_modified_at',''),"policy_modified_by":entry.get('policy_modified_by',''),
                      "token_count": entry.get("token_count") if isinstance(entry.get("token_count"), (int, float)) and math.isfinite(entry["token_count"]) else None,
                      "original_chars": len(str(content.get("text", ""))) if isinstance(content, dict) and kind != "image" else len(text),
                      "timestamp": str(entry.get("timestamp", "")), "kind": kind,
@@ -66,6 +71,12 @@ def build_conversation_view(entries, *, source, max_chars=MAX_VIEW_CHARS,
                      "edited_by": str(entry.get("edited_by", "")), "edited_at": str(entry.get("edited_at", "")),
                      "created_by": str(entry.get("created_by", "")),
                      "shortened": shortened})
+        if kind == 'text':
+            rows[-1]['card'], card_bytes = export_card(entry, remaining=card_remaining)
+            card_remaining -= card_bytes
+        if policy_mode is not None:
+            from aurora_message_policy import policy_readback
+            rows[-1]['policy_readback']=policy_readback(entry,mode=policy_mode,settings=decay or {},now=(decay or {}).get('observed_at'))
     rows.reverse()
     result = {"source": source, "rows": rows, "total": len(entries),
               "omitted": len(entries) - len(rows), "shortened": clipped}
@@ -73,15 +84,15 @@ def build_conversation_view(entries, *, source, max_chars=MAX_VIEW_CHARS,
     return result
 
 
-def build_conversation_snapshot(history_read_state, current_entries=None, *, archive=None, decay=None, models=None):
+def build_conversation_snapshot(history_read_state, current_entries=None, *, archive=None, decay=None, models=None, policy_mode="legacy"):
     """Current means eligible history now, not the exact last provider payload."""
     current = (history_read_state.get("recent_prompt_history", [])
                if current_entries is None else current_entries)
     result = {"schema_version": "aurora_conversation_v1",
-            "current": build_conversation_view(current, source="current_context_window"),
+            "current": build_conversation_view(current, source="current_context_window",policy_mode=policy_mode,decay=decay),
             "retained": build_conversation_view(history_read_state.get("history_store", []),
-                                                source="retained_runtime_history"),
-            "decay": dict(decay or {}), "models": dict(models or {})}
+                                                source="retained_runtime_history",policy_mode=policy_mode,decay=decay),
+            "decay": dict(decay or {}), "models": dict(models or {}), "policy_mode":policy_mode}
     current_ids = {message_key(row) for row in current if isinstance(row, dict)}
     for view in (result["current"], result["retained"]):
         for row in view["rows"]:
@@ -92,7 +103,7 @@ def build_conversation_snapshot(history_read_state, current_entries=None, *, arc
     return result
 
 
-def conversation_text(view, *, show_time=True, show_model=True, show_edits=True, show_metadata=False, decay=None):
+def conversation_text(view, *, show_time=True, show_model=True, show_edits=True, show_metadata=False, decay=None, card_view='Original', card_missing='next_available'):
     blocks = []
     for row in view.get("rows", []):
         details = []
@@ -107,7 +118,7 @@ def conversation_text(view, *, show_time=True, show_model=True, show_edits=True,
             details.append("last edited by " + row["edited_by"] + (" · " + row["edited_at"] if show_time and row.get("edited_at") else ""))
         if show_metadata:
             details.extend(message_metadata(row, decay or {}))
-        text = row["text"]
+        text = card_text(row, card_view,missing_view=card_missing)
         legacy_prefix = "[" + str(row.get("timestamp", "")) + "] "
         if row.get("timestamp") and text.startswith(legacy_prefix):
             text = text[len(legacy_prefix):]
@@ -124,7 +135,15 @@ def message_metadata(row, decay):
         details.append(row["exemption"])
     important = row.get("exemption") in {"Pinned", "Init", "Special", "Handoff"}
     prefix = "important" if important else "ordinary"
-    if row.get("kind") == "image":
+    policy=row.get('policy_readback') or {}
+    if policy.get('mode')=='explicit' and row.get('context_policy'):
+        actual=policy['decay'];values=policy['effective']
+        details.append('age expiry: off' if not actual['enabled'] else f"age expiry: {actual['threshold_minutes']} min (x{actual['multiplier']:.2g}); checked on append")
+        details.append(f"include: {values['inclusion']} / place: {values['placement']}")
+        protected=', '.join(key for key,value in policy['protection'].items() if value)
+        details.append('protected from: '+(protected or 'none'))
+        details.append(f"importance {values['importance']} / relevance {values['relevance']}")
+    elif row.get("kind") == "image":
         details.append("decay: image retention policy")
     elif prefix + "_enabled" not in decay:
         details.append("decay: unknown")
@@ -148,6 +167,7 @@ def message_metadata(row, decay):
                         details.append(f"{remaining:.1f} min to threshold")
                 except (ValueError, TypeError, KeyError):
                     pass
+    if row.get('context_policy') and policy.get('mode')=='legacy':details.append('saved message overrides inactive (legacy mode)')
     if row.get("retained") is False:
         details.append(row.get("removal_reason") or "no longer retained")
     elif row.get("in_current") is False:
@@ -236,15 +256,17 @@ class ConversationArchive:
 
     def _bound(self):
         def size(record):
-            return len(record["original"]["text"]) + len(record["latest"]["text"])
+            return sum(len(row['text']) + len(json.dumps(row.get('card', {}),ensure_ascii=False))
+                       for row in (record['original'], record['latest']))
         total = sum(size(record) for record in self.records.values())
         while self.records and (len(self.records) > self.max_rows or total > self.max_chars):
             _, record = self.records.popitem(last=False)
             total -= size(record)
             self.evicted += 1
-        total = sum(len(row["text"]) for row in self.events)
+        total = sum(len(row['text']) + len(json.dumps(row.get('card', {}),ensure_ascii=False)) for row in self.events)
         while self.events and (len(self.events) > self.max_rows or total > self.max_chars):
-            total -= len(self.events.pop(0)["text"])
+            row = self.events.pop(0)
+            total -= len(row['text']) + len(json.dumps(row.get('card', {}),ensure_ascii=False))
             self.evicted += 1
 
     def snapshot(self, current_ids):
@@ -275,16 +297,55 @@ CONVERSATION_ARCHIVE = ConversationArchive(enabled=os.getenv("AURORA_CONVERSATIO
 VIEW_MODES = ("Current context", "Retained messages", "SHOW_ALL", "SHOW_ALL_IN_ORDER", "SHOW_ALL_FULL_TRANSCRIPT")
 
 
+def _copy_view_rows(rows):
+    """Detach plain exported containers without memo lookups for immutable leaves.
+
+    Preserve shared references/cycles. Unsupported types never invoke hooks during
+    the fast attempt; the original deepcopy contract handles them once instead.
+    This is a per-call copy, not a cache of history or current source authority.
+    """
+    class NotPlainView(Exception):
+        pass
+
+    memo = {}
+    atomic = {str, int, float, bool, type(None)}
+
+    def clone(value):
+        kind = type(value)
+        if kind in atomic:
+            return value
+        if kind not in (dict, list):
+            raise NotPlainView()
+        identity = id(value)
+        if identity in memo:
+            return memo[identity]
+        result = {} if kind is dict else []
+        memo[identity] = result
+        if kind is dict:
+            for key, item in value.items():
+                if type(key) is not str:
+                    raise NotPlainView()
+                result[key] = clone(item)
+        else:
+            result.extend(clone(item) for item in value)
+        return result
+
+    try:
+        return clone(rows)
+    except NotPlainView:
+        return copy.deepcopy(rows)
+
+
 def select_conversation_rows(snapshot, mode, *, include_system=False, include_commands=False):
     archive = snapshot.get("archive", {})
     if mode in VIEW_MODES[2:]:
         key = {"SHOW_ALL": "latest", "SHOW_ALL_IN_ORDER": "original", "SHOW_ALL_FULL_TRANSCRIPT": "events"}[mode]
-        rows = copy.deepcopy(archive.get(key, []))
+        rows = _copy_view_rows(archive.get(key, []))
         note = archive.get("coverage", "Session archive unavailable; old deleted text cannot be reconstructed.")
         note += f" Evicted archive records/events: {archive.get('evicted', 0)}."
     else:
         view = snapshot.get("retained" if mode == "Retained messages" else "current", {})
-        rows = copy.deepcopy(view.get("rows", []))
+        rows = _copy_view_rows(view.get("rows", []))
         note = ("Eligible conversation now, not the exact last request." if mode == "Current context" else "Retained runtime messages; some are outside current context.")
         note += f" Display: {view.get('omitted', 0)} omitted, {view.get('shortened', 0)} shortened."
     shown = []
@@ -295,6 +356,25 @@ def select_conversation_rows(snapshot, mode, *, include_system=False, include_co
             row["text"] = re.sub(r"(?ims)^\s*(?:executed )?commands?\s*:.*?(?=^\s*(?:observation|scene|tasks|goals|thoughts|response|narrative|summary)\s*:|\Z)", "[Commands hidden — view options]\n", row.get("text", ""))
         shown.append(row)
     return shown, note
+
+
+def resolve_conversation_source_row(snapshot, mode, displayed_row):
+    """Resolve a visible row to its unfiltered, bounded source revision.
+
+    Display placeholders must never become editable message text. Stay in the
+    same view so original/event rows retain their read-only provenance.
+    """
+    if not displayed_row or not displayed_row.get("message_id"):
+        return None
+    rows, _ = select_conversation_rows(snapshot, mode, include_system=True, include_commands=True)
+    matches = [row for row in rows if row.get("message_id") == displayed_row["message_id"]]
+    if len(matches) != 1:
+        return None
+    source = matches[0]
+    identity = ("revision", "kind", "retained", "historical_revision", "event", "shortened", "card")
+    if any(source.get(key) != displayed_row.get(key) for key in identity):
+        return None
+    return source
 
 
 def estimate_model_windows(rows, models, budgets=None):

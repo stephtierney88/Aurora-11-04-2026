@@ -10,6 +10,7 @@ import copy
 import datetime
 import hashlib
 import json
+import locale
 import math
 import os
 import random
@@ -63,6 +64,8 @@ HISTORY_COMMANDS = {
     "CLEAR_NONPIN": "clear_unprotected", "CLEAR_INIT": "clear_init", "CLEAR_PIN": "clear_pin",
     "CLEAR_HANDOFF": "clear_handoff", "EDIT_MSGS": "edit", "DELETE_MSG": "delete",
     "SAVECH": "save", "DHISTORY": "show", "UPDATE_MESSAGE": "update_message",
+    "RETRIEVE_HANDOFF": "load_handoff", "CHECK_PREVIOUS_HANDOFF": "load_handoff",
+    "SET_MESSAGE_POLICY": "message_policy", "SHOW_MESSAGE_POLICY": "show_policy",
 }
 PROTECTED_EXEMPTIONS = {"Pinned", "Init", "Handoff"}
 _LEGACY_PREFIXES = (("Pinned Init summary", "Init"), ("Pinned Handoff context", "Handoff"), ("Exemption", "Pinned"))
@@ -83,12 +86,68 @@ def history_exemption(entry):
     return next((kind for prefix, kind in _LEGACY_PREFIXES if text.startswith(prefix)), "None")
 
 
+def prompt_history_entry(entry):
+    """Project legacy text without rewriting retained records or inventing dates."""
+    if isinstance(entry.get("content"), str):
+        return dict(entry, content={"type": "text", "text": entry["content"]},
+                    Exemption=history_exemption(entry))
+    return entry
+
+
+def read_handoff_source(path):
+    """Read exact source bytes; new UTF-8 files and host-encoded legacy files work."""
+    path = Path(path).resolve()
+    with path.open("rb") as source:
+        before = os.fstat(source.fileno())
+        raw = source.read()
+        after = os.fstat(source.fileno())
+    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or len(raw) != after.st_size:
+        raise ValueError("Handoff file changed while reading; retry explicitly.")
+    encoding = "utf-8-sig"
+    try:
+        decoded = raw.decode(encoding)
+    except UnicodeDecodeError:
+        encoding = locale.getpreferredencoding(False)
+        decoded = raw.decode(encoding)  # Strict: never silently replace source text.
+    # Match text-mode universal newlines and boundary trimming from the old loader.
+    text = decoded.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        raise ValueError("Handoff file is empty; no context was loaded.")
+    return text, {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest(),
+                  "size_bytes": len(raw), "mtime_ns": after.st_mtime_ns, "encoding": encoding}
+
+
+def handoff_duplicate(entries, text):
+    """Keep legacy prefix suppression, including timestamped canonical imports."""
+    prefix = "Pinned Handoff context: " + text
+    for index, entry in enumerate(entries):
+        candidate = re.sub(r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*", "", history_text(entry))
+        if candidate.startswith(prefix):
+            return index
+    return None
+
+
 def parse_history_arguments(name, args):
     name = name.upper()
     operation = HISTORY_COMMANDS[name]
     args = list(args)
     if any(not isinstance(arg, str) for arg in args):
         raise ValueError(f"{name} arguments must be strings.")
+    if operation in {'message_policy','show_policy'}:
+        expected=3 if operation=='message_policy' else 1
+        if len(args)!=expected or not re.fullmatch(r'[A-Za-z0-9:_-]{1,160}',args[0]):
+            raise ValueError(name+' requires a message ID'+(', revision and policy JSON (plain object or base64url).' if expected==3 else '.'))
+        result=dict(operation=operation,message_id=args[0])
+        if expected==3:
+            from aurora_message_policy import decode_policy
+            if not re.fullmatch('[0-9a-f]{64}',args[1]):raise ValueError('Use the current message revision.')
+            result.update(revision=args[1],policy=decode_policy(args[2]))
+        return result
+    if operation == "load_handoff":
+        maximum = 0 if name == "CHECK_PREVIOUS_HANDOFF" else 1
+        if len(args) > maximum or (args and (not args[0].strip() or "\x00" in args[0])):
+            raise ValueError(f"{name} takes " + ("no arguments." if not maximum else "one optional non-empty filename."))
+        return {"operation": operation, "file_name": args[0].strip() if args else None}
     if operation in {"replace_init", "pin"}:
         text = " ".join(args).strip()
         if not text:
@@ -144,7 +203,7 @@ def history_version(entries):
 def message_revision(entry):
     """Content/identity revision; unrelated appends do not invalidate an open editor."""
     return history_version([{key: entry.get(key) for key in
-        ("message_id", "content", "Exemption", "pin_state_explicit", "edited_by", "edited_at")}])
+        ("message_id", "content", "Exemption", "pin_state_explicit", "edited_by", "edited_at", "context_policy", "policy_modified_at", "policy_modified_by")}])
 
 
 def build_update_message_command(row, text, pin="keep"):
@@ -164,12 +223,13 @@ def history_summary(entries):
             "protected_count": sum(history_exemption(row) in PROTECTED_EXEMPTIONS for row in entries)}
 
 
-def plan_history_change(entries, options, *, new_entry=None, sample=random.sample, editor=None, edited_at=None):
+def plan_history_change(entries, options, *, new_entry=None, sample=random.sample, editor=None, edited_at=None, policy_mode="legacy"):
     """Plan against positions, preserving equal-valued duplicates and stable order."""
     result = copy.deepcopy(entries)
     operation = options["operation"]
     remove, edited = set(), []
-    protected = [index for index, row in enumerate(entries) if history_exemption(row) in PROTECTED_EXEMPTIONS]
+    from aurora_message_policy import protected_for, validate_population, policy_values
+    protected = [index for index, row in enumerate(entries) if protected_for(row,"clear",policy_mode)]
     protected_set = set(protected)
     other = [index for index in range(len(entries)) if index not in protected_set]
     if operation == "clear_unprotected":
@@ -194,6 +254,17 @@ def plan_history_change(entries, options, *, new_entry=None, sample=random.sampl
         remove = {index for index, row in enumerate(entries) if row.get("timestamp") == options["timestamp"]}
         if not remove:
             raise ValueError("No history message has the requested timestamp.")
+    elif operation == 'message_policy':
+        matches=[i for i,row in enumerate(result) if row.get('message_id')==options['message_id']]
+        if len(matches)!=1:raise ValueError('Message missing or ambiguous; refresh before changing policy.')
+        index=matches[0];entry=result[index]
+        if message_revision(entry)!=options['revision']:raise ValueError('Message changed; refresh its revision.')
+        if history_exemption(entry) in {'Init','PinnedInfo'}:raise ValueError('Managed Init/PinnedInfo use their dedicated controls.')
+        if entry.get('context_policy',{})!=options['policy']:
+            entry['context_policy']=copy.deepcopy(options['policy'])
+            entry.update(policy_modified_by=str(editor or 'unknown'),policy_modified_at=str(edited_at or 'unknown'))
+            validate_population(result)
+            edited.append(index)
     elif operation == "update_message":
         matches = [i for i, row in enumerate(result) if row.get("message_id") == options["message_id"]]
         if len(matches) != 1:
@@ -225,13 +296,20 @@ def plan_history_change(entries, options, *, new_entry=None, sample=random.sampl
                 result[index]["edited_by"] = str(editor)
                 result[index]["edited_at"] = str(edited_at or "unknown")
             edited.append(index)
-    if operation in {"pin", "replace_init"}:
+    if policy_mode == 'explicit' and operation.startswith('clear_'):
+        # Explicit immunity covers targeted/percentage clears. Inherited legacy
+        # exemptions retain their original operation semantics.
+        remove = {index for index in remove if policy_values(entries[index], policy_mode)['protect_clear'] is not True}
+    if policy_mode=='explicit' and any(protected_for(entries[index],'delete',policy_mode) for index in remove):
+        raise ValueError('Deletion-protected message selected; clear its explicit protect_delete flag first. No changes applied.')
+    if operation in {"pin", "replace_init", "load_handoff"}:
         if new_entry is None:
             raise ValueError("A prepared history entry is required.")
         result.append(copy.deepcopy(new_entry))
+    if policy_mode=="explicit":validate_population([row for i,row in enumerate(result) if i not in remove])
     return [row for i, row in enumerate(result) if i not in remove], {
         "removed_count": len(remove), "edited_count": len(set(edited)),
-        "added_count": int(operation in {"pin", "replace_init"}), "selection": options.get("selection", ""),
+        "added_count": int(operation in {"pin", "replace_init", "load_handoff"}), "selection": options.get("selection", ""),
     }
 
 
@@ -285,6 +363,21 @@ def save_history_export(entries, prefix, *, now=None):
 
 def describe_history_contract(name):
     operation = HISTORY_COMMANDS[name.upper()]
+    if operation in {'message_policy','show_policy'}:
+        parameters=[{'name':'message_id','type':'string','required':True}]
+        if operation=='message_policy':parameters += [{'name':'revision','type':'string','required':True},{'name':'policy_json_or_base64url','type':'string','required':True}]
+        return dict(parameter_validation='pre_dispatch',parameters=parameters,
+            effects='Read or replace explicit per-message policy through the shared history authority.',
+            semantics='SHOW_MESSAGE_POLICY gives revision and operation-specific readback. SET_MESSAGE_POLICY uses current ID/revision and JSON or base64url JSON; {} resets overrides. Effects require context.message_policy=explicit. No stored reordering or role change; stale mutations fail atomically.',
+            result=dict(protocol=HISTORY_RESULT_SCHEMA,receipt_field='history_command_results',failure_policy='No partial mutation or automatic retry; changed policy cancels stale inference.',verification='Before/after history versions and policy readback.'))
+    if operation == "load_handoff":
+        return {"parameter_validation": "pre_dispatch", "parameters": [] if name.upper() == "CHECK_PREVIOUS_HANDOFF" else [
+            {"name": "filename", "type": "string", "required": False, "omitted": "previous_day_file"}],
+            "effects": "Load a typed Handoff through the shared history authority; no inference or command execution from file text.",
+            "semantics": "RETRIEVE_HANDOFF([filename]) imports a local continuity brief; omitted filename searches yesterday. CHECK_PREVIOUS_HANDOFF() keeps its no-file no-op. UTF-8 and host-encoded legacy files are supported. Legacy prefix duplicate suppression and explicit-import behavior independent of automatic storage gates remain. Recency and decay policies still apply.",
+            "result": {"protocol": HISTORY_RESULT_SCHEMA, "receipt_field": "history_command_results",
+                       "failure_policy": "Failed reads/cancellation do not append; failures stop the batch. Changed history cancels stale model work and invalidates active Responses continuation. Duplicates do neither.",
+                       "verification": "Before/after versions, added IDs, duplicate identity and exact source byte hash. Import is not guaranteed inclusion in future requests."}}
     if operation == "update_message":
         return {"parameter_validation": "pre_dispatch", "parameters": [
             {"name": "message_id", "type": "string", "required": True},

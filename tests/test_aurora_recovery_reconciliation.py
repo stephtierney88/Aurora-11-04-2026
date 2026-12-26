@@ -162,4 +162,142 @@ class ReconciliationTests(unittest.TestCase):
         self.assertIn('evidence_version',reviewed_command_description('RECONCILE_INPUT_DELIVERY')['signature'])
 
 
+class OwnerReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='aurora-owner-release-')
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name)/'recovery.json'
+        self.log = Path(self.temp.name)/'absent-receipts.jsonl'
+        self.store = InputRecovery(self.path)
+        self.addCleanup(self.store.close)
+        self.identity = dict(client_id='fixture', request_id='owner-request', message_id='owner-message')
+        self.store.admit('PRIVATE_OWNER_RELEASE_TEXT', self.identity)
+        self.store.claim([self.identity])
+
+    def row(self):
+        return self.store.snapshot()['entries'][0]
+
+    def release(self, **kwargs):
+        with patch('aurora_input_recovery.os.replace', side_effect=OSError('fixture abandonment write')):
+            with self.assertRaisesRegex(OSError, 'fixture abandonment write'):
+                self.store.abandon_claims([self.identity], **kwargs)
+
+    def preview(self):
+        row = self.row()
+        return self.store.preview_reconciliation(row['entry_id'], row['version'], self.log)
+
+    def apply(self, preview=None, **kwargs):
+        p = preview or self.preview()
+        return self.store.reconcile_delivery(p['entry_id'], p['version'], p['evidence_version'], self.log, **kwargs)
+
+    def test_missing_receipts_or_idle_claim_alone_are_not_evidence(self):
+        with self.assertRaisesRegex(ValueError, 'owner-release evidence'):
+            self.preview()
+        self.release()  # Existing caller behavior cannot assert an undispatched owner.
+        with self.assertRaisesRegex(ValueError, 'owner-release evidence'):
+            self.preview()
+        self.assertNotIn('reconciliation_preview_command', self.row())
+
+    def test_preview_is_metadata_only_nonmutating_and_session_scoped(self):
+        before = self.path.read_bytes()
+        self.release(undispatched=True)
+        p = self.preview()
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(p['before']['phase'], 'claimed')
+        self.assertEqual(p['after'], dict(phase='not_sent', sequence=0, request_started=False))
+        self.assertEqual(p['evidence']['kind'], 'undispatched_owner_release')
+        self.assertFalse(p['coverage']['survives_restart'])
+        self.assertFalse(self.log.exists())
+        self.assertNotIn('PRIVATE_OWNER_RELEASE_TEXT', json.dumps(p))
+        self.assertNotIn(str(self.path.parent), json.dumps(p))
+        self.assertEqual(self.row()['reconciliation_preview_command'],
+                         f"PREVIEW_INPUT_RECONCILIATION({p['entry_id']},{p['version']})")
+
+    def test_apply_preserves_identity_and_requires_separate_retry(self):
+        self.release(undispatched=True)
+        before, p = self.row(), self.preview()
+        self.apply(p)
+        after = self.row()
+        for key in ('identity', 'original_identity', 'text', 'attempt', 'turn_id', 'sequence'):
+            self.assertEqual(after[key], before[key])
+        self.assertEqual(after['phase'], 'not_sent')
+        self.assertNotIn('reconciliation_preview_command', after)
+        self.assertFalse(self.store.admit(before['text'], self.identity))
+        with self.assertRaises(ValueError):
+            self.store.admit('different payload', self.identity)
+        with self.assertRaises(ValueError):
+            self.apply(p)
+        retried = self.store.act(after['entry_id'], after['version'], retry=True)
+        self.assertEqual(retried['attempt'], 2)
+        self.assertNotEqual(retried['identity'], self.identity)
+
+    def test_restart_discards_release_evidence_and_preserves_uncertainty(self):
+        self.release(undispatched=True)
+        old = self.preview()
+        self.store.close()
+        self.store = InputRecovery(self.path)
+        self.addCleanup(self.store.close)
+        row = self.row()
+        self.assertEqual(row['phase'], 'uncertain')
+        self.assertNotIn('reconciliation_preview_command', row)
+        with self.assertRaises(ValueError): self.apply(old)
+        with self.assertRaises(ValueError): self.preview()
+        with self.assertRaisesRegex(ValueError, 'uncertain'):
+            self.store.act(row['entry_id'], row['version'], retry=True)
+
+    def test_changed_delivery_invalidates_owner_release(self):
+        self.release(undispatched=True)
+        p = self.preview()
+        self.store.delivery([self.identity], 'preparing', 'new-turn', 1, False)
+        self.assertNotIn('reconciliation_preview_command', self.row())
+        with self.assertRaises(ValueError): self.apply(p)
+        self.assertFalse(self.store._undispatched_claim_releases)
+
+    def test_unrelated_admission_preserves_exact_release_version(self):
+        self.release(undispatched=True)
+        p = self.preview()
+        self.store.admit('unrelated', dict(self.identity, request_id='other'))
+        self.assertEqual(self.preview()['evidence_version'], p['evidence_version'])
+        self.apply(p)
+        self.assertEqual(self.row()['phase'], 'not_sent')
+
+    def test_failed_apply_keeps_file_and_release_candidate(self):
+        self.release(undispatched=True)
+        p, before = self.preview(), self.path.read_bytes()
+        with patch('aurora_input_recovery.os.replace', side_effect=OSError('fixture repair failure')):
+            with self.assertRaises(OSError): self.apply(p)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.preview()['evidence_version'], p['evidence_version'])
+        self.assertFalse(list(self.path.parent.glob('.aurora-input-*.tmp')))
+
+    def test_cancelled_or_wrong_evidence_cannot_publish(self):
+        self.release(undispatched=True)
+        p, before = self.preview(), self.path.read_bytes()
+        def cancelled(): raise RuntimeError('fixture cancellation')
+        with self.assertRaises(RuntimeError): self.apply(p, before_publish=cancelled)
+        changed = dict(p, evidence_version='0'*64)
+        with self.assertRaises(ValueError): self.apply(changed)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(self.row()['phase'], 'claimed')
+
+    def test_postcommit_lost_ack_does_not_create_release_candidate(self):
+        publish = self.store._publish
+        def commit_then_fail(rows, **kwargs):
+            publish(rows, **kwargs)
+            raise OSError('fixture after commit')
+        with patch.object(self.store, '_publish', side_effect=commit_then_fail):
+            with self.assertRaises(OSError):
+                self.store.abandon_claims([self.identity], undispatched=True)
+        self.assertEqual(self.row()['phase'], 'not_sent')
+        self.assertFalse(self.store._undispatched_claim_releases)
+        with self.assertRaises(ValueError): self.preview()
+
+    def test_closed_store_cannot_supply_release_proof(self):
+        self.release(undispatched=True)
+        p = self.preview()
+        self.store.close()
+        with self.assertRaises(ValueError): self.apply(p)
+        self.assertNotIn('reconciliation_preview_command', self.row())
+
+
 if __name__=='__main__':unittest.main()

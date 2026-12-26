@@ -1,5 +1,9 @@
 # Aurora adaptive reasoning
 
+## November 10 — optional navigation replacement/removal (Implementation148)
+
+The existing `context.navigation` JSON now accepts `responses_policy: fresh_chain_on_change`; default `reject` preserves its old gate. Unchanged selected cards are inherited once. On explicit replacement/removal, the next request starts a fresh chain from current assembled Aurora context without `previous_response_id`. No provider records are deleted, prior commands replayed, or uncertain sessions silently reset. Local history does not reconstruct encrypted/provider-only reasoning; cache continuity can change. Effort selection re-applies against the fresh request's base and one-turn restoration remains. Off needs this policy too while removing a retained card, or use explicit `RESET_RESPONSES_SESSION()`. Prompt-filter parity remains separately gated. See `docs/notes/aurora_navigation_card.md` and148 review for offline evidence and scope.
+
 Updated September 6, 2026. Implementation 09 adds an opt-in Astra Responses transport. Chat Completions remains the startup default. This reference describes Aurora's controller, not a mechanism for changing a running Codex inference.
 
 ## Queued plan contract — Implementation 11

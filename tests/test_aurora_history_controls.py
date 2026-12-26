@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import aurora_history_controls as history
+import aurora_message_policy as message_policy
 import test_aurora_command_ingress as ingress
 from aurora_command_contracts import describe_command_contract
 from aurora_runtime_work import WorkCancelled
@@ -96,7 +97,7 @@ class HistoryPlanTests(unittest.TestCase):
         self.assertEqual(history.history_exemption(row("unrelated", "Image")), "Image")
 
     def test_all_history_bindings_have_reviewed_contracts(self):
-        self.assertEqual(len(history.HISTORY_COMMANDS), 14)
+        self.assertEqual(len(history.HISTORY_COMMANDS), 18)
         for name in history.HISTORY_COMMANDS:
             self.assertEqual(describe_command_contract(name)["result"]["receipt_field"], "history_command_results")
 
@@ -184,11 +185,13 @@ class HistoryRuntimeTests(unittest.TestCase):
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
         self.scope = s = self.fixture.scope
+        s.update(MESSAGE_POLICY_MODE='legacy', message_policy=message_policy,MAX_TEXT_CONTEXT_MESSAGES=30,MAX_IMAGE_CONTEXT_MESSAGES=4)
+        s.update(transcript_runtime=SimpleNamespace(observe_suppressed=lambda *a,**k:None),sys=__import__('sys'),__name__=__name__)
         self.store = []
         self.invalidations = []
         self.provider_state = {"previous_response_id": "", "status": "idle"}
         s.update({name: getattr(history, name) for name in ["HISTORY_RESULT_SCHEMA", "parse_history_arguments", "history_exemption",
-                                                         "history_text", "history_summary", "plan_history_change", "save_history_export"]})
+                                                         "history_text", "history_summary", "plan_history_change", "save_history_export", "prompt_history_entry"]})
         s.update(copy=copy, GOAL_LOCK=threading.RLock(), HISTORY_LOCK=threading.RLock(), enable_important_messages=True, ADD_IMSGS_TO_HISTORY=True,
                  ensure_message_ids=ensure_message_ids, CONVERSATION_ARCHIVE=ConversationArchive(),
                  enable_unimportant_messages=True, ADD_UMSGS_TO_HISTORY=True,
@@ -199,6 +202,11 @@ class HistoryRuntimeTests(unittest.TestCase):
                  encode_image_to_base64=lambda path: "image-data", image_detail="low",
                  manage_image_history=lambda *a, **kw: None, clear_last_command_value=lambda: None,
                  safe_print=lambda *a: None)
+        def publish(proposed, operation, **kwargs):
+            if kwargs.get('check'):kwargs['check']()
+            self.store[:]=proposed
+            return {'mode':'legacy','status':'not_recorded'}
+        s['publish_chat_history']=publish
         s["agent_state"].chat_history = self.store
         s["agent_state"].last_key = ""
         s["agent_state"].last_command = ""

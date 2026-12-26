@@ -249,6 +249,34 @@ check('legacy restores view without erasing completion evidence',
       and runtime.agent_state.significant_past_tasks[0]['goal'] == 'Recorded milestone'
       and len(runtime.agent_state.journal_entries) == 10)
 # Explicit identity is optional and survives only identity-aware versioned saves.
+saved_apriority=list(runtime.agent_state.apriority_tasks)
+runtime.agent_state.apriority_tasks[:]=[]
+generic='Resolve the current blocked or missing-state issue'
+run('SET_INFERRED_GOAL_POLICY(legacy)')
+runtime.promote_response_memory({},'The old missing item issue is resolved; we are no longer blocked.')
+check('legacy narrative promotion remains selectable',generic in runtime.agent_state.apriority_tasks)
+run('SET_INFERRED_GOAL_POLICY(explicit_only)')
+retained=list(runtime.agent_state.apriority_tasks)
+runtime.promote_response_memory({},'The old error is resolved; waiting for output is no longer necessary.')
+check('explicit-only does not promote narration or discard old goals',runtime.agent_state.apriority_tasks==retained)
+runtime.promote_response_memory({'apriority_goals':['Explicit section objective']})
+model('ADD_APRIORITY_GOAL("Explicit command objective")')
+check('explicit section and command goals still work',all(x in runtime.agent_state.apriority_tasks
+      for x in ('Explicit section objective','Explicit command objective',generic)))
+runtime.update_pinned_information()
+pinned=next(row for row in runtime.get_chat_history_store() if row.get('Exemption')=='PinnedInfo')
+check('pinned and snapshot label unknown generic origin/freshness',all('origin/freshness unverified' in text
+      and generic in text for text in (runtime.get_history_entry_text(pinned),runtime.build_agent_state_snapshot())))
+check('shared readback reflects new goal policy',runtime.build_registered_settings_runtime_state()['modes']['inferred_goal_policy']=='explicit_only')
+run('SET_GOAL_SAVE_FORMAT(versioned); SAVE_TASKS(inferred-policy.json)')
+runtime.agent_state.apriority_tasks[:]=[]
+run('LOAD_TASKS(inferred-policy.json)')
+check('save/load preserves literal retained goals without projection markup',generic in runtime.agent_state.apriority_tasks
+      and all('origin/freshness' not in value for value in runtime.agent_state.apriority_tasks))
+run('SET_INFERRED_GOAL_POLICY(legacy)')
+check('legacy restores literal projection without deletion',runtime.project_apriority_entries(runtime.agent_state.apriority_tasks)==runtime.agent_state.apriority_tasks)
+runtime.agent_state.apriority_tasks[:]=saved_apriority
+
 run('UPDATE_MID_TERM_CONTEXT("Retained plan;Different plan")')
 def entries(view='medium'):
     return run('SHOW_HORIZON_ENTRIES(' + view + ')')['memory_command_results'][0]['readback']['entries']

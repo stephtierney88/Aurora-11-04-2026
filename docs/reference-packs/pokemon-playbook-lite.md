@@ -1,5 +1,25 @@
 # Pokemon Playbook Lite
 
+## Optional dialogue timing and goal projection (Implementation 96)
+
+For typewriter text, `OBSERVE_SCREEN_QUIET(frame_id,3,0.25,0.5)` can collect at most 12 fresh captures in one standalone command, then return its exact final frame/receipt for the next inference. Requires request-only capture and verified geometry/provenance. Quiet is sampled pixels only, not dialogue completion or absence of choices; inspect before pressing anything. `OBSERVE_SCREEN_CHANGE`, explicit screenshots/settle and heartbeat modes remain. This has guarded offline evidence, not new native gameplay acceptance.
+
+`SET_INFERRED_GOAL_POLICY(explicit_only)` is an operator/session option (startup `AURORA_INFERRED_GOAL_POLICY=explicit_only`) that stops ordinary narrative words like “missing” from creating persistent generic goals. Explicit goals/associated-goal fields still work. Old generic Apriority strings remain labeled origin/freshness unverified; they are not proof of a present blockage. `legacy` restores old promotion/projection. Per-entry provenance and escalation freshness remain future work.
+
+## November 9 — optional client-area fit (Implementation 92)
+
+For a verified emulator target, `SET_CAPTURE_TARGET(foreground_client)` with `SET_CAPTURE_RESIZE_POLICY(fit)` captures the Win32 client and preserves its proportions within the configured maximum canvas. On this host a measured 480×320 FireRed client becomes 1152×768, without the large OS menu/title area. Actual physical crop/scale remain in each frame. `foreground`/`stretch`, old flag resolution and legacy geometry remain; do not generalize this target to browser tasks needing their toolbar. Capture contract (development reference omitted from this snapshot).
+
+The native supervisor accepts explicit `--capture-target foreground_client --capture-resize-policy fit`; its readiness guard requires that exact selected kind plus owned HWND/PID and fresh acquisition. It must not weaken to “any foreground window.” Saved fixtures/defaults without these options keep `foreground`/`stretch`. Live inference starts only after readiness. Grid labels are regenerated for a fit canvas, and guarded checks cover queued-policy freezing, physical origins, cancellation/failure and legacy behavior. Provider overload still stops safely; one-shot recovery is planned (development reference omitted from this snapshot), not silently enabled.
+
+## November 9 — compact Init and task-flow menu taps (Implementation 91)
+
+With `task_flow`, fresh title/main_menu scenes permit one explicit `GB:press(up|down|left|right)` without a repeat argument. Current system and visual prompts share this guidance; confirm/back, action locks, Auto/Assist/Safe, focus and owned-input cleanup retain their existing authority. Legacy policy still uses `GB:move_key(direction, 1)` for directional menu navigation. That command includes a 1.35-second legacy delay and estimates tile movement; it is not a menu-selection measurement. Unknown scenes, repeated taps and longer holds do not gain this new admission.
+
+Scoped Terra 6.1 low/subscription production-worker testing verified Bag → Key Items → Oak's Parcel → closed menus, using directional taps and explicit task completion in 44.38 seconds. A separate ten-minute attempt reached a wild battle but stopped at 244.71 seconds on provider overload; it did not finish the acceptance duration. Guided context search/read plus one goal and four descriptive horizons worked. Review (development reference omitted from this snapshot). Do not infer autonomous encoded-command construction, parcel delivery, Astra restoration or long-session reliability from this evidence.
+
+The measured game client was 480×320, but capture still resized the 516×538 outer window to 1366×768. Next qualify an optional client-area/aspect-preserving path before longer runs. Keep the existing capture route available. The compact shipped Init now fits its default system cap; validate the complete file against that cap whenever adding guidance so system_once can remove only an exact duplicate safely.
+
 ## Native production-worker testing (Implementation 50)
 
 The user requested a scoped 25-minute Pokémon test without Codex CUA. The opt-in supervisor in `tests/live_pokemon_production.py` uses Aurora's actual capture/drawing/scheduler/command workers and saved subscription transport. Read the review (development reference omitted from this snapshot) for the timed result, earlier diagnostic attempts, interventions and limits; this does not grant blanket future native authorization or qualify all desktop input.

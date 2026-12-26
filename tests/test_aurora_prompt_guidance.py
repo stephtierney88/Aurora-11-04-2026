@@ -78,14 +78,35 @@ class PromptGuidanceTests(unittest.TestCase):
                  "launch_runtime_process": lambda **kwargs: launched.append(kwargs)}
         exec(compile(ast.Module(body=[fn], type_ignores=[]), "panel-start", "exec"), scope)
         app = SimpleNamespace(state_cache={"processes": {"runtime": {"active": False}}},
+            startup_init_mode=SimpleNamespace(get=lambda:'load'),
             conversation_delivery_var=SimpleNamespace(set=lambda text: None), send_raw=commands.append,
             after=lambda *args: None, refresh_now=lambda: None)
         scope["start_or_enable_runtime"](app)
-        self.assertEqual(launched, [{"with_ui": False, "paused": True}])
+        self.assertEqual(launched, [{"with_ui": False, "paused": True, "init_mode": "load"}])
         self.assertEqual(commands, [])
         app.state_cache["processes"]["runtime"]["active"] = True
         scope["start_or_enable_runtime"](app)
         self.assertEqual(commands, ["SET_LIVE_MODE(on)"])
+
+    def test_paused_init_recipes_preserve_overrides_and_legacy_options(self):
+        tree=ast.parse((ROOT/'aurora2_control_panel.py').read_text(encoding='utf-8-sig'))
+        fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='paused_runtime_options')
+        scope={'os':os}
+        exec(compile(ast.Module(body=[fn],type_ignores=[]),'paused-init','exec'),scope)
+        recipe=scope['paused_runtime_options']
+        for mode in ('load','test','skip'):
+            flags,env=recipe(mode,{})
+            self.assertIn('--offline',flags)
+            self.assertEqual(flags[flags.index('--init-mode')+1],mode)
+            self.assertIn('--live-init' if mode=='load' else '--no-live-init',flags)
+            self.assertNotIn('--live',flags)
+            if mode=='load':
+                self.assertEqual(env['AURORA_INIT_DELIVERY'],'system_once')
+                self.assertGreaterEqual(int(env['AURORA_MAX_INIT_PROMPT_CHARS']),len((ROOT/'aurora2_init.txt').read_text()))
+            else:self.assertEqual(env,{})
+        overrides={'AURORA_INIT_DELIVERY':'legacy','AURORA_MAX_INIT_PROMPT_CHARS':'3000'}
+        self.assertEqual(recipe('load',overrides)[1],overrides)
+        with self.assertRaises(ValueError):recipe('invalid',{})
 
 
 if __name__ == "__main__":

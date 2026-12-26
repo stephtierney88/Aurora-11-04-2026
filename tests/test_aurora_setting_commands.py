@@ -22,20 +22,27 @@ from aurora_settings_transactions import build_setting_command_invocation, setti
 from offline_runtime_smoke import CONTRACT_FIXTURE, MODEL_FIXTURE
 
 
-SETTERS = """set_auth_mode set_live_mode set_execution_mode set_action_mode set_game_profile
+SETTERS = """set_horizon_responses set_horizon_context set_horizon_context_rows set_horizon_context_chars set_horizon_extension set_near_horizon_capacity set_extra_long_horizon_capacity extension_setting_command set_auth_mode set_live_mode set_execution_mode set_action_mode set_game_profile
 set_text_model set_vision_model set_reasoning_model set_model_transport set_default_reasoning_effort set_model_verbosity
 set_model_temperature apply_turn_scheduler_profile set_turn_scheduler_mode set_turn_heartbeat_seconds
 set_turn_min_gap_seconds set_turn_capture_wake_enabled set_turn_capture_wake_debounce_seconds
-set_turn_post_action_settle_seconds set_screenshot_interval set_capture_mode set_capture_command_policy set_capture_provenance_policy set_capture_geometry_policy set_capture_target set_capture_request_timeout set_capture_request_attempts set_demand_capture_enabled set_image_detail
-set_live_init_mode set_gameplay_scene_policy set_goal_save_format set_assistant_policy set_hierarchy_dispatch set_horizon_sync set_subscription_policy set_journal_order set_completed_goal_projection set_input_recovery""".split()
+set_turn_post_action_settle_seconds set_screenshot_interval set_capture_mode set_capture_command_policy set_capture_provenance_policy set_capture_geometry_policy set_capture_target set_capture_resize_policy set_capture_request_timeout set_capture_request_attempts set_demand_capture_enabled set_image_detail
+set_live_init_mode set_gameplay_scene_policy set_goal_save_format set_assistant_policy set_hierarchy_dispatch set_horizon_sync set_horizon_provenance set_horizon_append set_subscription_policy set_journal_order set_completed_goal_projection set_inferred_goal_policy set_input_recovery set_input_recovery_archives""".split()
 
 VALUES = {
+    "goals.horizon_responses":"fresh_chain_on_change",
+    "goals.horizon_context":"collapsed", "goals.horizon_context_rows":3, "goals.horizon_context_chars":4096, "goals.horizon_extension":"enabled", "goals.near_capacity":4, "goals.extra_long_capacity":6,
+    "context.card_projection": '{"mode":"off"}',
+    "conversation.transcript":"metadata", "context.message_policy":"legacy", "context.accounting":"legacy",
+    "context.model_limits":"{}", "context.compaction_advisory_percent":80, "context.navigation":'{"mode":"off"}',
+    "context.selected_source_reads":"selected",
     "execution.recording": "boundaries",
-    "task.objective_mode": "operator", "capture.command_policy": "batch_end_explicit",
+    "task.objective_mode": "operator", "task.quiet_recovery": "once", "task.provider_recovery": "overload_once", "capture.command_policy": "batch_end_explicit",
     "conversation.input_recovery": "durable",
+    "conversation.input_recovery_archives": "verified",
     "auth.subscription_policy": "bounded",
-    "goals.hierarchy_dispatch": "advisory", "goals.horizon_sync": "preserve",
-    "memory.journal_order": "recent", "goals.completed_projection": "annotate",
+    "goals.hierarchy_dispatch": "advisory", "goals.horizon_sync": "preserve", "goals.horizon_provenance": "record", "goals.horizon_append": "preserve",
+    "goals.inferred_policy": "explicit_only", "memory.journal_order": "recent", "goals.completed_projection": "annotate",
     "task.plan_carry_policy": "discard_previous", "task.pending_carry_policy": "hold_previous",
     "task.max_commands": 5, "task.max_reported_tokens": 500, "task.unknown_usage_policy": "stop",
     "task.outcome_reporting": True,
@@ -52,7 +59,7 @@ VALUES = {
     "scheduler.capture_wake_enabled": False, "scheduler.capture_wake_debounce_seconds": 0.4,
     "scheduler.post_action_settle_seconds": 0.3, "capture.screenshot_interval": 0.15,
     "capture.demand_enabled": False, "vision.image_detail": "original", "runtime.live_init": True,
-    "capture.mode": "request_only", "capture.provenance_policy": "legacy", "capture.geometry_policy": "legacy", "capture.target": "foreground", "capture.request_timeout_seconds": 15.0, "capture.request_max_attempts": 3,
+    "capture.mode": "request_only", "capture.provenance_policy": "legacy", "capture.geometry_policy": "legacy", "capture.target": "foreground_client", "capture.resize_policy": "fit", "capture.request_timeout_seconds": 15.0, "capture.request_max_attempts": 3,
 }
 
 
@@ -84,13 +91,17 @@ class SettingCommandTests(unittest.TestCase):
             "parse_boolean_command_arguments": parse_boolean_command_arguments,
             "parse_setting_command_arguments": parse_setting_command_arguments,
             "resolve_setting_definition": resolve_setting_definition,
-            "INPUT_RECOVERY_MODE": "legacy", "INPUT_RECOVERY": None,
+            "INPUT_RECOVERY_MODE": "legacy", "INPUT_RECOVERY_ARCHIVES": "off", "INPUT_RECOVERY": None, "TRANSCRIPT_MODE": "legacy",
+            "CONTEXT_CARD_PROJECTION":'{"mode":"off"}', "CONTEXT_NAVIGATION":'{"mode":"off"}', "SELECTED_SOURCE_READS":"off", "CONTEXT_ACCOUNTING_MODE":"request", "MESSAGE_POLICY_MODE":"legacy", "CONTEXT_MODEL_LIMITS":"{}", "COMPACTION_ADVISORY_PERCENT":0,
+            "sys":__import__('sys'), "__name__":__name__,
+            "transcript_runtime":SimpleNamespace(change_mode=lambda runtime,value:scope.__setitem__('TRANSCRIPT_MODE',value),snapshot=lambda runtime:{'mode':scope['TRANSCRIPT_MODE']}),
+            "GOAL_LOCK":threading.RLock(), "HISTORY_LOCK":threading.RLock(),
             "EXECUTION_RECORDING_MODE": "off", "EXECUTION_RECORDING_SERVICE": None,
             "INIT_DELIVERY_MODE": "legacy", "TASK_CONTINUATION_MODE": "legacy", "TASK_MAX_MODEL_TURNS": 8,
             "TASK_MAX_SECONDS": 120.0, "TASK_OUTCOME_REPORTING": False, "READBACK_WAKE_ENABLED": False, "READBACK_SCOPE": "discovery", "COMMAND_DISCOVERY_CONTEXT": True,
             "TASK_MAX_COMMANDS": 0, "TASK_MAX_REPORTED_TOKENS": 0, "TASK_UNKNOWN_USAGE_POLICY": "continue",
             "TASK_PLAN_CARRY_POLICY": "carry", "TASK_PENDING_CARRY_POLICY": "carry",
-            "TASK_OBJECTIVE_MODE": "legacy", "CAPTURE_COMMAND_POLICY": "legacy",
+            "TASK_OBJECTIVE_MODE": "legacy", "TASK_QUIET_RECOVERY": "off", "TASK_PROVIDER_RECOVERY": "off", "CAPTURE_COMMAND_POLICY": "legacy",
             "TASK_CONTINUATION": TaskContinuation(),
             "setting_shortcut_definition": setting_shortcut_definition,
             "setting_command_result": setting_command_result, "build_setting_readback": build_setting_readback,
@@ -98,10 +109,10 @@ class SettingCommandTests(unittest.TestCase):
             "setting_values_equal": setting_values_equal, "SETTINGS_TRANSACTION_LOCK": threading.RLock(),
             "AUTH_MODE": "api_key", "SUBSCRIPTION_POLICY": "legacy", "EXECUTION_MODE": "assist", "ACTIVE_ACTION_MODE": "none",
             "GAMEPLAY_SCENE_POLICY": "evidence", "GOAL_SAVE_FORMAT": "versioned", "ASSISTANT_POLICY": "legacy",
-            "HIERARCHY_DISPATCH": "legacy", "HORIZON_SYNC": "legacy", "HIERARCHY_DISPATCH_ARMED": True,
-            "JOURNAL_ORDER": "legacy", "COMPLETED_GOAL_PROJECTION": "legacy",
+            "HIERARCHY_DISPATCH": "legacy", "HORIZON_SYNC": "legacy", "HORIZON_PROVENANCE": "off", "HORIZON_APPEND": "legacy", "HORIZON_CONTEXT":"legacy", "HORIZON_RESPONSES":"reject", "HORIZON_CONTEXT_ROWS":5, "HORIZON_CONTEXT_CHARS":8000, "HORIZON_EXTENSION":"off", "NEAR_HORIZON_CAPACITY":8, "EXTRA_LONG_HORIZON_CAPACITY":10, "HIERARCHY_DISPATCH_ARMED": True,
+            "JOURNAL_ORDER": "legacy", "COMPLETED_GOAL_PROJECTION": "legacy", "INFERRED_GOAL_POLICY": "legacy",
             "SEND_TO_MODEL": False, "ENABLE_MODEL_RESPONSES": False, "LOAD_LIVE_INIT_PROMPT": False,
-            "ACTIVE_GAME_PROFILE": "firered", "GAME_PROFILE_SOURCE": "env", "time_interval": 0.12, "CAPTURE_MODE": "heartbeat", "CAPTURE_PROVENANCE_POLICY": "verified", "CAPTURE_GEOMETRY_POLICY": "verified", "CAPTURE_TARGET": "legacy_options", "CAPTURE_REQUEST_TIMEOUT_SECONDS": 0.0, "CAPTURE_REQUEST_MAX_ATTEMPTS": 0,
+            "ACTIVE_GAME_PROFILE": "firered", "GAME_PROFILE_SOURCE": "env", "time_interval": 0.12, "CAPTURE_MODE": "heartbeat", "CAPTURE_PROVENANCE_POLICY": "verified", "CAPTURE_GEOMETRY_POLICY": "verified", "CAPTURE_TARGET": "legacy_options", "CAPTURE_RESIZE_POLICY": "stretch", "CAPTURE_REQUEST_TIMEOUT_SECONDS": 0.0, "CAPTURE_REQUEST_MAX_ATTEMPTS": 0,
             "cancel_capture_requests": lambda reason, **kwargs: None,
             "ACTIVE_TEXT_MODEL": "fixture", "ACTIVE_VISION_MODEL": "fixture", "ACTIVE_REASONING_MODEL": "fixture",
             "MODEL_TRANSPORT": "chat_completions", "MODEL_IO": SimpleNamespace(busy=False),
@@ -139,12 +150,24 @@ class SettingCommandTests(unittest.TestCase):
     def version(self):
         return build_settings_version(self.scope["build_registered_settings_runtime_state"]())
 
+    def test_navigation_raw_and_quoted_json_preserve_path_and_selection(self):
+        value=json.dumps(dict(mode='selected',source=dict(kind='context_workspace',
+            location=str(ingress.ROOT/'fixture, source'/'index.json'),version='a'*64),selection=['b'*32]))
+        expected=parse_setting_command_arguments('SET_NAVIGATION_CONTEXT',[value])
+        for text in ('SET_NAVIGATION_CONTEXT('+value+')',command('SET_NAVIGATION_CONTEXT',value)):
+            with self.subTest(text=text):
+                result=self.run_batch(text)
+                self.assertTrue(result['success'],result)
+                self.assertEqual(self.scope['CONTEXT_NAVIGATION'],expected)
+                self.assertEqual(result['setting_results'][0]['value'],expected)
+
     def test_all_registered_commands_observe_the_requested_value(self):
-        self.assertEqual(len(REGISTERED_SETTING_COMMANDS), 55)
+        self.assertEqual({definition.key for definition in REGISTERED_SETTING_COMMANDS.values()}, set(VALUES))
+        self.assertEqual(set(VALUES), {definition.key for definition in SETTING_DEFINITIONS})
         for name, definition in REGISTERED_SETTING_COMMANDS.items():
             with self.subTest(name=name):
                 value = VALUES[definition.key]
-                if name == "SET_INPUT_RECOVERY":
+                if name in {"SET_INPUT_RECOVERY", "SET_INPUT_RECOVERY_ARCHIVES"}:
                     self.scope["SEND_TO_MODEL"] = False
                 result = self.run_batch(command(name, value))
                 self.assertTrue(result["success"], result)

@@ -49,7 +49,7 @@ extract_command_arguments parse_command_signature_raw get_command_name_key
 is_privileged_operator_command can_dispatch_external_single_command
 can_dispatch_external_raw_command is_external_mutation_command prepare_command_batch
 normalize_action_command parse_command_signature expand_structured_memory_command
-format_command_text handle_commands enqueue_or_execute_command poll_external_inbox_messages queue_recoverable_input
+format_command_text handle_commands enqueue_or_execute_command poll_external_inbox_messages _poll_external_inbox_batch queue_recoverable_input
 is_urgent_control_command execute_command_entry
 desktop_command_arguments
 input_key_callbacks acquire_key_input release_input_leases release_owned_key acquire_mouse_input cancel_command_inputs
@@ -334,6 +334,67 @@ class RuntimeIngressTests(unittest.TestCase):
         self.assertEqual(len(self.executed), 1)
         self.assertNotIn("inbox_cursor_save_pending", self.scope["external_bridge_state"])
         self.assertTrue(Path(self.scope["external_bridge_state_path"]).exists())
+
+    def test_reentrant_control_poll_skips_inflight_and_consumed_entries_without_rewinding(self):
+        self.authorize()
+        self.send('SET_TIME_LOGGING(off)', request_id='outer')
+        self.send('SHOW_RUNTIME()', request_id='already-in-batch')
+        original = self.scope['enqueue_or_execute_command']
+        entered = []
+        def dispatch(*args, **kwargs):
+            entered.append(kwargs['request_id'])
+            if kwargs['request_id'] == 'outer':
+                self.send('SHOW_AUTH()', request_id='arrived-during-wait')
+                self.poll()
+                # A drop-file save during this wait must not commit past outer.
+                self.scope['save_external_bridge_state']()
+                saved = json.loads(Path(self.scope['external_bridge_state_path']).read_text())
+                self.assertEqual(saved['inbox_offset'], 0)
+            return original(*args, **kwargs)
+        self.scope['enqueue_or_execute_command'] = dispatch
+        self.poll()
+        self.assertEqual(entered, ['outer', 'already-in-batch', 'arrived-during-wait'])
+        self.assertEqual(len(self.executed), 3)
+        self.assertFalse(any(row['event'] == 'mutation_duplicate_suppressed' for row in self.events))
+        self.assertEqual(self.scope['external_bridge_state']['inbox_offset'], self.paths['inbox'].stat().st_size)
+        self.poll()
+        self.assertEqual(len(self.executed), 3)
+
+    def test_nested_truncation_discards_old_batch_and_keeps_new_cursor(self):
+        self.authorize()
+        self.send('SET_TIME_LOGGING(off)', request_id='outer')
+        self.send('SHOW_RUNTIME()', request_id='old-tail')
+        original = self.scope['enqueue_or_execute_command']
+        entered = []
+        def dispatch(*args, **kwargs):
+            entered.append(kwargs['request_id'])
+            if kwargs['request_id'] == 'outer':
+                self.paths['inbox'].write_bytes(b'')
+                self.poll()  # Observe truncation while the outer batch is still live.
+                self.send('SHOW_AUTH()', request_id='new-tail')
+                self.poll()
+            return original(*args, **kwargs)
+        self.scope['enqueue_or_execute_command'] = dispatch
+        self.poll()
+        self.assertEqual(entered, ['outer', 'new-tail'])
+        self.assertEqual(self.scope['external_bridge_state']['inbox_offset'], self.paths['inbox'].stat().st_size)
+
+    def test_ingress_failure_rewinds_scan_but_durable_admission_still_blocks_replay(self):
+        self.authorize()
+        self.send('SET_TIME_LOGGING(off)', request_id='before-failure')
+        self.send('queued text', request_id='queue-failure', raw=False)
+        original = self.scope['queue_recoverable_input']
+        def fail(*args, **kwargs):
+            raise OSError('synthetic durable queue unavailable')
+        self.scope['queue_recoverable_input'] = fail
+        with self.assertRaises(OSError): self.poll()
+        self.assertEqual(self.scope['external_bridge_state']['inbox_offset'], 0)
+        self.assertFalse(hasattr(self.scope['poll_external_inbox_messages'], '_pending_cursor'))
+        self.scope['queue_recoverable_input'] = original
+        self.poll()
+        self.assertEqual(len(self.executed), 1)
+        self.assertEqual(self.inputs.qsize(), 1)
+        self.assertTrue(any(row['event'] == 'mutation_duplicate_suppressed' for row in self.events))
 
     def test_partial_record_and_partial_utf8_are_retried(self):
         encoded = (json.dumps({"text": "a \u2603 message", "message_id": "split"}, ensure_ascii=False) + "\n").encode()

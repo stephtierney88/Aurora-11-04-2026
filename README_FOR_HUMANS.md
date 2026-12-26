@@ -1,6 +1,6 @@
 # Aurora Control Panel: start here
 
-Aurora is an experimental Windows desktop agent harness. The GUI is still called **Aurora 2 Control Panel**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
+Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 388**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
 
 ## Install and open
 
@@ -22,6 +22,16 @@ The top-right **Sign in** button uses the last provider; the OpenAI circle alway
 
 Start the runtime with inference paused. Conversation shows the current eligible context by default; logs and alternate views are separate. A queued message may wait while paused. Check its delivery stage before retrying. Use **Enable inference** for a small chat test, then Pause again. The visible model selectors and Agent controls show the configured slots and next-turn overrides; actual provider evidence is recorded separately when available.
 
+## Choose a Chat and inspect its context
+
+Open **Chats** to select a conversation, then check its route and draft. Use the context shelf to see what the next request would include. Inspect a queued request to see the version it captured. In the workspace reader, choose a permitted root and the files to review. For a single-file change, inspect the proposed diff and use the separate Preview and Apply controls. Keep the backup and receipt if you need to investigate a change.
+
+For the optional offline browser lab, use `requirements-worker-browser.txt` and its Chromium installation instructions. The lab uses a bundled fixture.
+
+## Optional support
+
+Search Advanced settings for **Support Aurora**. You can open a public Venmo or Cash App profile there. The in-app reminder can appear at most once a week. Choose **Not now** to snooze for 30 days or **Never show again** to turn reminders off. These preferences stay on this computer. Agent jobs do not count toward reminders. All features work without a donation.
+
 ## The controls you need first
 
 | Control | What it does |
@@ -34,7 +44,7 @@ Start the runtime with inference paused. Conversation shows the current eligible
 | Execution inspector | Inspect request/frame/action/receipt evidence. Historical views do not restore the live computer. |
 | Outbox / Recoverable input | Inspect delivery and optional durable recovery. Retry is explicit, especially when earlier delivery is uncertain. |
 
-Advanced settings retain the broad legacy controls. Durable recovery and execution recording are opt-in; they store private local data. Archive preview estimates a candidate and changes nothing. Do not delete recovery files to make capacity warnings disappear: doing so can remove duplicate protection.
+Advanced settings retain the broad legacy controls. Durable recovery and execution recording are opt-in; they store private local data. Archive preview estimates a candidate and changes nothing. Before explicit activation, follow the [v3 restart instructions](UPGRADING.md). Do not delete recovery files to make capacity warnings disappear: doing so can remove duplicate protection.
 
 For desktop/game use, choose the intended target, verify a fresh capture and coordinate mapping, set a time/turn budget and start with a harmless action. Multi-monitor, DPI, crop, resizing and focus require local checks. Pokémon requires your own lawful emulator/game/save setup; no ROMs or saves are included. Prior scoped runs completed parcel delivery and exercised goals/multi-command batches, but navigation and long-session behavior still need work.
 

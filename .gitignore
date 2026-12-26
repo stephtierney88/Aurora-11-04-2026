@@ -5,6 +5,7 @@ __pycache__/
 *.log
 *.pid
 /aurora_*.json
+!/aurora_support.json
 /aurora_*.jsonl
 /aurora2_*.json
 /aurora2_*.jsonl

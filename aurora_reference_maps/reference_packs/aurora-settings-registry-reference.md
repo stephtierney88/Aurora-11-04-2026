@@ -1,5 +1,13 @@
 # Aurora Typed Settings and Transactions Reference
 
+## Implementation312 — optional horizon request selection
+
+`goals.horizon_extension` and growth caps remain independent. New operator-only execution-locked `goals.horizon_context` (legacy/full/collapsed), `goals.horizon_context_rows` (5) and `goals.horizon_context_chars` (8000) use shared transactions/readbacks/profiles/Advanced controls and apply next request. Full-history routing only; selected API Responses rejects. At312:75 settings,462 bindings,233 reviewed contracts. See `docs/notes/aurora_horizon_request_context.md`.
+
+## November 10 — selected-source read permission (Implementation154)
+
+`context.selected_source_reads` / `SET_SELECTED_SOURCE_READS([off|selected])` is operator-only for writes, execution-locked, session-scoped and Off by default. Startup selector: `AURORA_SELECTED_SOURCE_READS`. Shared transaction/Advanced readbacks observe `modes.selected_source_reads`; zero arguments query. Selected permits explicit `READ_SELECTED_SOURCE` calls only against active operator-selected navigation IDs/versions. It does not select sources, attach text, start inference or alter existing GUI/CLI readers. See `docs/notes/aurora_selective_reads.md` and154 review. At154:65 settings /430 bindings /202 reviewed contracts.
+
 ## November 5 — subscription stream boundary (Implementation 53)
 
 Registry: **48 settings / 387 bindings / 157 reviewed contracts**. `auth.subscription_policy` / `SET_SUBSCRIPTION_POLICY([legacy|bounded])` is operator-only for changes, auth-locked, session-only and effective on the next subscription request. The startup environment selector is `AURORA_SUBSCRIPTION_POLICY`; legacy remains the default. Zero arguments query. Shared CLI/Advanced/Preview/Apply/Undo observe the same value; existing saved preference documents are unchanged. This does not change auth route, enable inference, retry a failed request or switch billing.

@@ -1,4 +1,5 @@
 import ast
+import copy
 import pickle
 from pathlib import Path
 import queue
@@ -90,12 +91,14 @@ class DeliveryReceiptTests(unittest.TestCase):
             packets.append(packet)
             return response, "api_key", "fixture"
         scope = dict(AUTH_MODE="api_key", SUBSCRIPTION_POLICY="legacy", API_KEY="", CODEX_OAUTH_CACHE_FILE="", CODEX_OAUTH_AUTH_FILE="",
+                     copy=copy, CONTEXT_ACCOUNTING_MODE='legacy',
                      codex_oauth_cache_path="fixture", MODEL_WORK=SimpleNamespace(current=lambda: token),
                      current_delivery=current_delivery, service_runtime_control_during_model_wait=lambda: None,
                      COMMAND_READBACKS=SimpleNamespace(mark_request=lambda *args: readback_calls.append(args)),
                      MODEL_IO=SimpleNamespace(call=call),
                      update_auth_runtime_state=lambda *args: None)
-        exec(compile(ast.Module(body=[node], type_ignores=[]), "runtime-transport", "exec"), scope)
+        helper = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'current_turn_auth_mode')
+        exec(compile(ast.Module(body=[helper, node], type_ignores=[]), "runtime-transport", "exec"), scope)
         rows = []
         with delivery_turn(lambda event, **row: rows.append(row), [REF]) as turn:
             scope["post_openai_model_request"]({"model": "validation"}, "chat/completions")

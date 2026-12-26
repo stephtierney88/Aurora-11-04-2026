@@ -3,7 +3,7 @@ import copy
 import unittest
 
 from aurora_conversation import (ConversationArchive, ensure_message_ids, build_conversation_snapshot,
-    conversation_text, estimate_model_windows, select_conversation_rows)
+    conversation_text, estimate_model_windows, select_conversation_rows, resolve_conversation_source_row)
 
 
 def entry(text, **fields):
@@ -96,6 +96,60 @@ class NavigatorContracts(unittest.TestCase):
         self.assertIn("Observation: A room", compact[0]["text"])
         self.assertIn("STATUS()", full[0]["text"])
         self.assertEqual(snapshot, before)
+
+    def test_selected_editor_source_preserves_commands_hidden_in_display(self):
+        from types import SimpleNamespace
+        from aurora_conversation_navigator import ConversationNavigator
+        from aurora_history_controls import build_update_message_command, parse_history_arguments
+        text = 'Hello\nCommands: STATUS()\nObservation: A room'
+        rows = [entry(text)]
+        ensure_message_ids(rows)
+        snapshot = build_conversation_snapshot({'history_store': rows})
+        displayed, _ = select_conversation_rows(snapshot, 'Retained messages')
+        nav = SimpleNamespace(snapshot=snapshot, mode=SimpleNamespace(get=lambda: 'Retained messages'),
+                              rows=displayed, selected_message_id=rows[0]['message_id'])
+        source = ConversationNavigator.selected_message(nav)
+        self.assertIn('Commands hidden', displayed[0]['text'])
+        self.assertEqual(source['text'], text)
+        command = build_update_message_command(source, source['text'], 'on')
+        parsed = parse_history_arguments('UPDATE_MESSAGE', command[len('UPDATE_MESSAGE('):-1].split(','))
+        self.assertEqual(parsed['text'], text)
+        self.assertEqual(parsed['revision'], displayed[0]['revision'])
+        source['text'] = 'local draft'
+        self.assertEqual(snapshot['retained']['rows'][0]['text'], text)
+        nav.selected_message_id = 'missing'
+        self.assertIsNone(ConversationNavigator.selected_message(nav))
+
+    def test_source_resolution_refuses_missing_ambiguous_or_changed_revisions(self):
+        rows = [entry('source')]
+        ensure_message_ids(rows)
+        snapshot = build_conversation_snapshot({'history_store': rows})
+        displayed = snapshot['retained']['rows'][0]
+        self.assertIsNone(resolve_conversation_source_row(snapshot, 'Current context', displayed))
+        for field, value in [('revision', 'stale'), ('retained', False), ('shortened', True),
+                             ('historical_revision', True), ('event', 'removed'), ('kind', 'image')]:
+            changed = dict(displayed, **{field: value})
+            self.assertIsNone(resolve_conversation_source_row(snapshot, 'Retained messages', changed), field)
+        ambiguous = copy.deepcopy(snapshot)
+        ambiguous['retained']['rows'].append(copy.deepcopy(displayed))
+        self.assertIsNone(resolve_conversation_source_row(ambiguous, 'Retained messages', displayed))
+        self.assertIsNone(resolve_conversation_source_row(snapshot, 'Retained messages', None))
+
+    def test_source_resolution_preserves_historical_and_shortened_guards(self):
+        rows = [entry('original\nCommands: STATUS()')]
+        ensure_message_ids(rows)
+        archive = ConversationArchive()
+        archive.observe(rows)
+        rows[0]['content']['text'] = 'new text'
+        archive.observe(rows)
+        snapshot = build_conversation_snapshot({'history_store': rows}, archive=archive)
+        displayed, _ = select_conversation_rows(snapshot, 'SHOW_ALL_IN_ORDER')
+        source = resolve_conversation_source_row(snapshot, 'SHOW_ALL_IN_ORDER', displayed[0])
+        self.assertTrue(source['historical_revision'])
+        self.assertEqual(source['text'], 'original\nCommands: STATUS()')
+        snapshot['retained']['rows'][0]['shortened'] = True
+        displayed, _ = select_conversation_rows(snapshot, 'Retained messages')
+        self.assertTrue(resolve_conversation_source_row(snapshot, 'Retained messages', displayed[0])['shortened'])
 
     def test_prepared_system_text_is_optional_and_not_claimed_delivered(self):
         archive = ConversationArchive()

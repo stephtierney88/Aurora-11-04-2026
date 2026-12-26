@@ -63,8 +63,9 @@ class TransportEvidence:
     Zero attempts means no dispatch was observed, not proof of no network;
     cancellation can close observation before a child's phase arrives.
     """
-    def __init__(self, payload, selection=None):
+    def __init__(self, payload, selection=None, accounting=None):
         self.lock = threading.Lock()
+        self.accounting = accounting
         selected = (selection or {}).get('effective_effort')
         if selected is None:
             selected = payload.get('reasoning_effort') or (payload.get('reasoning') or {}).get('effort')
@@ -89,6 +90,9 @@ class TransportEvidence:
                 auth_mode=auth_mode, wire_model=code(payload.get('model')),
                 wire_reasoning_effort=code(payload.get('reasoning_effort') or (payload.get('reasoning') or {}).get('effort')),
                 wire_service_tier=code(payload.get('service_tier')), http_response_observed=False))
+            if self.accounting is not None:
+                try:self.accounting.attempt(payload)
+                except Exception as error:self.accounting.fail('wire',type(error).__name__,payload.get('model'))
 
     def response(self, *, status=None, headers=None, body=None):
         with self.lock:
@@ -101,6 +105,9 @@ class TransportEvidence:
             if hasattr(headers, 'get'):
                 row['provider_request_id'] = code(headers.get('x-request-id'))
             if isinstance(body, dict):
+                if self.accounting is not None:
+                    try:self.accounting.response(body)
+                    except Exception:pass
                 row.update(provider_response_id=code(body.get('id')), provider_model=code(body.get('model')),
                     provider_reported_service_tier=code(body.get('service_tier')),
                     provider_response_status=code(body.get('status')))

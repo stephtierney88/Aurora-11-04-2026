@@ -1,3 +1,4 @@
+import ast
 import hashlib
 import json
 import os
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from aurora_command_catalog import parse_dispatch
 from tools.generate_aurora_references import load_layout, reference_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,10 +44,27 @@ class PortableReferenceTests(unittest.TestCase):
             self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
             manifest = json.loads((output / "manifest.json").read_text())
             self.assertEqual(manifest["root"], ".")
-            self.assertEqual(manifest["runtime_binding_count"], 391)
-            self.assertEqual(manifest["desktop_binding_count"], 19)
+            source = ast.parse((root / "aurora2.py").read_text(encoding="utf-8-sig"))
+            runtime = parse_dispatch(source, "command_dispatch")
+            desktop = parse_dispatch(source, "pyautogui_dispatch")
+            self.assertEqual(manifest["runtime_binding_count"], len(runtime))
+            self.assertEqual(manifest["desktop_binding_count"], len(desktop))
+            catalog = json.loads((output / "commands/commands.json").read_text())
+            exported = [row for row in catalog["commands"] if row["binding_kind"] == "runtime"]
+            self.assertEqual(len(exported), len(runtime))
+            self.assertEqual({row["command"]: row["handler"] for row in exported}, runtime)
             first = json.loads((output / "runtime/runtime-function-skeleton.jsonl").read_text().splitlines()[0])
             self.assertEqual(first["file"], "aurora2.py")
+            navigation=json.loads((output/'runtime/skeleton-index.json').read_text())
+            self.assertIn('aurora_codex_oauth.py',navigation['modules'])
+            self.assertTrue(all(v['bytes']<=32768 for v in navigation['pages'].values()))
+            # A previous manifest owns only this exact unchanged obsolete page.
+            obsolete=output/'runtime/symbols-owned-obsolete-001.jsonl';obsolete.write_bytes(b'owned\n')
+            personal=output/'runtime/symbols-personal-001.jsonl';personal.write_bytes(b'unrelated\n')
+            manifest['output_sha256']['runtime/'+obsolete.name]=hashlib.sha256(obsolete.read_bytes()).hexdigest()
+            (output/'manifest.json').write_text(json.dumps(manifest))
+            retired=invoke();self.assertEqual(retired.returncode,0,retired.stdout+retired.stderr)
+            self.assertFalse(obsolete.exists());self.assertEqual(personal.read_bytes(),b'unrelated\n')
             before = snapshot(output)
             checked = invoke("--check")
             self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)

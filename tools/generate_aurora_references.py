@@ -17,8 +17,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT))
 from aurora_command_catalog import build_command_catalog
 from tools.aurora_maps import generate_maps as mapper
+from tools.aurora_maps import navigation
 
-GENERATOR_VERSION = "1.0.0"
+GENERATOR_VERSION = "1.1.0"
 
 
 def normalized_bytes(path: Path) -> bytes:
@@ -45,7 +46,8 @@ def generated_paths() -> set[str]:
     return {"commands/" + name for name in
             ("commands-low.md", "commands-medium.md", "commands-high.md", "commands-index.tsv", "commands.json")} | {
         "runtime/" + name for name in ("runtime-symbol-index.tsv", "runtime-generated-map.md",
-        "runtime-generated-call-tree.md", "runtime-function-skeleton.jsonl", "control-plane-function-skeleton.jsonl")
+        "runtime-generated-call-tree.md", "runtime-function-skeleton.jsonl", "control-plane-function-skeleton.jsonl",
+        "skeleton-navigation.md", "skeleton-index.json")
     } | {"ui/" + name for name in ("ui-symbol-index.tsv", "ui-generated-map.md",
         "ui-generated-call-tree.md", "ui-function-skeleton.jsonl")}
 
@@ -66,6 +68,7 @@ def reference_inputs(root: Path, layout: dict) -> dict[str, str]:
     """Validate every source before publishing any generated file."""
     sources = {"aurora2.py", "aurora2_control_panel.py",
                "tools/generate_aurora_references.py", "tools/aurora_maps/generate_maps.py",
+               "tools/aurora_maps/navigation.py", "tools/audit_aurora_references.py",
                "tools/aurora_maps/reference_layout.json", "tools/aurora_maps/PROVENANCE.md",
                "regenerate_aurora_skill_refs.ps1", "docs/notes/aurora_current_status.md",
                "docs/notes/aurora_runtime_roadmap.md"}
@@ -147,9 +150,10 @@ def generate(root: Path, *, check: bool = False, if_needed: bool = False) -> dic
             raise ValueError("Unexpected staging directory")
         mapper.configure(root, stage)
         mapper.generate_maps()
+        derived=navigation.generate(root,stage,(mapper.RUNTIME_PATH,mapper.UI_PATH,*mapper.CONTROL_PLANE_PATHS))
         catalog = build_command_catalog(root)
         write_catalog(stage / "commands", catalog)
-        expected = {value for entries in layout.values() for value in entries.values()}
+        expected = {value for entries in layout.values() for value in entries.values()} | derived
         if not generated_paths().issubset(expected):
             raise ValueError("Reference layout omits generated outputs")
         for group, entries in layout.items():
@@ -171,13 +175,31 @@ def generate(root: Path, *, check: bool = False, if_needed: bool = False) -> dic
         changed = [name for name in sorted(expected) if not (destination / name).exists()
                    or normalized_bytes(destination / name) != normalized_bytes(stage / name)]
         if not check:
+            obsolete=obsolete_navigation(destination,expected)
             # Publish manifest last, so any interrupted publication is detectable by --check.
-            for name in [value for value in changed if value != "manifest.json"] + (["manifest.json"] if "manifest.json" in changed else []):
+            for name in [value for value in changed if value != "manifest.json"]:
                 target = destination / name
                 publish_artifact(target, (stage / name).read_bytes())
+            for path in obsolete:path.unlink()
+            if 'manifest.json' in changed:publish_artifact(destination/'manifest.json',(stage/'manifest.json').read_bytes())
         return {"status": ("stale" if changed else "current") if check else "generated",
                 "changed": changed, "runtime_bindings": catalog["runtime_binding_count"],
                 "desktop_bindings": catalog["desktop_binding_count"], "checked_files": len(expected)}
+
+
+def obsolete_navigation(destination,expected):
+    """Retire only exact unchanged navigation outputs owned by the previous manifest."""
+    manifest=destination/'manifest.json'
+    if not manifest.exists():return []
+    previous=json.loads(manifest.read_text(encoding='utf-8'));found=[];base=(destination/'runtime').resolve()
+    for name,digest in previous.get('output_sha256',{}).items():
+        if name in expected or not name.startswith(('runtime/symbols-','runtime/skeleton-')):continue
+        path=destination/name
+        if path.parent.resolve()!=base or path.is_symlink():raise ValueError('Invalid obsolete navigation path.')
+        if not path.exists():continue
+        if hashlib.sha256(normalized_bytes(path)).hexdigest()!=digest:raise ValueError('Modified obsolete navigation file; preserve and review: '+name)
+        found.append(path)
+    return found
 
 
 def main() -> int:

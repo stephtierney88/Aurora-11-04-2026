@@ -26,14 +26,14 @@ IDENTIFIER_MAX_CHARS = 160
 
 def release_info():
     """Immutable source release identity; actual commit/export hashes live in manifests."""
-    return dict(family='aurora2', channel='preview', serial=84,
-                release_id='preview-2026.11.06-r84', release_date='2026-11-06',
-                display_name='Aurora 2 · Preview 84 · November 6, 2026',
-                panel_title='Aurora 2 Control Panel · Preview 84 (2026-11-06)',
-                built_at_utc='2026-11-07T01:18:39Z', release_timezone='America/Los_Angeles',
+    return dict(family='aurora2', channel='preview', serial=388,
+                release_id='preview-2026.12.26-r388', release_date='2026-12-26',
+                display_name='Aurora 2 · Preview 388 · December 26, 2026',
+                panel_title='Aurora 2 Control Panel · Preview 388 (2026-12-26)',
+                built_at_utc='2026-12-26T10:00:09Z', release_timezone='America/Los_Angeles',
                 settings_schema='aurora_settings_registry_v1',
-                recovery_schemas=['aurora_input_recovery_v1','aurora_input_recovery_v2'],
-                recovery_archive='preview_only')
+                recovery_schemas=['aurora_input_recovery_v1','aurora_input_recovery_v2','aurora_input_recovery_v3'],
+                recovery_archive='opt_in_verified_activation')
 
 
 def control_plane_paths(root: str | os.PathLike[str]) -> dict[str, Path]:
@@ -115,6 +115,11 @@ def build_bridge_request(
         _new_identifier(f"{normalized_client_id}-message"),
     )
     payload_metadata = dict(metadata or {})
+    if 'route_intent' in payload_metadata:
+        from aurora_message_routes import validate_message_route_intent
+        if raw or str(payload_metadata.get('ingest_mode', '')).strip().lower() == 'raw' or payload_metadata['route_intent'] is None:
+            raise ValueError('Message route intent requires a normal input and an explicit selection.')
+        payload_metadata['route_intent'] = validate_message_route_intent(payload_metadata['route_intent'])
     payload_metadata["ingest_mode"] = "raw" if raw else str(
         payload_metadata.get("ingest_mode") or "normal"
     ).strip().lower()
@@ -185,6 +190,22 @@ def _mutation_journal_timestamp() -> tuple[str, float]:
     return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), round(now, 6)
 
 
+def validate_mutation_progress(value):
+    """Detached bounded nonterminal evidence; never an admission or replay permit."""
+    fields = {'client_id', 'request_id', 'mutation_admission_id', 'command_digest', 'progress_id', 'payload'}
+    if type(value) is not dict or set(value) != fields or type(value['payload']) is not dict:
+        raise ValueError('Invalid mutation progress fields.')
+    for key in ('client_id', 'request_id', 'mutation_admission_id', 'progress_id'):
+        if type(value[key]) is not str or not value[key] or normalize_identifier(value[key]) != value[key]:
+            raise ValueError('Exact progress identity required.')
+    if not re.fullmatch(r'[0-9a-f]{64}', value['command_digest'] or ''):
+        raise ValueError('Exact progress digest required.')
+    wire = json.dumps(value, ensure_ascii=True, allow_nan=False)
+    if len(wire.encode('ascii')) > 32768:
+        raise ValueError('Mutation progress exceeds metadata bound.')
+    return json.loads(wire)
+
+
 class MutationAdmissionJournal:
     """Durably reserve mutating request identities before runtime dispatch."""
 
@@ -217,6 +238,17 @@ class MutationAdmissionJournal:
                             "terminal_receipt": None,
                         },
                     )
+                elif event == "mutation_progress" and key in entries:
+                    progress = validate_mutation_progress(row.get('progress'))
+                    admission = entries[key]['admission']
+                    existing = entries[key].setdefault('progress', [])
+                    if (entries[key]['terminal_receipt'] is not None or len(existing) >= 16
+                            or any(p['progress_id'] == progress['progress_id'] for p in existing)
+                            or progress['client_id'] != client_id or progress['request_id'] != request_id
+                            or progress['mutation_admission_id'] != admission['admission_id']
+                            or progress['command_digest'] != admission['command_digest']):
+                        raise ValueError('Uncorrelated or repeated mutation progress.')
+                    existing.append(progress)
                 elif event == "mutation_terminal" and key in entries:
                     receipt = row.get("receipt")
                     if isinstance(receipt, dict) and bool(receipt.get("terminal", True)):
@@ -352,6 +384,34 @@ class MutationAdmissionJournal:
                 "duplicate_suppressed": False,
             }
 
+    def record_progress(self, value: dict[str, Any]) -> bool:
+        """Persist one unique evidence stage under the existing admission lock.
+
+        Up to16 bounded records per request. A lost write acknowledgement must
+        fault the calling owner; there is no automatic retry or terminal inference.
+        """
+        progress = validate_mutation_progress(value)
+        with self._lock:
+            entry = self._entries.get((progress['client_id'], progress['request_id']))
+            if entry is None or entry.get('terminal_receipt') is not None:
+                return False
+            admission = entry['admission']
+            existing = entry.get('progress', [])
+            if (admission.get('disposition') != 'admitted' or len(existing) >= 16
+                    or any(p['progress_id'] == progress['progress_id'] for p in existing)
+                    or progress['mutation_admission_id'] != admission['admission_id']
+                    or progress['command_digest'] != admission['command_digest']):
+                return False
+            timestamp, created_at_epoch = _mutation_journal_timestamp()
+            record = dict(schema_version=MUTATION_ADMISSION_SCHEMA_VERSION, event='mutation_progress',
+                timestamp=timestamp, created_at_epoch=created_at_epoch, session_id=self.session_id,
+                client_id=progress['client_id'], request_id=progress['request_id'],
+                admission_id=progress['mutation_admission_id'], command_digest=progress['command_digest'],
+                progress=progress, replay_attempted=False)
+            append_durable_jsonl_record(self.paths['mutation_log'], record)
+            entry.setdefault('progress', []).append(progress)
+            return True
+
     def record_terminal(self, receipt: dict[str, Any]) -> bool:
         if not isinstance(receipt, dict) or not bool(receipt.get("terminal", True)):
             return False
@@ -389,6 +449,17 @@ class MutationAdmissionJournal:
             append_durable_jsonl_record(self.paths["mutation_log"], record)
             entry["terminal_receipt"] = dict(receipt)
             return True
+
+    def inspect_entry(self, *, client_id: str, request_id: str) -> dict[str, Any] | None:
+        """Read a detached admission/receipt snapshot without reserving or replaying.
+
+        Uses the same loaded authority as duplicate checks. Restart callers must
+        construct/reload the journal normally; this does not repair missing data.
+        """
+        from copy import deepcopy
+        with self._lock:
+            entry = self._entries.get((normalize_identifier(client_id), normalize_identifier(request_id)))
+            return deepcopy(entry) if entry is not None else None
 
     def summary(self) -> dict[str, Any]:
         with self._lock:
@@ -551,6 +622,14 @@ def validate_bridge_request(record: dict[str, Any]) -> str:
     mode = metadata.get("ingest_mode", "normal")
     if not isinstance(mode, str) or mode.strip().lower() not in {"", "normal", "raw"}:
         return "metadata.ingest_mode must be normal or raw"
+    if 'route_intent' in metadata:
+        from aurora_message_routes import validate_message_route_intent
+        if mode.strip().lower() == 'raw' or metadata['route_intent'] is None:
+            return 'Message route intent requires a normal input and an explicit selection.'
+        try:
+            validate_message_route_intent(metadata['route_intent'])
+        except ValueError as error:
+            return str(error)
     return ""
 
 

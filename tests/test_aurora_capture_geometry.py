@@ -10,12 +10,25 @@ from unittest.mock import Mock, patch
 from PIL import Image
 from aurora_capture_geometry import (
     CaptureTarget, FrameGeometry, capture_pixels, frame_geometry_prompt,
-    physical_pixel_scope, query_capture_target, query_cursor_position,
+    physical_pixel_scope, query_capture_target, query_cursor_position, fitted_size,
 )
 from aurora_capture_provenance import CaptureService, CapturedFrame
 
 
 class GeometryTests(unittest.TestCase):
+    def test_fit_dimensions_and_actual_pixel_transform(self):
+        self.assertEqual(fitted_size((480, 320), (1366, 768), 'fit'), (1152, 768))
+        self.assertEqual(fitted_size((480, 320), (1366, 768)), (1366, 768))
+        self.assertEqual(fitted_size((100, 300), (200, 100), 'fit'), (33, 100))
+        target = CaptureTarget('foreground_client', (98, 308, 578, 628), (0, 0, 3840, 2160), (80, 90, 596, 646), 1, 2, 288)
+        geometry = FrameGeometry((480, 320), (480, 320), target, 'per_monitor_v2', 'verified', resize_policy='fit')
+        resized = geometry.resized(fitted_size(geometry.acquired_size, (1366, 768), geometry.resize_policy))
+        self.assertEqual(resized.image_to_desktop(576, 384), (338, 468))
+        self.assertEqual(resized.to_dict()['resize_policy'], 'fit')
+        self.assertEqual(pickle.loads(pickle.dumps(resized)), resized)
+        with self.assertRaises(ValueError):
+            fitted_size((480, 320), (1366, 768), 'unknown')
+
     def setUp(self):
         self.target = CaptureTarget("foreground", (-800, 100, 400, 700), (-1920, 0, 2560, 1440),
                                     (-800, 100, 400, 700), 123, 456, 144)
@@ -137,6 +150,16 @@ class GeometryTests(unittest.TestCase):
             GetForegroundWindow=Mock(return_value=123), GetWindowRect=Mock(side_effect=rect),
             GetWindowThreadProcessId=Mock(side_effect=pid), IsWindowVisible=Mock(return_value=True),
             IsIconic=Mock(return_value=False), GetDpiForWindow=Mock(return_value=144))
+        def client_rect(hwnd, pointer):
+            pointer._obj.left, pointer._obj.top = 0, 0
+            pointer._obj.right, pointer._obj.bottom = 480, 320
+            return 1
+        def client_origin(hwnd, pointer):
+            pointer._obj.x += -1930
+            pointer._obj.y += 180
+            return 1
+        user32.GetClientRect = Mock(side_effect=client_rect)
+        user32.ClientToScreen = Mock(side_effect=client_origin)
         with patch.object(ctypes, "windll", SimpleNamespace(user32=user32), create=True):
             self.assertEqual(query_capture_target("primary").bounds, (0,0,2560,1440))
             self.assertEqual(query_capture_target("virtual").bounds, (-1920,0,2560,1440))
@@ -144,6 +167,14 @@ class GeometryTests(unittest.TestCase):
             self.assertEqual(target.bounds, (-1920,0,-1200,500))
             self.assertEqual((target.hwnd, target.pid, target.window_dpi), (123,45,144))
             self.assertEqual(target.window_bounds, (-2200,-100,-1200,500))
+            client = query_capture_target('foreground_client')
+            self.assertEqual(client.bounds, (-1920, 180, -1450, 500))
+            self.assertEqual((client.hwnd, client.pid, client.window_dpi), (123, 45, 144))
+            self.assertEqual(client.window_bounds, target.window_bounds)
+            user32.ClientToScreen.side_effect = None
+            user32.ClientToScreen.return_value = 0
+            with self.assertRaisesRegex(OSError, 'client origin'):
+                query_capture_target('foreground_client')
             user32.IsIconic.return_value = True
             with self.assertRaisesRegex(OSError, "minimized"):
                 query_capture_target("foreground")

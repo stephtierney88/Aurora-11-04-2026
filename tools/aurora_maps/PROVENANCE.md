@@ -36,3 +36,18 @@ the published tree: their Windows ACL can deny the normal user access when the
 generator runs as a sandbox account. September 5 cross-account verification found
 and repaired 14 such outputs without changing their contents; publication now
 inherits destination-directory access rules.
+
+Implementation370 audits representation as well as freshness. Recursive lexical
+collection includes nested/conditional definitions; body-scoped return/call hints
+exclude nested bodies, preserve receivers and expose unresolved targets. This is
+not a dynamic call graph: inheritance, aliases, callbacks, decorators/defaults and
+cross-module execution order require source review. Signature abbreviation is marked.
+
+The original full skeletons remain compatible search views. `navigation.py` derives
+a family/module index and at-most32 KiB JSONL pages, with hashes and bounded lookup.
+Curated workflow maps explain owners and evidence; generated prefix families alone
+do not establish them. All derived files join the manifest/check/publication path.
+Only obsolete navigation outputs whose current bytes match the prior manifest are
+retired; modified/unowned files are preserved. `audit_aurora_references.py --strict`
+independently checks definition locations, omissions, duplicates and static root-local
+import reachability. Neither structural coverage nor freshness certifies runtime safety.

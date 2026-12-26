@@ -67,6 +67,18 @@ class CancellationDomain:
             self._token = WorkToken(old.generation + 1)
             return old.generation
 
+    def cancel_if_current(self, token, reason):
+        """Cancel only this exact domain token, atomically; stale owners are inert.
+
+        `current()` can intentionally remain pinned to a cancelled thread-local
+        scope. It cannot establish ownership of the domain's successor generation.
+        Unconditional operator/shutdown cancellation retains `cancel` semantics.
+        """
+        with self._lock:
+            if self._token is not token:return False
+            self.cancel(reason)
+            return True
+
     @contextmanager
     def scope(self, generation=None):
         token = self.token(generation)

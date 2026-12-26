@@ -2,10 +2,12 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from aurora_delivery_receipts import TurnDelivery
 
 from aurora_input_recovery import InputRecovery, RESULT_SCHEMA
 from aurora_recovery_panel import (RecoveryReceiptClient, recovery_actions, recovery_command,
-                                   recovery_page)
+                                   recovery_page, reconciliation_preview, reconciliation_text, delivery_state_text)
 
 
 class RecoveryPanelTests(unittest.TestCase):
@@ -60,6 +62,21 @@ class RecoveryPanelTests(unittest.TestCase):
         self.assertTrue(recovery_actions(dict(self.row,phase='cancelled',request_started=True))['acknowledgement'])
         self.assertFalse(recovery_actions(None)['retry'])
 
+    def test_received_response_does_not_claim_completed_commands_or_enable_retry(self):
+        row = dict(self.row, phase='responded', request_started=True)
+        self.assertIn('command completion is not established', delivery_state_text(row))
+        self.assertIn('cannot be retried', delivery_state_text(row))
+        self.assertFalse(recovery_actions(row)['retry'])
+        preview = reconciliation_preview(self.repair_receipt(), self.row)
+        self.assertIn('command completion is not established', reconciliation_text(preview))
+
+    def test_cancel_and_uncertain_explanations_do_not_invent_remote_outcome(self):
+        self.assertIn('remote cancellation and effects are unconfirmed',
+                      delivery_state_text(dict(phase='cancelled', request_started=True)))
+        self.assertIn('before a request started', delivery_state_text(dict(phase='cancelled', request_started=False)))
+        for phase in ('held', 'uncertain'):
+            self.assertIn('nothing replays automatically', delivery_state_text(dict(phase=phase)))
+
     def test_commands_use_version_and_explicit_acknowledgement(self):
         self.assertTrue(recovery_command('RETRY_INPUT',self.row,True).endswith(',allow_uncertain)'))
         self.assertNotIn('allow_uncertain',recovery_command('CANCEL_QUEUED_INPUT',self.row))
@@ -108,6 +125,67 @@ class RecoveryPanelTests(unittest.TestCase):
         page = recovery_page(self.client.poll())
         self.assertEqual(len(page['entries']),10)
         self.assertEqual(page['entries'][-1]['text'],'\u2603'*64000)
+
+    def repair_receipt(self, owner=False):
+        self.store.claim([self.identity])
+        if owner:
+            with patch.object(self.store, '_publish', side_effect=OSError('synthetic')):
+                with self.assertRaises(OSError): self.store.abandon_claims([self.identity], undispatched=True)
+        else:
+            def emit(event, **fields): self.append(dict(event=event, **fields), file='bridge_log')
+            def guard(delivery, phase):
+                self.store.delivery(delivery.references, phase, delivery.inference_request_id, delivery.sequence+1,
+                                    delivery.request_started or phase=='submitted')
+            delivery=TurnDelivery(emit,[self.identity],guard=guard)
+            for phase in ('preparing','prepared','submitted'): delivery.emit(phase)
+            delivery.guard=None; delivery.emit('responded')
+        self.row=self.store.snapshot()['entries'][0]
+        preview=self.store.preview_reconciliation(self.row['entry_id'],self.row['version'],self.client.paths['bridge_log'])
+        return dict(terminal=True,memory_command_results=[dict(schema_version=RESULT_SCHEMA,
+                    command='PREVIEW_INPUT_RECONCILIATION',success=True,readback=preview)])
+
+    def test_both_repair_sources_are_exact_and_readable_without_mutation(self):
+        receipt=self.repair_receipt()
+        raw=(self.root/'state.json').read_bytes()
+        preview=reconciliation_preview(receipt,self.row)
+        self.assertIn('Local delivery receipt chain',reconciliation_text(preview))
+        self.assertIn('submitted → responded',reconciliation_text(preview))
+        preview['after']['phase']='cancelled'
+        self.assertEqual(receipt['memory_command_results'][0]['readback']['after']['phase'],'responded')
+        self.assertEqual(raw,(self.root/'state.json').read_bytes())
+
+    def test_owner_release_preview_labels_session_only_coverage(self):
+        preview=reconciliation_preview(self.repair_receipt(owner=True),self.row)
+        self.assertIn('lost on restart',reconciliation_text(preview))
+        self.assertEqual(preview['after']['phase'],'not_sent')
+        self.assertIn('Retry remains separate',reconciliation_text(preview))
+
+    def test_repair_rejects_mismatched_selection_and_frontier(self):
+        receipt=self.repair_receipt()
+        for field,value in [('entry_id','0'*64),('version','0'*64),('identity',{}),('turn_id','other'),
+                            ('phase','queued'),('sequence',0),('attempt',2),('request_started',False)]:
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                reconciliation_preview(receipt,dict(self.row,**{field:value}))
+
+    def test_repair_rejects_missing_unknown_failed_and_unbounded_evidence(self):
+        import copy
+        original=self.repair_receipt()
+        for mutation in (lambda r:r.update(terminal=False),
+                         lambda r:r['memory_command_results'][0].update(success=False),
+                         lambda r:r['memory_command_results'].append(r['memory_command_results'][0]),
+                         lambda r:r['memory_command_results'][0]['readback'].update(evidence_version='bad'),
+                         lambda r:r['memory_command_results'][0]['readback'].update(coverage={}),
+                         lambda r:r['memory_command_results'][0]['readback']['evidence'].update(kind='unknown'),
+                         lambda r:r['memory_command_results'][0]['readback']['after'].update(sequence=True),
+                         lambda r:r['memory_command_results'][0]['readback']['after'].update(request_started=False),
+                         lambda r:r['memory_command_results'][0]['readback'].update(extra='x'*32769)):
+            receipt=copy.deepcopy(original);mutation(receipt)
+            with self.assertRaises(ValueError): reconciliation_preview(receipt,self.row)
+
+    def test_repair_rejects_invalid_owner_release_claim(self):
+        receipt=self.repair_receipt(owner=True)
+        receipt['memory_command_results'][0]['readback']['coverage']['survives_restart']=True
+        with self.assertRaises(ValueError): reconciliation_preview(receipt,self.row)
 
 
 if __name__ == '__main__': unittest.main()

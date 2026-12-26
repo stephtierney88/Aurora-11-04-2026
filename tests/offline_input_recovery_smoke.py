@@ -40,8 +40,60 @@ try:
     fresh = rows()[0]
     check('retry uses fresh correlation identity', fresh['identity'] != old['identity'] and fresh['attempt'] == 2)
     runtime.SEND_TO_MODEL = runtime.ENABLE_MODEL_RESPONSES = True
+    recovery = runtime.get_input_recovery()
+    before_disk = recovery.path.read_bytes()
+    before_queue = tuple(runtime.get_input_queue_store().queue)
+    with patch.object(runtime, 'get_input_recovery', side_effect=OSError('fixture store unavailable')):
+        for attempt in range(3):
+            try: runtime.handle_queued_input('', '')
+            except OSError: pass
+            else: raise AssertionError('store failure must propagate')
+            check('store-open failure retains exact queued identities '+str(attempt),
+                  tuple(runtime.get_input_queue_store().queue) == before_queue
+                  and runtime.queued_input_identities(runtime.get_input_queue_store().queue) == runtime.queued_input_identities(before_queue)
+                  and recovery.path.read_bytes() == before_disk and not calls)
+    with patch('aurora_input_recovery.os.replace', side_effect=OSError('fixture persistent claim failure')):
+        for attempt in range(3):
+            try: runtime.handle_queued_input('', '')
+            except OSError: pass
+            else: raise AssertionError('claim failure must propagate')
+            check('claim failure preserves durable state and queue '+str(attempt),
+                  tuple(runtime.get_input_queue_store().queue) == before_queue
+                  and recovery.path.read_bytes() == before_disk and not calls)
+    claim_entered, arrival_done = threading.Event(), threading.Event()
+    late_input = 'Synthetic shell input arriving during claim'
+    pending = runtime.get_input_queue_store()
+    before_tasks = pending.unfinished_tasks
+    def concurrent_producer():
+        if claim_entered.wait(3):
+            pending.put(late_input)
+            arrival_done.set()
+    producer = threading.Thread(target=concurrent_producer, name='synthetic-claim-producer')
+    producer.start()
+    def fail_concurrent_claim(*args):
+        claim_entered.set()
+        assert arrival_done.wait(3), 'producer blocked during claim write'
+        raise OSError('fixture concurrent claim write failure')
+    try:
+        with patch('aurora_input_recovery.os.replace', side_effect=fail_concurrent_claim):
+            try: runtime.handle_queued_input('', '')
+            except OSError: pass
+            else: raise AssertionError('concurrent claim failure must propagate')
+    finally:
+        claim_entered.set()
+        producer.join(timeout=4)
+    check('concurrent producer finishes without blocking', not producer.is_alive() and arrival_done.is_set())
+    check('rollback preserves FIFO and exact original object before concurrent arrival',
+          tuple(pending.queue) == before_queue+(late_input,) and pending.queue[0] is before_queue[0])
+    check('rollback does not count restored items twice', pending.unfinished_tasks == before_tasks+1)
+    check('concurrent claim failure preserves disk and duplicate suppression',
+          recovery.path.read_bytes() == before_disk and not calls
+          and not runtime.queue_recoverable_input(old['text'],old['original_identity']))
     runtime.handle_queued_input('', '')
     check('fresh retry reaches actual turn and terminal durable receipt', rows()[0]['phase'] == 'responded' and len(calls) == 1)
+    expected_prompt = 'user input: '+' '.join(before_queue+(late_input,))
+    check('successful recovery sends original batch then concurrent input in order',
+          any(expected_prompt in str(message.get('content','')) for message in calls[0]['messages']))
     check('duplicate original never redispatches', not runtime.queue_recoverable_input(old['text'], old['original_identity']) and runtime.get_input_queue_store().empty())
     runtime.SEND_TO_MODEL = False
     record = send('Cancel this queued input')
@@ -51,6 +103,13 @@ try:
     run(act('RETRY_INPUT', rows()[-1]))
     run('SET_INPUT_RECOVERY(legacy)', False)
     runtime.SEND_TO_MODEL = True
+    with patch.object(runtime, 'stop_provider_recovery', side_effect=RuntimeError('fixture supersession failure')):
+        try: runtime.handle_queued_input('', '', provider_ticket=object())
+        except RuntimeError: pass
+        else: raise AssertionError('supersession failure must propagate')
+    check('supersession failure retains not-sent payload without inference',
+          rows()[-1]['phase'] == 'not_sent' and not rows()[-1]['request_started'] and len(calls) == 1)
+    run(act('RETRY_INPUT', rows()[-1]))
     def interruption(): raise RuntimeError('fixture before dispatch')
     try: runtime.handle_queued_input('', '', before_dispatch=interruption)
     except RuntimeError: pass

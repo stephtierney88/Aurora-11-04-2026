@@ -14,8 +14,11 @@
     "call_tree": "runtime/runtime-generated-call-tree.md",
     "skeleton": "runtime/runtime-function-skeleton.jsonl",
     "control_plane_skeleton": "runtime/control-plane-function-skeleton.jsonl",
+    "navigation": "runtime/skeleton-navigation.md",
+    "skeleton_index": "runtime/skeleton-index.json",
     "search_guide": "runtime/search-guide.md",
-    "symbol_index": "runtime/runtime-symbol-index.tsv"
+    "symbol_index": "runtime/runtime-symbol-index.tsv",
+    "workflows": "runtime/workflow-map.md"
   },
   "ui": {
     "lite": "ui/ui-lite.md",
@@ -25,7 +28,8 @@
     "call_tree": "ui/ui-generated-call-tree.md",
     "skeleton": "ui/ui-function-skeleton.jsonl",
     "search_guide": "ui/ui-search-guide.md",
-    "symbol_index": "ui/ui-symbol-index.tsv"
+    "symbol_index": "ui/ui-symbol-index.tsv",
+    "workflows": "ui/workflow-map.md"
   },
   "reference_packs": {
     "pokemon": "reference_packs/pokemon-playbook-lite.md",

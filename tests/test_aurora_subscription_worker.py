@@ -19,7 +19,10 @@ from aurora_subscription_worker import run_bounded_stream, stream_worker_snapsho
 class SubscriptionWorkerTests(unittest.TestCase):
     def test_request_local_evidence_survives_child_protocol(self):
         import aurora_execution_evidence as evidence
-        item = evidence.TransportEvidence({'reasoning_effort': 'low'})
+        from aurora_context_accounting import RequestAccounting,fingerprint
+        accounting=RequestAccounting({'model':'fixture-model','messages':[],'max_tokens':100},request_id='ipc-fixture',
+            limits='{"fixture-model":{"context_tokens":1000}}')
+        item = evidence.TransportEvidence({'reasoning_effort': 'low'},accounting=accounting)
         with evidence.observe_transport(item):
             evidence.instrumented()
             self.run_stream('complete')
@@ -29,6 +32,11 @@ class SubscriptionWorkerTests(unittest.TestCase):
         self.assertEqual(result['attempts'][0]['provider_model'], 'fixture-model')
         self.assertEqual(result['attempts'][0]['provider_request_id'], 'req_local_fixture')
         self.assertTrue(result['attempts'][0]['http_response_observed'])
+        counts=accounting.snapshot()
+        self.assertEqual(counts['wire']['payload_digest'],fingerprint(self.requests[0][1]))
+        self.assertEqual(counts['fullness']['input_tokens'],42)
+        self.assertEqual(counts['usage']['cached_tokens'],30)
+        self.assertIsNone(counts['fullness']['output_reserve'])
         self.assert_clean('completed')
 
     def setUp(self):
@@ -44,6 +52,12 @@ class SubscriptionWorkerTests(unittest.TestCase):
                 outer.requests.append((self.path, body, self.headers.get("Authorization")))
                 outer.received.set()
                 try:
+                    if self.path.startswith('/http-overload'):
+                        self.send_response(503)
+                        self.send_header('Content-Type','application/json')
+                        self.end_headers()
+                        self.wfile.write(json.dumps({'error':{'code':'server_is_overloaded','message':'PRIVATE_PROVIDER_BODY'}}).encode())
+                        return
                     if self.path.startswith("/headers"):
                         outer.release.wait(5)
                     self.send_response(200)
@@ -57,10 +71,15 @@ class SubscriptionWorkerTests(unittest.TestCase):
                         return
                     if self.path.startswith("/slow"):
                         time.sleep(.6)
-                    if self.path.startswith("/failure"):
+                    if self.path.startswith('/overload-partial'):
+                        self.wfile.write(b'data: {"type":"response.output_text.delta","delta":"UNEXECUTABLE_PARTIAL"}\n\n')
+                    if self.path.startswith('/overload'):
+                        event = {'type':'response.failed','response':{'error':{'code':'server_is_overloaded','message':'PRIVATE_PROVIDER_BODY'}}}
+                    elif self.path.startswith("/failure"):
                         event = {"type": "response.failed", "response": {"error": {"code": "fixture_failure", "message": "PRIVATE_PROVIDER_BODY"}}}
                     else:
                         event = {"type": "response.completed", "response": {"id": "fixture", "status": "completed", "model": "fixture-model",
+                                 "usage":{"input_tokens":42,"output_tokens":5,"input_tokens_details":{"cached_tokens":30}},
                                  "output": [{"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "validated final"}]}]}}
                     self.wfile.write(("data: "+json.dumps(event)+"\n\n").encode())
                     self.wfile.flush()
@@ -141,6 +160,35 @@ class SubscriptionWorkerTests(unittest.TestCase):
             self.run_stream("failure")
         self.assertNotIn("PRIVATE_PROVIDER_BODY", str(error.exception))
         self.assert_clean("failed")
+
+    def test_overload_classification_survives_owned_process_without_retry(self):
+        for route,partial,status in [('overload',False,200),('http-overload',False,503),('overload-partial',True,200)]:
+            with self.subTest(route=route):
+                self.requests.clear()
+                with self.assertRaises(ChatGPTAuthError) as caught:
+                    self.run_stream(route)
+                failure=caught.exception.provider_failure
+                self.assertEqual(failure.code,'server_is_overloaded')
+                self.assertEqual(failure.partial_output_observed,partial)
+                self.assertEqual(failure.http_status,status)
+                self.assertEqual(failure.overload_candidate,not partial)
+                self.assertEqual(stream_worker_snapshot()['provider_failure'],failure.snapshot())
+                self.assertNotIn('UNEXECUTABLE_PARTIAL',str(caught.exception))
+                self.assert_clean('failed')
+
+    def test_untrusted_worker_flags_cannot_enable_classification(self):
+        from aurora_provider_failures import provider_failure
+        failure=provider_failure(code='server_is_overloaded',transport='chatgpt_subscription',stage='inference',
+                                 boundary='response.failed',http_status=200,partial_output_observed=True).snapshot()
+        failure['overload_candidate']=True
+        message=json.dumps(dict(kind='terminal',ok=False,error='fixture failure',provider_failure=failure))
+        command=[sys.executable,'-c','import sys;sys.stdin.buffer.read();print('+repr(message)+')']
+        with self.assertRaises(ChatGPTAuthError) as caught:
+            run_bounded_stream({},'fixture-only-bearer',WorkToken(1),worker_command=command)
+        self.assertIsNone(caught.exception.provider_failure)
+        self.assertEqual(stream_worker_snapshot()['provider_failure'],{})
+        self.assertFalse(stream_worker_snapshot()['active'])
+        self.assertTrue(stream_worker_snapshot()['pipe_threads_closed'])
 
     def test_runtime_slot_drains_after_cancel_and_explicit_request_can_resume(self):
         io, token = BoundedModelIO(), WorkToken(1)

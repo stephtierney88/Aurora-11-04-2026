@@ -1,5 +1,7 @@
 # Aurora Control Plane and Operator CLI Reference
 
+Current private direct tools:271 CLI `direct policy|preview|run|inspect`,272 reviewed operator GUI,273 off-by-default runtime `SHOW_DIRECT_TOOLS`/`RUN_DIRECT_TOOL`/`READ_DIRECT_OUTPUT`. Runtime startup requires `--direct-binding` and `--direct-state-root`; writes require separate `--direct-disk-only-writes`. The independent GUI session does not configure the runtime. Shared owner/receipts and old defaults remain; no implicit shell or replay. Runtime guide (development reference omitted from this snapshot), operator guide (development reference omitted from this snapshot), GUI (development reference omitted from this snapshot).
+
 ## Local history controls — October 1 / Implementation 14
 
 INIT(text...) and PIN(text...) retain the important-history gates; disabled retention produces an explicit failure without deleting old Init. CLEAR()/CLEAR_NONPIN() keep typed or legacy Init/Pinned/Handoff entries. CLEAR_NOPIN%(percentage[, random|oldest|newest]) keeps random selection by default and removes only unprotected positions. CLEAR%(percentage) retains its total recency budget with protected priority; 100 clears everything. Percentages must be finite 0–100. Existing command names and valid modes remain.

@@ -8,6 +8,12 @@ Create an isolated Python 3.11/3.12 environment, install requirements-preview.tx
 
 Demonstrate chat delivery stages, Pause, Cancel work, Stop runtime and Reset to preview defaults before live actions. Inspect monitor/crop/DPI/target coordinates with explicit human scope. The author's native testing pause is not permission to operate a new user's desktop; obtain their task scope and use bounded tests. Never run `live_*` scripts merely as installation checks.
 
+## Independent Chats and review
+
+Check the selected Chat, effective route and context before queueing. Use the console to inspect history and read exact bounded originals. Keep missing originals marked unavailable. Inspect the existing receipt after a timeout. A proposed file edit needs a separate preview and explicit Apply against the reviewed revision. Follow the backup and result references if the outcome is uncertain.
+
+Start with the [module index](aurora_reference_maps/runtime/skeleton-navigation.md), choose a family and use the bounded symbol pages before opening a full skeleton.
+
 ## Find code and commands
 
 | Reference | Purpose |
@@ -20,18 +26,18 @@ Demonstrate chat delivery stages, Pause, Cancel work, Stop runtime and Reset to 
 | `aurora_command_contracts.py` | Reviewed admission/receipt contracts; these cover a subset of bindings. |
 | `aurora2_init.txt` | Current startup instruction text. Inspect effective prompt diagnostics to confirm delivery. |
 
-Current inventory: **410 command bindings, 180 reviewed contracts, 54 settings, 24 views**. Discover exact command signatures instead of guessing punctuation. Multiple independent commands can be batched within configured bounds; stop at uncertainty or a new visual decision. A fresh screenshot requires a subsequent inference call, even when presented as continuation of the same visible task. Check receipts, effective settings and observation freshness before further input. Waiting needs a condition and deadline; blocked commands need explicit recovery, not blind repetition.
+Current inventory: **464 command bindings, 256 reviewed descriptions, 76 settings, 27 views**. Discover exact command signatures instead of guessing punctuation. Multiple independent commands can be batched within configured bounds; stop at uncertainty or a new visual decision. A fresh screenshot requires a subsequent inference call, even when presented as continuation of the same visible task. Check receipts, effective settings and observation freshness before further input. Waiting needs a condition and deadline; blocked commands need explicit recovery, not blind repetition.
 
 Immediate/Next/horizon goals are planning context, not automatic executable queues. Old and fuller profiles remain selectable. Priority and importance describe separate concepts. Retained operator objectives preserve task intent; editable assistant plans do not become operator instructions. Respect source roles and cancellation.
 
 ## Recovery and inspection
 
-Legacy session-only delivery remains available. Optional durable input recovery holds uncertain/interrupted work and requires explicit retry; identity hashes guard duplicates across restarts. Compaction removes eligible terminal text while retaining identity protection. `SHOW_INPUT_RECOVERY_STATUS()` is read-only. `PREVIEW_INPUT_RECOVERY_ARCHIVE(1000)` returns selected hashes/counts, candidate size/digest and hypothetical savings in durable mode; it writes no archive and frees zero actual slots. Never infer that a preview migrated storage.
+Legacy session-only delivery remains available. Optional durable input recovery holds uncertain/interrupted work and requires explicit retry; identity hashes guard duplicates across restarts. Compaction removes eligible terminal text while retaining identity protection. `SHOW_INPUT_RECOVERY_STATUS()` is read-only. `PREVIEW_INPUT_RECOVERY_ARCHIVE(1000)` returns selected hashes/counts, candidate size/digest and hypothetical savings in durable mode; it writes no archive and frees zero actual slots. For exact activation use a fresh activation preview and operator acknowledgement. Keep the verified archive settings in the launcher for v3. See [upgrade steps](UPGRADING.md).
 
 Execution snapshots/recordings preserve bounded inspection evidence and report gaps. Historical running/queued status is not the present outcome. Loaded inspector state never replays actions. Reconciliation, retention and task-context steering have versioned/exact-ID boundaries; stale or uncertain results require fresh inspection. Do not automatically resend after an unconfirmed outcome.
 
 ## Development checks and housekeeping
 
-Run appropriate pure unit tests, then guarded `offline_*` fixtures. Hidden panel checks use synthetic data, disabled input/capture/providers and owned temporary resources; they do not establish native visual or long-session success. Regenerate maps/skeletons with `regenerate_aurora_skill_refs.ps1 -Force`, then `-Check`. Generated references describe implemented code only.
+Run appropriate unit tests, then guarded `offline_*` fixtures. For subprocess ownership checks, install `psutil` from the optional worker requirements. The isolated support walkthrough uses `python tests/offline_support_gui.py --report <new-report-path>` with a mock browser and synthetic model. Keep test reports outside the source checkout. Hidden panel checks use synthetic data, disabled input/capture/providers and owned temporary resources; they do not establish native visual or long-session success. Regenerate maps/skeletons with `regenerate_aurora_skill_refs.ps1 -Force`, then `-Check`. Generated references describe implemented code only.
 
 Track child PIDs/start times, ports and exact scratch paths; clean only owned resources. Keep credentials, captures, logs, recovery/recording stores and game files out of Git. Keep unknowns explicit and preserve the user's other applications. Release identity and lineage are documented in [VERSIONING.md](VERSIONING.md).

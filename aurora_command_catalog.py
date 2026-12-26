@@ -18,7 +18,17 @@ from aurora_command_contracts import describe_command_contract, reviewed_command
 
 CATALOG_SCHEMA = "aurora_command_catalog_v1"
 CATALOG_SOURCE_FILES = ("aurora2.py", "aurora_command_contracts.py", "aurora_command_catalog.py", "aurora_settings_registry.py", "aurora_settings_transactions.py", "aurora_history_controls.py", "aurora_goal_store.py", "aurora_horizon_identity.py", "aurora_observation_wait.py", "aurora_input_recovery.py", "aurora_recovery_reconciliation.py", "aurora_episodic_retrieval.py", "aurora_search_query.py", "aurora_retrieval_results.py", "aurora_retrieval_commands.py", "aurora_task_continuation.py")
-CATALOG_SOURCE_FILES += ("aurora_task_objective.py",)
+CATALOG_SOURCE_FILES += ("aurora_task_objective.py", "aurora_summary_context.py", "aurora_compaction_targets.py", "aurora_context_search.py", "aurora_reference_graph.py", "aurora_context_accounting.py", "aurora_message_policy.py")
+CATALOG_SOURCE_FILES += ("aurora_selected_source_commands.py", "aurora_message_card_reads.py", "aurora_message_card_search.py", "aurora_card_projection.py", "aurora_card_evidence.py", "aurora_message_card_publication.py")
+CATALOG_SOURCE_FILES += ("aurora_attachment_views.py", "aurora_direct_runtime.py", "aurora_history_presets.py")
+CATALOG_SOURCE_FILES += ("aurora_historical_search_commands.py", "aurora_transcript_message_search.py")
+CATALOG_SOURCE_FILES += ("aurora_horizon_draft.py", "aurora_horizon_draft_commands.py")
+CATALOG_SOURCE_FILES += ("aurora_horizon_publication.py", "aurora_horizon_publication_commands.py")
+CATALOG_SOURCE_FILES += ("aurora_image_history_controls.py", "aurora_retention_controls.py",)
+CATALOG_SOURCE_FILES += ("aurora_context_mark_controls.py",)
+CATALOG_SOURCE_FILES += ("aurora_chat_operator.py", "aurora_chat_runtime.py", "aurora_chat_inputs.py", "aurora_chat_history.py", "aurora_chat_settings.py", "aurora_chat_catalog.py")
+CATALOG_SOURCE_FILES += ("aurora_chat_context.py",)
+CATALOG_SOURCE_FILES += ("aurora_chat_responses.py",)
 
 
 def parse_dispatch(tree: ast.Module, variable: str) -> dict[str, str]:

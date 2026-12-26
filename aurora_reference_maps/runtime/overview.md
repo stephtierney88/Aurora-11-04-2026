@@ -1,13 +1,15 @@
 # Aurora 2 Runtime Overview
 
-Current additions: recovery archive preview (`aurora_input_recovery.py`), shared release identity (`aurora_control_plane.release_info`), optional durable recovery/reconciliation/readiness, exact-task steering and execution recording/history. Archive preview writes no files or evictions; actual activation remains future work. Read RELEASE_NOTES.md and the public roadmap for current scope. Inventory: 410/180/54/24. Older subsystem notes below describe their original foundations.
-
-Public snapshot: November 6, 2026, release 84, runtime through Implementation 84. **410 bindings / 180 reviewed argument contracts / 54 shared settings / 24 views.** Start with [AI guide](../../README_FOR_AI.md), [release evidence](../../RELEASE_NOTES.md) and [active roadmap](../../docs/notes/aurora_runtime_roadmap.md). Generated catalogs/skeletons describe implemented code; optional future work is kept in the roadmap.
+Preview 388 · December 26, 2026. Start with the [operator guide](../../README_FOR_AI.md) and [workflows](workflow-map.md). The catalog covers 445 runtime and 19 desktop bindings. Browse the [module index](skeleton-navigation.md) for bounded symbol lookup.
 
 ## Main paths
 
 | Responsibility | Implementation entry points |
 | --- | --- |
+| Chat lifecycle | aurora_chat_operator.py, aurora_chat_catalog.py, aurora_chat_inputs.py, aurora_chat_runtime.py |
+| Context preview | aurora_chat_context_projection.py, aurora_chat_context_preview.py |
+| Workspace and reviewed edits | aurora_chat_workspace_lifecycle.py, aurora_chat_edit_applications.py, aurora_direct_runtime.py |
+| Transcript history | aurora_transcript_store.py, aurora_transcript_archive.py, aurora_transcript_message_search.py |
 | Runtime/bootstrap | aurora2.py; launch_aurora2.cmd; aurora_preflight.py |
 | Operator control | aurora_control_plane.py, aurora_cli.py, aurora_command_protocol.py |
 | Discovery/contracts | aurora_command_catalog.py, aurora_command_contracts.py; commands/commands.json |
@@ -37,12 +39,12 @@ Input enters the shared inbox/admission path, then command preparation/worker ex
 
 ## Memory and compatibility
 
-Recursive goal save/load and nested ID allocation are repaired. Everyday memory commands have scoped receipts, complete argument checks and explicit unchanged/failure states. Advisory hierarchy dispatch and preserved explicit horizons are selectable, with legacy defaults and personal/system profile support. Optional coherent projection, recent-journal ordering, completion annotation and horizon/goal identity are implemented. Granular edits/provenance, fuller horizons/caps and manual-versus-derived preservation remain open. History edit/pin uses revisions; old exact-timestamp commands retain their semantics. Ordinary-message/person/date-range search and deletion are not implied by episodic filtering.
+Recursive goal save/load and nested ID allocation are repaired. Everyday memory commands have scoped receipts, complete argument checks and explicit unchanged/failure states. Advisory hierarchy dispatch and preserved explicit horizons are selectable, with legacy defaults and personal/system profile support. Optional coherent projection, recent-journal ordering, completion annotation and horizon/goal identity are implemented. Inspect horizon provenance, manual and derived sources and active limits through the current status and command catalog. History edit/pin uses revisions; old exact-timestamp commands retain their semantics. Ordinary-message/person/date-range search and deletion are not implied by episodic filtering.
 
 All commands, legacy policies, action modes and valid configurations remain. Feature visibility, enablement, permissions, billing and scheduling are separate. Read current state rather than inferring it from a UI selection or historical log.
 
 ## Validation boundary
 
-Earlier ten-minute gameplay used a per-turn test controller. New separate 25-minute and 20-minute runs used Aurora's normal input/capture/inference workers with bounded supervisors and copied game state. The latter verified Parcel/Pokédex and goal completion through Terra low and bounded subscription transport. Interrupted network/setup trials are separately reported; native mixed-DPI input calibration, long-session OAuth recovery and broader website acceptance remain open. No private runtime state, test captures or live credentials ship with this snapshot.
+The guarded preview checks cover isolated launch, context and recovery workflows. Validate live provider access, display calibration and long sessions for the chosen environment.
 
 Use the adjacent generated map, call tree, symbol index and function skeletons to locate functions. `tools/generate_aurora_references.py --check` verifies the exported source and references agree.

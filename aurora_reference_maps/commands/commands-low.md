@@ -3,6 +3,7 @@
 Callable bindings only. See commands.json for aliases, provenance and contract coverage.
 
 - `ACK_INPUT_RECOVERY_DIAGNOSTIC(version)`
+- `ACTIVATE_INPUT_RECOVERY_ARCHIVE(limit, version, activate_v3)`
 - `ADD_APRIORITY_GOAL(text)`
 - `ADD_GOAL(goal_text[, priority, significance])`
 - `ADD_JOURNAL(text)`
@@ -10,18 +11,21 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `ADD_OVERARCHING_GOAL(text)`
 - `ADD_UNKNOWN_PRIORITY(text)`
 - `APPEND_AGENT_HISTORY(agent_id, visibility=private|parent_visible, summary=..., text=..., note=...)`
+- `APPEND_HORIZON(immediate|short|medium|long, "text"[, limit])`
+- `APPLY_HORIZON_REFRESH(selection_json_base64url, draft_digest)`
 - `APPLY_PERSONAL_DEFAULTS([mode])`
 - `APPLY_SETTINGS_TRANSACTION(token)`
 - `APPLY_SYSTEM_DEFAULTS([mode])`
 - `APPROVE_AGENT_SUGGESTION(suggestion_id|latest|agent_id, note=...)`
 - `APPROVE_PENDING([selectors..., version:hash])`
-- `APPROVE_PROMPT_PIN(mark_id|target, note=...)`
+- `APPROVE_PROMPT_PIN(target, [note=...])`
 - `ARM_CHEAP_LIVE_VISUAL_HARNESS(optional_model)`
 - `ARM_CHEAP_RESPONSES_SHADOW_PROBE(optional_model)`
 - `ARM_LIVE_VISUAL_HARNESS_PROBE(optional_model)`
 - `ARM_RESPONSES_SHADOW_PROBE(optional_model)`
 - `ARM_STRONG_LIVE_VISUAL_HARNESS(optional_model)`
 - `ASSIGN_AGENT_TASK(agent_id, title=..., objective=..., expected=..., context=..., priority=0-100, visibility=parent_visible|private, tags=...)`
+- `AURORA_COMPACTION([options_json_base64url])`
 - `AUTHORIZE_OPERATOR(passcode)`
 - `BACKFILL_IMAGE_CONTEXT_INDEX(optional_limit)`
 - `BUILD_RESPONSES_SHADOW_OFFLINE_POSTURE()`
@@ -29,11 +33,12 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `CANCEL_ACTIVE_WORK()`
 - `CANCEL_ACTIVE_WORK_IF_TASK(task_id)`
 - `CANCEL_QUEUED_INPUT(entry_id, version)`
+- `CHAT_WORKSPACE(request_json_base64url)`
 - `CHECK_PREVIOUS_HANDOFF()`
 - `CLEAR()`
 - `CLEAR%(percentage)`
-- `CLEAR_CONTEXT_MARK(mark_id|target|all, optional mark_type=...)`
-- `CLEAR_DO_NOT_INCLUDE(mark_id|target|all)`
+- `CLEAR_CONTEXT_MARK(target|all, [mark_type=...])`
+- `CLEAR_DO_NOT_INCLUDE(target|all)`
 - `CLEAR_HANDOFF()`
 - `CLEAR_INIT()`
 - `CLEAR_NEXT_INFERENCE()`
@@ -47,13 +52,18 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `CLEAR_RESPONSES_SHADOW_PROBE()`
 - `CLEAR_ROUTE_STATE()`
 - `CLOSE_CHAT_HEAD()`
+- `COMPACT_CONTEXT([options_json_base64url])`
 - `COMPACT_INPUT_RECOVERY(keep_terminal, limit, version, discard_text)`
 - `COMPLETE_GOAL(goal_id)`
+- `CONTEXT_SOURCE(options_json_base64url)`
 - `DELETE_MSG(timestamp)`
 - `DHISTORY()`
+- `DRAFT_HORIZON_REFRESH(selection_json_base64url[, offset=0, limit=5])`
 - `DRY_RUN_AGENT_PENDING_INSERT(optional_filter)`
+- `EDIT_HORIZON_ENTRY(entry_id, entry_version, "text")`
 - `EDIT_MSGS(timestamp, text[, timestamp, text...])`
 - `FIND_REFERENCE(query, optional_pack_name|all)`
+- `FREEZE_MESSAGE_CARD(message_id, revision[, scope=response_commands])`
 - `GB_MODE()`
 - `HELP`
 - `HIDE_AI_COMMANDS(...)`
@@ -64,12 +74,14 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `INSERT_AGENT_PENDING_COMMAND(review_link_or_dry_run_id, confirm=dry_run:<id>, note=...)`
 - `INSERT_AGENT_PENDING_FROM_DRY_RUN(review_link_or_dry_run_id, confirm=dry_run:<id>, note=...)`
 - `INSERT_PENDING(command)`
+- `INSPECT_INPUT_RECOVERY_STORAGE([limit=32])`
 - `LAUNCH_CONTROL_PANEL()`
 - `LINK_AGENT_SUGGESTION_TASK(task_id|latest|agent_id, suggestion=latest|suggestion_id|agent_id, note=...)`
 - `LINK_AGENT_TASK_SUGGESTION(task_id|latest|agent_id, suggestion=latest|suggestion_id|agent_id, note=...)`
 - `LINK_HORIZON_GOAL(entry_id, entry_version, goal_uid|none)`
 - `LIST_COMMANDS(low|medium|high)`
 - `LIST_EPISODIC_SNAPSHOTS([limit])`
+- `LOAD_HORIZON_EXTENSION("path", file_sha256, snapshot_version)`
 - `LOAD_TASKS([path])`
 - `LOCK_OPERATOR_ACCESS()`
 - `LOCK_SETTING([lock])`
@@ -78,21 +90,26 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `MARK_AGENT_SUGGESTION(suggestion_id|latest|agent_id, mark_type=operator_pin|search_pin|importance_score, note=...)`
 - `MARK_AGENT_SUGGESTION_PROVENANCE(suggestion_id|latest|agent_id, mark_type=operator_pin|search_pin|importance_score, note=...)`
 - `MARK_CONTEXT(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)`
-- `MARK_DO_NOT_INCLUDE(target, note=...)`
-- `MARK_REPLY(target, mark_type=..., value=..., note=..., approval=...)`
-- `MARK_TURN(target, mark_type=..., value=..., note=..., approval=...)`
+- `MARK_DO_NOT_INCLUDE([target=latest], [approval=approved], [note=...])`
+- `MARK_REPLY(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)`
+- `MARK_TURN(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)`
 - `MEM(query, [k,] options...)`
 - `MOD_AGENT(agent_id, role=..., rank=..., urgency=..., allow=..., deny=..., history=..., status=active|paused|silenced|retired)`
 - `NO_ACTION_MODE()`
 - `OBSERVE_SCREEN_CHANGE(frame_id[, timeout_seconds=3, poll_seconds=0.25])`
+- `OBSERVE_SCREEN_QUIET(frame_id[, timeout_seconds=3, poll_seconds=0.25, quiet_seconds=0.5])`
 - `OPEN_CHAT_HEAD()`
 - `OVERRIDE_PENDING(command)`
 - `PIN(text...)`
+- `PREVIEW_HORIZON_CONTEXT([full|collapsed, rows_per_bucket=5, max_chars=8000])`
+- `PREVIEW_HORIZON_REFRESH([all|immediate|short|medium|long[, offset, limit]])`
 - `PREVIEW_INPUT_RECONCILIATION(entry_id, version)`
 - `PREVIEW_INPUT_RECOVERY_ARCHIVE([limit=1000])`
+- `PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION([limit=1000])`
 - `PREVIEW_INPUT_RECOVERY_COMPACTION([keep_terminal, limit])`
 - `PREVIEW_SETTINGS_TRANSACTION(token)`
 - `PROMOTE_EPISODIC_MEMORY(index, target[, prefix, result_handle])`
+- `PUBLISH_MESSAGE_CARD(freeze_id, publication_id, metadata_json_base64url)`
 - `pyag:click(x=None, y=None, button='left')`
 - `pyag:doubleclick(x=None, y=None, button='left')`
 - `pyag:drag(x, y, duration=0.0, button='left')`
@@ -115,30 +132,36 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `PYAG_MODE()`
 - `QUEUE_LIVE_VISUAL_HARNESS_PROBE_PROMPT()`
 - `QUEUE_PENDING(command)`
+- `READBACK_RECOVERY(request_json_base64url)`
+- `READ_DIRECT_OUTPUT(request_id, output_sha256, offset[, limit=512])`
+- `READ_MESSAGE_CARD(message_id[, revision, field[, offset[, limit]]])`
+- `READ_SELECTED_SOURCE(source_id, source_version, start, end[, max_bytes=1024[, plain|gzip]])`
 - `RECALL(query, [k,] options...)`
 - `RECALL_PREVIOUS_SUMMARY(optional_character_name)`
 - `RECONCILE_INPUT_DELIVERY(entry_id, version, evidence_version)`
 - `RECORD_LIVE_VISUAL_HARNESS_PROBE_RESULT()`
 - `REF(query_or_pack, optional_pack_name|all)`
+- `REFERENCE_SUMMARY(options_json_base64url)`
 - `REHEARSE_LIVE_VISUAL_HARNESS()`
 - `REJECT_AGENT_SUGGESTION(suggestion_id|latest|agent_id, note=...)`
-- `REJECT_PROMPT_PIN(mark_id|target, note=...)`
+- `REJECT_PROMPT_PIN(target, [note=...])`
 - `RELEASE_HELD_INPUTS()`
 - `REMOVE_MODEL(name)`
 - `REPLACE_PENDING(command)`
 - `REPORT_TASK_OUTCOME(task_id, done|wait|approval|error, reason)`
 - `REQUEST_DEMAND_CAPTURE(optional_reason, optional_settle_seconds)`
-- `REQUEST_PROMPT_PIN(target, note=...)`
+- `REQUEST_PROMPT_PIN([target=latest], [approval=requested], [note=...])`
 - `REQUEST_SCREENSHOT_CAPTURE(optional_reason, optional_settle_seconds)`
 - `RESET_RESPONSES_SESSION()`
 - `RETRIEVAL_PULL(query_or_filters, options...)`
-- `RETRIEVE_HANDOFF(optional_filename)`
+- `RETRIEVE_HANDOFF([filename])`
 - `RETRY_EXECUTION_RECORDING()`
 - `RETRY_INPUT(entry_id, version[, allow_uncertain])`
 - `ROLLBACK_SETTINGS_TRANSACTION(token)`
 - `RUN_AGENT_HELPER_CLOSURE_CHECK()`
 - `RUN_AGENT_PENDING_INSERT_DRY_RUN(optional_filter)`
 - `RUN_COMPANION_CONTRACT_CLOSURE_CHECK()`
+- `RUN_DIRECT_TOOL(request_json)`
 - `RUN_LIVE_VISUAL_HARNESS_REHEARSAL()`
 - `RUN_PROMPT_INCLUSION_CLOSURE_CHECK()`
 - `RUN_PROMPT_INCLUSION_PREVIEW_REHEARSAL()`
@@ -146,12 +169,15 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SAVECH([path_prefix])`
 - `SAVE_ALL_PINS(...)`
 - `SAVE_HANDOFF(optional_filename)`
+- `SAVE_HORIZON_BUNDLE("new_path", snapshot_version)`
 - `SAVE_PERSONAL_DEFAULTS()`
 - `SAVE_PINS(...)`
 - `SAVE_TASKS([path])`
+- `SEARCH_ARCHIVED_MESSAGES(options_json_base64url)`
 - `SEARCH_COMMANDS(query, low|medium|high)`
 - `SEARCH_EPISODIC_SNAPSHOTS(query[, limit])`
 - `SEARCH_IMAGE_CONTEXT_INDEX(query, optional_limit)`
+- `SEARCH_MESSAGE_CARDS(options_json_base64url)`
 - `SEARCH_PROGRAM_MAP(query, runtime|ui)`
 - `SEARCH_REFERENCE_PACK(query, optional_pack_name|all)`
 - `SET_ACTION_MODE([value])`
@@ -172,7 +198,9 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SET_CAPTURE_PROVENANCE_POLICY([value])`
 - `SET_CAPTURE_REQUEST_ATTEMPTS([value])`
 - `SET_CAPTURE_REQUEST_TIMEOUT([value])`
+- `SET_CAPTURE_RESIZE_POLICY([value])`
 - `SET_CAPTURE_TARGET([value])`
+- `SET_CARD_PROJECTION([value])`
 - `SET_CHAT_HEAD_HISTORY_SIZE(width,height)`
 - `SET_CHAT_HEAD_OPACITY(value)`
 - `SET_CHAT_HEAD_SEND_ANIMATION(pulse|none)`
@@ -184,8 +212,11 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SET_COMMAND_DRIP_RETENTION(turns)`
 - `SET_COMMAND_DRIP_SHOW_LIKELY_DROPPED([on|off])`
 - `SET_COMMAND_DRIP_SHOW_VARIANTS([on|off])`
+- `SET_COMPACTION_ADVISORY_PERCENT([value])`
 - `SET_COMPLETED_GOAL_PROJECTION([value])`
-- `SET_CONTEXT_MARK_APPROVAL(mark_id|target, approval=draft|requested|approved|rejected, optional mark_type=...)`
+- `SET_CONTEXT_ACCOUNTING([value])`
+- `SET_CONTEXT_MARK_APPROVAL(target, approval=..., [mark_type=...], [note=...])`
+- `SET_CONTEXT_MODEL_LIMITS([value])`
 - `SET_CRITIQUE_REASONING_EFFORT(minimal|none|low|medium|high|xhigh|max)`
 - `SET_CRITIQUE_TURN_INTERVAL(turns)`
 - `SET_CRITIQUE_VERBOSITY(low|medium|high)`
@@ -202,32 +233,46 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SET_EPISODIC_PLANNING_ASSIST_K(k)`
 - `SET_EXECUTION_MODE([value])`
 - `SET_EXECUTION_RECORDING([value])`
+- `SET_EXTRA_LONG_HORIZON_CAPACITY([value])`
 - `SET_GAMEPLAY_SCENE_POLICY([value])`
 - `SET_GAME_PROFILE([value])`
 - `SET_GOAL_SAVE_FORMAT([value])`
 - `SET_HIERARCHY_DISPATCH([value])`
-- `SET_HIGH_DETAIL(...)`
+- `SET_HIGH_DETAIL(signed_integer|true|all|t|a)`
+- `SET_HORIZON_APPEND([value])`
+- `SET_HORIZON_CONTEXT([value])`
+- `SET_HORIZON_CONTEXT_CHARS([value])`
+- `SET_HORIZON_CONTEXT_ROWS([value])`
+- `SET_HORIZON_EXTENSION([value])`
+- `SET_HORIZON_PROVENANCE([value])`
+- `SET_HORIZON_RESPONSES([value])`
 - `SET_HORIZON_SYNC([value])`
 - `SET_IMAGE_DETAIL([value])`
 - `SET_IMPORTANT_MESSAGES([on|off])`
 - `SET_IMSGS_DECAY_CHECK([on|off])`
+- `SET_INFERRED_GOAL_POLICY([value])`
 - `SET_INIT_DELIVERY([value])`
 - `SET_INPUT_RECOVERY([value])`
+- `SET_INPUT_RECOVERY_ARCHIVES([value])`
 - `SET_JOURNAL_ORDER([value])`
 - `SET_KEYPOINT_GRID(on|off)`
-- `SET_LATEST_IMAGE_DETAIL(...)`
+- `SET_LATEST_IMAGE_DETAIL(low|high|auto|original)`
 - `SET_LIVE_INIT([value])`
 - `SET_LIVE_MODE([value])`
-- `SET_MAX_IMAGES_IN_HISTORY(...)`
+- `SET_MAX_IMAGES_IN_HISTORY(nonnegative_integer)`
+- `SET_MESSAGE_POLICY(message_id, revision, policy_json_or_base64url)`
+- `SET_MESSAGE_POLICY_MODE([value])`
 - `SET_MODEL_TRANSPORT([value])`
 - `SET_MODEL_VERBOSITY([value])`
+- `SET_NAVIGATION_CONTEXT([value])`
+- `SET_NEAR_HORIZON_CAPACITY([value])`
 - `SET_NEXT_INFERENCE([key=value; ...])`
 - `SET_NEXT_REASONING_EFFORT([effort[, note]])`
 - `SET_OPERATOR_PASSCODE(passcode)`
 - `SET_OPERATOR_PASSCODE_REQUIRED(on|off)`
 - `SET_PASSCODE_COMMAND_VISIBILITY(on|off)`
 - `SET_PENDING_QUEUE_MODE(normal|replace|insert)`
-- `SET_PROMPT_INCLUSION_ACTIVATION(on|off, preview_id=latest|fresh|..., checklist_id=latest|fresh|..., confirm=offline_proof|rollback)`
+- `SET_PROMPT_INCLUSION_ACTIVATION([on|off], preview_id=..., checklist_id=..., confirm=offline_proof|rollback)`
 - `SET_READBACK_SCOPE([value])`
 - `SET_READBACK_WAKE([value])`
 - `SET_REASONING_EFFORT([value])`
@@ -237,6 +282,7 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SET_REVIEW_TURN_INTERVAL(turns)`
 - `SET_REVIEW_VERBOSITY(low|medium|high)`
 - `SET_SCREENSHOT_INTERVAL([value])`
+- `SET_SELECTED_SOURCE_READS([value])`
 - `SET_SERVICE_TIER([value])`
 - `SET_SESSION_REASONING_EFFORT([value])`
 - `SET_SHOW_AI_COMMANDS([on|off])`
@@ -256,11 +302,14 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SET_TASK_OUTCOME_REPORTING([value])`
 - `SET_TASK_PENDING_CARRY_POLICY([value])`
 - `SET_TASK_PLAN_CARRY_POLICY([value])`
+- `SET_TASK_PROVIDER_RECOVERY([value])`
+- `SET_TASK_QUIET_RECOVERY([value])`
 - `SET_TASK_UNKNOWN_USAGE_POLICY([value])`
 - `SET_TEMPERATURE([value])`
 - `SET_TEXT_MODEL([value])`
 - `SET_TILE_GRID(on|off)`
 - `SET_TIME_LOGGING(on|off)`
+- `SET_TRANSCRIPT_RECORDING([value])`
 - `SET_TURN_CAPTURE_WAKE([value])`
 - `SET_TURN_CAPTURE_WAKE_DEBOUNCE_SECONDS([value])`
 - `SET_TURN_HEARTBEAT_SECONDS([value])`
@@ -292,8 +341,10 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SHOW_COMPANION_RECEIPT_AUDIT()`
 - `SHOW_CONTEXT_MARKS()`
 - `SHOW_DEFAULT_PROFILES()`
+- `SHOW_DIRECT_TOOLS()`
 - `SHOW_DO_NOT_INCLUDE()`
 - `SHOW_EPISODIC_MEMORY_STATUS()`
+- `SHOW_EXTENDED_HORIZONS([full|collapsed, offset=0, limit=20])`
 - `SHOW_GAME_PROFILE()`
 - `SHOW_HELD_INPUTS()`
 - `SHOW_HISTORY_CONTEXT_SERVICE()`
@@ -306,6 +357,7 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SHOW_LIVE_VISUAL_HARNESS_PROBE()`
 - `SHOW_LIVE_VISUAL_HARNESS_REHEARSAL()`
 - `SHOW_LOCKS()`
+- `SHOW_MESSAGE_POLICY(message_id)`
 - `SHOW_MODELS()`
 - `SHOW_MODEL_STATUS()`
 - `SHOW_MONITOR_STATUS()`
@@ -361,6 +413,7 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SHOW_RUNTIME_HEALTH()`
 - `SHOW_SECURITY()`
 - `SHOW_STATEFUL_MODEL_PRESETS()`
+- `SHOW_SUMMARY_CONTEXT()`
 - `SHOW_TASK_CONTEXT(task_id)`
 - `SHOW_TASK_STATUS()`
 - `SHOW_TURN_SCHEDULER()`
@@ -374,24 +427,25 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `SUGGEST_AGENT_COMMAND(agent_id, command=..., reason=..., risk=low|medium|high, target=pending_commands)`
 - `SUMMON_AGENT(agent_id, role=..., rank=..., urgency=..., allow=..., deny=..., history=private|parent_visible)`
 - `TASKS()`
-- `TOGGLE_ADD_IMSGS_TO_HISTORY(...)`
-- `TOGGLE_ADD_UMSGS_TO_HISTORY(...)`
+- `TOGGLE_ADD_IMSGS_TO_HISTORY()`
+- `TOGGLE_ADD_UMSGS_TO_HISTORY()`
 - `TOGGLE_ALWAYS(...)`
 - `TOGGLE_AUTO_PROMPT(...)`
 - `TOGGLE_CHAT_HEAD()`
 - `TOGGLE_IMAGE_DETAIL()`
-- `TOGGLE_IMSGS(...)`
-- `TOGGLE_IMSGS_DECAY_CHECK(...)`
-- `TOGGLE_LATEST_IMAGE_DETAIL(...)`
+- `TOGGLE_IMSGS()`
+- `TOGGLE_IMSGS_DECAY_CHECK()`
+- `TOGGLE_LATEST_IMAGE_DETAIL()`
 - `TOGGLE_LIVE_MODE()`
 - `TOGGLE_POWER_WORD(...)`
-- `TOGGLE_UMSGS(...)`
-- `TOGGLE_UMSGS_DECAY_CHECK(...)`
+- `TOGGLE_UMSGS()`
+- `TOGGLE_UMSGS_DECAY_CHECK()`
 - `UNLOCK_SETTING([lock])`
 - `UPDATE_ACTIVE_QUESTIONS(items)`
 - `UPDATE_CANDIDATE_ALTERNATIVES(items)`
 - `UPDATE_CONTEXT(recent_events)`
 - `UPDATE_CURRENT_AREA(area)`
+- `UPDATE_HORIZON_EXTENSION(operation_json_base64url, snapshot_version)`
 - `UPDATE_IMAGE_CONTEXT_METADATA(image_id_or_path, caption="...", ocr="...", tags="tag1;tag2", embedding_ids="id1;id2")`
 - `UPDATE_INVENTORY(inventory_items)`
 - `UPDATE_KNOWN_FAILURES(items)`

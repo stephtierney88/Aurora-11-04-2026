@@ -3,21 +3,52 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from aurora_switchboard import command_draft, validate_switchboard_batch, switchboard_flow, context_contents, preview_default_changes, next_inference_label
-from aurora_settings_registry import coerce_setting_value
+from aurora_switchboard import command_draft, validate_switchboard_batch, switchboard_flow, context_contents, preview_default_changes, next_inference_label, receipt_text_page, RECEIPT_PAGE_CHARACTERS
+from aurora_settings_registry import SETTING_DEFINITIONS, coerce_setting_value
 from aurora_settings_transactions import build_setting_command_invocation
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class SwitchboardTests(unittest.TestCase):
+    def test_receipt_pages_reconstruct_boundary_lengths_without_loss(self):
+        for length in (0, 1, 31999, 32000, 32001, 64000, 64001, 99007):
+            with self.subTest(length=length):
+                text = ('receipt-α😀\n' * (length + 1))[:length]
+                first = receipt_text_page(text)
+                pages = [receipt_text_page(text, i) for i in range(first['pages'])]
+                self.assertEqual(''.join(p['text'] for p in pages), text)
+                self.assertTrue(all(len(p['text']) <= RECEIPT_PAGE_CHARACTERS for p in pages))
+                self.assertEqual((pages[0]['start'], pages[-1]['end']), (0, len(text)))
+                self.assertTrue(all(p['total'] == len(text) for p in pages))
+
+    def test_receipt_page_navigation_clamps_without_wrapping(self):
+        text = 'x' * 64001
+        self.assertEqual(receipt_text_page(text, -99)['index'], 0)
+        self.assertEqual(receipt_text_page(text, 99)['index'], 2)
+        self.assertEqual(receipt_text_page(text, 99)['text'], 'x')
+
+    def test_late_receipt_error_remains_available_after_former_cutoff(self):
+        import json
+        receipt = {'request_id': 'synthetic', 'details': 'metadata ' * 9000, 'error': 'TAIL_FAILURE_EVIDENCE'}
+        text = json.dumps(receipt, indent=2, ensure_ascii=False)
+        self.assertNotIn('TAIL_FAILURE_EVIDENCE', text[:32000])
+        pages = [receipt_text_page(text, i)['text'] for i in range(receipt_text_page(text)['pages'])]
+        self.assertIn('TAIL_FAILURE_EVIDENCE', pages[-1])
+        self.assertEqual(json.loads(''.join(pages)), receipt)
+
     def test_empty_plan_is_not_a_queued_override(self):
         self.assertEqual(next_inference_label({}), "unknown")
         self.assertEqual(next_inference_label({"planning": {"next_inference": {"model": "", "target_turn": 0, "source": "default"}}}), "none")
         self.assertEqual(next_inference_label({"planning": {"next_inference": {"temperature": 0}}}), "queued")
     def test_preview_reset_is_paused_bounded_and_preserves_auth(self):
         baseline = {row["key"]: row["value"] for row in preview_default_changes()}
-        self.assertEqual(len(baseline), 50)
+        self.assertEqual(set(baseline), {row.key for row in SETTING_DEFINITIONS} - {
+            "auth.mode", "game.profile", "game.scene_policy", "goals.save_format"})
+        self.assertEqual(baseline["goals.horizon_extension"], "off")
+        self.assertEqual(baseline["goals.horizon_context"], "legacy")
+        self.assertEqual(baseline["goals.horizon_responses"], "reject")
+        self.assertEqual(baseline["conversation.transcript"], "legacy")
         self.assertEqual(baseline["task.continuation_mode"], "legacy")
         self.assertEqual(baseline["task.max_commands"], 0)
         self.assertEqual(baseline["task.max_reported_tokens"], 0)

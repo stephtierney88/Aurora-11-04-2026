@@ -10,7 +10,7 @@ import tempfile
 import threading
 import uuid
 
-from aurora_horizon_identity import HorizonIdentityLedger, HORIZON_FIELDS, valid_uid
+from aurora_horizon_identity import HorizonIdentityLedger, HORIZON_FIELDS, valid_uid, PROVENANCE_IDENTITY_SCHEMA
 
 GOAL_LOCK = threading.RLock()
 MAX_BYTES = 8 * 1024 * 1024
@@ -18,6 +18,7 @@ MAX_GOALS = 10000
 MAX_DEPTH = 32
 SCHEMA = "aurora_tasks_v1"
 IDENTITY_TASK_SCHEMA = "aurora_tasks_v2"
+PROVENANCE_TASK_SCHEMA = "aurora_tasks_v3"
 GOAL_FILE_COMMANDS = {"SAVE_TASKS", "LOAD_TASKS"}
 MEMORY_RESULT_SCHEMA = "aurora_memory_command_result_v1"
 MEMORY_COMMANDS = {
@@ -172,7 +173,7 @@ def validate_document(document):
         raise ValueError("Task document must be an object")
     schema = document.get("schema_version")
     if schema is not None:
-        if schema not in {SCHEMA, IDENTITY_TASK_SCHEMA}:
+        if schema not in {SCHEMA, IDENTITY_TASK_SCHEMA, PROVENANCE_TASK_SCHEMA}:
             raise ValueError("Unsupported task schema version")
         if set(document) - {"schema_version", "state"}:
             raise ValueError("Unsupported task envelope fields")
@@ -180,7 +181,7 @@ def validate_document(document):
     if not isinstance(document, dict) or "goals_list" not in document:
         raise ValueError("Task document requires goals_list")
     identity = "horizon_identity" in document
-    if schema == SCHEMA and identity or schema == IDENTITY_TASK_SCHEMA and not identity:
+    if schema == SCHEMA and identity or schema in {IDENTITY_TASK_SCHEMA, PROVENANCE_TASK_SCHEMA} and not identity:
         raise ValueError("Task schema and horizon identity metadata disagree")
     unknown = set(document) - {"goals_list", "route_state", "horizon_identity", *LIST_FIELDS}
     if unknown:
@@ -215,6 +216,9 @@ def validate_document(document):
             raise ValueError(f"{name} must be a list")
     if identity:
         HorizonIdentityLedger.validate_saved(state["horizon_identity"], state)
+        has_provenance_schema = state["horizon_identity"]["schema_version"] == PROVENANCE_IDENTITY_SCHEMA
+        if schema in {IDENTITY_TASK_SCHEMA, PROVENANCE_TASK_SCHEMA} and (schema == PROVENANCE_TASK_SCHEMA) != has_provenance_schema:
+            raise ValueError("Task schema and horizon provenance metadata disagree")
     route = state.setdefault("route_state", {})
     if not isinstance(route, dict):
         raise ValueError("route_state must be an object")
@@ -256,6 +260,7 @@ def write_document(path, state, *, format="versioned", check_cancel=lambda: None
         raise ValueError("Unknown task save format")
     state = validate_document(state)
     identity_omitted = format == "legacy" and "horizon_identity" in state
+    provenance_omitted = identity_omitted and state["horizon_identity"]["schema_version"] == PROVENANCE_IDENTITY_SCHEMA
     if identity_omitted:
         state.pop("horizon_identity")
         def strip_identity(rows):
@@ -264,6 +269,8 @@ def write_document(path, state, *, format="versioned", check_cancel=lambda: None
                 strip_identity(row["sub_goals"])
         strip_identity(state["goals_list"])
     schema = IDENTITY_TASK_SCHEMA if "horizon_identity" in state else SCHEMA
+    if "horizon_identity" in state and state["horizon_identity"]["schema_version"] == PROVENANCE_IDENTITY_SCHEMA:
+        schema = PROVENANCE_TASK_SCHEMA
     document = state if format == "legacy" else {"schema_version": schema, "state": state}
     data = json.dumps(document, ensure_ascii=False, allow_nan=False, indent=2).encode("utf-8")
     if len(data) > MAX_BYTES:
@@ -286,7 +293,8 @@ def write_document(path, state, *, format="versioned", check_cancel=lambda: None
                 raise ValueError("Task destination changed during save; retry after inspection")
             os.replace(temporary, path)
             return {"before_hash": before_hash, "after_hash": hashlib.sha256(data).hexdigest(), "format": format, "bytes": len(data),
-                    "identity_omitted": identity_omitted, "document_schema": schema if format != "legacy" else None}
+                    "identity_omitted": identity_omitted, "provenance_omitted": provenance_omitted,
+                    "document_schema": schema if format != "legacy" else None}
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)

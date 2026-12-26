@@ -162,7 +162,11 @@ def fit_popout_window(window, width, height, parent=None, *, position=None, mini
     geometry = clamp_window_geometry(saved, areas, minimum)
     window.geometry(f"{geometry['width']}x{geometry['height']}")
 
+    pending = None
+
     def place():
+        nonlocal pending
+        pending = None
         if not window.winfo_exists():
             return
         try:
@@ -180,7 +184,14 @@ def fit_popout_window(window, width, height, parent=None, *, position=None, mini
             # absolute virtual-desktop origin. Fall back to a reachable monitor.
             fallback = clamp_window_geometry(saved, [a for a in areas if a[0] >= 0 and a[1] >= 0] or [(0, 0, 1280, 720)], minimum)
             window.geometry(f"{fallback['width']}x{fallback['height']}+{max(0, fallback['x'])}+{max(0, fallback['y'])}")
-    window.after_idle(place)
+    def destroyed(event):
+        nonlocal pending
+        if event.widget is window and pending is not None:
+            window.after_cancel(pending)
+            pending = None
+
+    window.bind('<Destroy>', destroyed, add='+')
+    pending = window.after_idle(place)
     return geometry
 
 
@@ -308,6 +319,61 @@ class ScrollablePane(ttk.Frame):
     def reveal_top(self):
         self.canvas.yview_moveto(0)
         self.canvas.xview_moveto(0)
+
+
+class FocusViewport(ScrollablePane):
+    """Scroll a bounded form to focused controls and track wrapped child heights."""
+    def __init__(self, parent, *, background='#0b1220', padding=12):
+        super().__init__(parent, background=background, padding=padding, fit_width=True)
+        self.top = self.winfo_toplevel()
+        self.focus_binding = self.top.bind('<FocusIn>', self._focus_changed, add='+')
+        self.layout_binding = self.top.bind('<Configure>', self._child_layout, add='+')
+        self.bind('<Destroy>', self._detach_focus, add='+')
+
+    def contains(self, widget):
+        current = widget
+        while current is not self.inner:
+            current = getattr(current, 'master', None)
+            if current is None:
+                return False
+        return True
+
+    def _child_layout(self, event):
+        if self.contains(event.widget):self._schedule_layout()
+
+    def reveal(self, widget):
+        if not self.contains(widget):return
+        top = self.canvas.canvasy(0)
+        y = widget.winfo_rooty() - self.inner.winfo_rooty()
+        height = self.canvas.winfo_height()
+        bottom = y + widget.winfo_height()
+        # Leave a little room for focus decoration and wrapped-control settling.
+        # Exact-edge alignment can leave the bottom of a focused button clipped.
+        # Canvas rounds yview_moveto to its scroll increment. Leave at least a
+        # whole increment so rounding cannot clip the focused control again.
+        margin = min(max(6, int(self.canvas.cget('yscrollincrement'))), max(0, height // 10))
+        if y < top or bottom > top + height:
+            target = y - margin if y < top or widget.winfo_height() > height else bottom + margin - height
+            self.canvas.yview_moveto(max(0, target) / max(1, self.inner.winfo_height()))
+
+    def _focus_changed(self, event):
+        # Tk also sends FocusIn to ancestors when focus enters their subtree.
+        # Revealing the whole inner frame can move a button between mouse-down
+        # and mouse-up. Only the actual focused control needs to be revealed.
+        # A pointer press can focus a partially visible button. Moving it before
+        # release can lose the click. Keyboard focus and explicit reveal still
+        # expose the complete control; a pressed pointer target stays put.
+        if isinstance(event.widget, ttk.Widget) and event.widget.instate(['pressed']):return
+        if event.widget is self.focus_get():self.reveal(event.widget)
+
+    def _detach_focus(self, event):
+        if event.widget is self and self.focus_binding:
+            try:self.top.unbind('<FocusIn>', self.focus_binding)
+            except tk.TclError:pass
+            self.focus_binding = None
+            try:self.top.unbind('<Configure>', self.layout_binding)
+            except tk.TclError:pass
+            self.layout_binding = None
 
 
 class FlowBar(ttk.Frame):

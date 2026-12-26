@@ -152,6 +152,33 @@ try:
     runtime.screenshot_options.update(native_cursor_screenshot=True, current_window=False)
     runtime.CAPTURE_GEOMETRY_POLICY = "verified"
 
+    # Freeze fit policy at acquisition; later settings cannot stretch queued pixels.
+    runtime.set_capture_target('foreground_client')
+    runtime.set_capture_resize_policy('fit')
+    runtime.overlay = Image.new('RGBA', (200, 100), (0, 0, 0, 0))
+    runtime.request_demand_capture('fit client', 0)
+    fitted = runtime.acquire_runtime_frame('synthetic_fit_client')
+    runtime.set_capture_resize_policy('stretch')
+    drawing_input.put(fitted)
+    drain()
+    fitted_meta = runtime.runtime_state['last_capture_frame']['geometry']
+    check('queued frame preserves fit and client target', fitted_meta['resize_policy'] == 'fit'
+          and fitted_meta['target']['kind'] == 'foreground_client')
+    check('fit drawing publishes actual canvas and origin', fitted_meta['image_size'] == [133, 100]
+          and fitted_meta['origin'] == [-320, -120] and fitted_meta['image_to_desktop']['scale_x'] == 320 / 133)
+    saved_grid, saved_draw_grid = runtime.SHOW_KEYPOINT_GRID, runtime.add_dot_grid_with_labels
+    labels = []
+    try:
+        runtime.SHOW_KEYPOINT_GRID = True
+        runtime.add_dot_grid_with_labels = lambda image, grid_interval, key_points: labels.append((image.size, key_points))
+        runtime.build_frame_overlay((133, 100))
+        check('fit overlay labels are rendered at actual coordinates', labels[-1] == ((133, 100), runtime.get_scaled_key_points((133, 100))))
+        check('fit overlay summary names its published frame canvas', 'last published fit frame' in runtime.get_keypoint_grid_summary())
+    finally:
+        runtime.SHOW_KEYPOINT_GRID, runtime.add_dot_grid_with_labels = saved_grid, saved_draw_grid
+    runtime.overlay = Image.new('RGBA', (160, 120), (0, 0, 0, 0))
+    runtime.set_capture_target('legacy_options')
+
     # Production request-only worker: no periodic pixels, then bounded failure retry.
     capture = start(runtime.screenshot_capture, drawing_input, errors)
     count = len(captures)

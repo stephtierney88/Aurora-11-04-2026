@@ -12,15 +12,148 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_PATH = ROOT / "aurora2.py"
 UI_PATH = ROOT / "aurora2_control_panel.py"
 CONTROL_PLANE_PATHS = (
+    ROOT / "aurora_transcript_message_search.py",
+    ROOT / "aurora_historical_search_commands.py",
+    ROOT / "aurora_historical_search_views.py",
+    ROOT / "aurora_historical_search_panel.py",
+    ROOT / "aurora_readback_recovery.py", ROOT / "aurora_readback_store.py",
+    ROOT / "aurora_readback_adoption.py",
+    ROOT / "aurora_readback_operator.py",
+    ROOT / "aurora_readback_panel.py",
+    ROOT / "aurora_conversation_cards.py", ROOT / "aurora_conversation_card_panel.py",
+    ROOT / "aurora_conversation_card_read.py",
+    ROOT / "aurora_browser_fixture.py",
+    ROOT / "aurora_worker_job.py",
+    ROOT / "aurora_worker_scratch.py",
+    ROOT / "aurora_worker_scratch_panel.py",
+    ROOT / "aurora_environment_lab.py",
+    ROOT / "aurora_environment_worker.py",
+    ROOT / "aurora_worker_admission.py",
+    ROOT / "aurora_worker_admission_owner.py",
+    ROOT / "aurora_agent_manifest.py",
+    ROOT / "aurora_agent_routes.py",
+    ROOT / "aurora_agent_context.py",
+    ROOT / "aurora_model_job.py",
+    ROOT / "aurora_model_job_review.py",
+    ROOT / "aurora_model_job_panel.py",
+    ROOT / "aurora_model_setup.py",
+    ROOT / "aurora_model_setup_panel.py",
+    ROOT / "aurora_model_binding_panel.py",
+    ROOT / "aurora_read_model_job_panel.py",
+    ROOT / "aurora_model_job_history.py",
+    ROOT / "aurora_agent_storage.py",
+    ROOT / "aurora_chat_catalog.py",
+    ROOT / "aurora_chat_settings.py",
+    ROOT / "aurora_chat_inputs.py",
+    ROOT / "aurora_chat_reader_policy.py",
+    ROOT / "aurora_chat_workspace_edit_runtime.py",
+    ROOT / "aurora_direct_write_guard.py",
+    ROOT / "aurora_direct_edit_scope.py",
+    ROOT / "aurora_chat_edit_application_history.py",
+    ROOT / "aurora_chat_edit_applications.py",
+    ROOT / "aurora_chat_edit_panel.py",
+    ROOT / "aurora_chat_edit_selection_panel.py",
+    ROOT / "aurora_chat_workspace_edit_policy.py",
+    ROOT / "aurora_chat_workspace_edit.py",
+    ROOT / "aurora_chat_workspace_policy.py",
+    ROOT / "aurora_chat_workspace_results.py",
+    ROOT / "aurora_chat_workspace_lifecycle.py",
+    ROOT / "aurora_chat_workspace_runtime.py",
+    ROOT / "aurora_codex_oauth.py",
+    ROOT / "aurora_chat_reader.py",
+    ROOT / "aurora_chat_reader_lifecycle.py",
+    ROOT / "aurora_chat_reader_runtime.py",
+    ROOT / "aurora_chat_history.py",
+    ROOT / "aurora_chat_runtime.py",
+    ROOT / "aurora_chat_operator.py",
+    ROOT / "aurora_chat_console.py",
+    ROOT / "aurora_chat_console_panel.py",
+    ROOT / "aurora_chat_console_views.py",
+    ROOT / "aurora_avatar_preview.py",
+    ROOT / "aurora_chat_context.py",
+    ROOT / "aurora_chat_context_projection.py",
+    ROOT / "aurora_chat_context_preview.py",
+    ROOT / "aurora_chat_context_preview_panel.py",
+    ROOT / "aurora_support.py",
+    ROOT / "aurora_support_panel.py",
+    ROOT / "aurora_chat_responses.py",
+    ROOT / "aurora_chat_workspace_panel.py",
+    ROOT / "aurora_chat_composer_panel.py",
+    ROOT / "aurora_chat_workspace_review_panel.py",
+    ROOT / "aurora_chat_workspace_discovery.py",
+    ROOT / "aurora_chat_workspace_browser_panel.py",
+    ROOT / "aurora_chat_workspace_evidence_panel.py",
+    ROOT / "aurora_chat_history_panel.py",
+    ROOT / "aurora_chat_preferences_panel.py",
+    ROOT / "aurora_chat_context_panel.py",
+    ROOT / "aurora_agent_binding.py",
+    ROOT / "aurora_agent_binding_review.py",
+    ROOT / "aurora_agent_binding_panel.py",
+    ROOT / "aurora_offline_jobs.py",
+    ROOT / "aurora_direct_contract.py",
+    ROOT / "aurora_direct_evidence.py",
+    ROOT / "aurora_direct_files.py",
+    ROOT / "aurora_direct_write.py",
+    ROOT / "aurora_direct_process.py",
+    ROOT / "aurora_direct_routes.py",
+    ROOT / "aurora_direct_commands.py",
+    ROOT / "aurora_direct_session.py",
+    ROOT / "aurora_direct_runtime.py",
+    ROOT / "aurora_direct_startup.py",
+    ROOT / "aurora_direct_startup_panel.py",
+    ROOT / "aurora_direct_panel.py",
+    ROOT / "aurora_job_history.py",
+    ROOT / "aurora_job_history_reader.py",
+    ROOT / "aurora_job_history_panel.py",
+    ROOT / "aurora_agent_manifest_files.py",
+    ROOT / "aurora_agent_manifest_panel.py",
+    ROOT / "aurora_environment_panel.py",
+    ROOT / "aurora_horizon_publication.py",
+    ROOT / "aurora_horizon_bundle.py",
+    ROOT / "aurora_horizon_extension_commands.py",
+    ROOT / "aurora_horizon_context.py",
+    ROOT / "aurora_horizon_publication_commands.py",
+    ROOT / "aurora_horizon_draft.py",
+    ROOT / "aurora_horizon_draft_commands.py",
+    ROOT / "aurora_horizon_draft_selection.py",
+    ROOT / "aurora_horizon_draft_panel.py",
+    ROOT / "aurora_horizon_preview_panel.py",
+    ROOT / "aurora_selected_source_commands.py",
+    ROOT / "aurora_selective_read_panel.py",
+    ROOT / "aurora_selective_read.py",
+    ROOT / "aurora_navigation_card.py",
+    ROOT / "aurora_summary_cards.py",
+    ROOT / "aurora_message_card_reads.py",
+    ROOT / "aurora_message_card_search.py",
+    ROOT / "aurora_card_projection.py",
+    ROOT / "aurora_history_presets.py",
+    ROOT / "aurora_card_evidence.py",
+    ROOT / "aurora_message_card_publication.py",
+    ROOT / "aurora_navigation_context.py",
+    ROOT / "aurora_navigation_inclusion_panel.py",
+    ROOT / "aurora_navigation_search.py",
+    ROOT / "aurora_navigation_search_panel.py",
+    ROOT / "aurora_navigation_card_panel.py",
+    ROOT / "aurora_workspace_navigation.py", ROOT / "aurora_workspace_navigation_panel.py",
+    ROOT / "aurora_transcript_navigation.py",
+    ROOT / "aurora_transcript_navigation_store.py",
+    ROOT / "aurora_transcript_navigation_panel.py",
+    ROOT / "aurora_transcript_navigation_editor.py",
+    ROOT / "aurora_transcript_storage.py",
+    ROOT / "aurora_transcript_storage_inspection.py",
+    ROOT / "aurora_transcript_storage_panel.py",
     ROOT / "aurora_capture_geometry.py", ROOT / "aurora_capture_provenance.py", ROOT / "aurora_observation_wait.py", ROOT / "aurora_capture_store.py",
     ROOT / "aurora_conversation_delivery.py", ROOT / "aurora_delivery_receipts.py", ROOT / "aurora_recovery_panel.py",
     ROOT / "aurora_execution_inspector.py", ROOT / "aurora_capture_artifacts.py", ROOT / "aurora_execution_evidence.py",
     ROOT / "aurora_execution_projection.py", ROOT / "aurora_execution_history.py", ROOT / "aurora_execution_history_job.py",
     ROOT / "aurora_execution_recording.py", ROOT / "aurora_recording_store.py", ROOT / "aurora_recording_gate.py", ROOT / "aurora_recording_retention.py", ROOT / "aurora_recording_service.py", ROOT / "aurora_recording_browser.py",
-    ROOT / "aurora_agent_controls.py", ROOT / "aurora_chatgpt_auth.py",
+    ROOT / "aurora_agent_controls.py", ROOT / "aurora_dynamic_flow.py", ROOT / "aurora_summary_context.py", ROOT / "aurora_compaction_targets.py", ROOT / "aurora_summary_runtime.py", ROOT / "aurora_summary_panel.py", ROOT / "aurora_chatgpt_auth.py",
     ROOT / "aurora_chatgpt_transport.py", ROOT / "aurora_chatgpt_panel.py", ROOT / "aurora_subscription_worker.py",
-    ROOT / "aurora_conversation_navigator.py",
-    ROOT / "aurora_gameplay_scene.py", ROOT / "aurora_goal_store.py", ROOT / "aurora_horizon_identity.py", ROOT / "aurora_input_recovery.py", ROOT / "aurora_recovery_reconciliation.py",
+    ROOT / "aurora_provider_failures.py", ROOT / "aurora_provider_recovery.py",
+    ROOT / "aurora_conversation_navigator.py", ROOT / "aurora_workspace.py", ROOT / "aurora_portal_profiles.py", ROOT / "aurora_context_search.py",
+    ROOT / "aurora_reference_graph.py", ROOT / "aurora_reference_panel.py",
+    ROOT / "aurora_context_accounting.py", ROOT / "aurora_context_selection.py", ROOT / "aurora_init_lineage.py", ROOT / "aurora_context_coordination.py", ROOT / "aurora_transcript_store.py", ROOT / "aurora_transcript_runtime.py", ROOT / "aurora_transcript_archive.py", ROOT / "aurora_transcript_explorer.py", ROOT / "aurora_transcript_references.py", ROOT / "aurora_attachment_views.py", ROOT / "aurora_attachment_panel.py", ROOT / "aurora_archive_adoption.py", ROOT / "aurora_archive_adoption_panel.py", ROOT / "aurora_transcript_reference_panel.py", ROOT / "aurora_transcript_metadata.py", ROOT / "aurora_transcript_metadata_panel.py", ROOT / "aurora_transcript_panel.py", ROOT / "aurora_transcript_projection.py", ROOT / "aurora_transcript_detail.py", ROOT / "aurora_message_policy.py", ROOT / "aurora_transcript_catalog.py",
+    ROOT / "aurora_gameplay_scene.py", ROOT / "aurora_goal_store.py", ROOT / "aurora_horizon_identity.py", ROOT / "aurora_horizon_provenance.py", ROOT / "aurora_horizon_preview.py", ROOT / "aurora_input_recovery.py", ROOT / "aurora_recovery_reconciliation.py",
     ROOT / "aurora_command_catalog.py",
     ROOT / "aurora_validation_console.py",
     ROOT / "aurora_validation_worker.py",
@@ -28,12 +161,16 @@ CONTROL_PLANE_PATHS = (
     ROOT / "aurora_default_profiles.py",
     ROOT / "aurora_pending_commands.py",
     ROOT / "aurora_history_controls.py",
+    ROOT / "aurora_image_history_controls.py",
+    ROOT / "aurora_retention_controls.py",
+    ROOT / "aurora_context_mark_controls.py",
+    ROOT / "aurora_message_routes.py",
+    ROOT / "aurora_message_route_panel.py",
     ROOT / "aurora_episodic_retrieval.py",
     ROOT / "aurora_search_query.py", ROOT / "aurora_retrieval_results.py", ROOT / "aurora_retrieval_commands.py", ROOT / "aurora_conversation.py", ROOT / "aurora_switchboard.py",
     ROOT / "aurora_panel_layout.py",
     ROOT / "obs_readonly_mcp_server.py",
     ROOT / "obs_readonly_client.py",
-    ROOT / "aurora_capture_store.py",
     ROOT / "aurora_runtime_work.py", ROOT / "aurora_input_ownership.py", ROOT / "aurora_task_continuation.py", ROOT / "aurora_task_objective.py",
     ROOT / "aurora_responses_reasoning.py",
     ROOT / "aurora_control_plane.py",
@@ -126,6 +263,8 @@ class Symbol:
     yields_value: bool
     side_effect_hints: list[str]
     commands: list[str] = field(default_factory=list)
+    shadowed_names: set[str] = field(default_factory=set)
+    signature_truncated: bool = False
 
 
 def first_doc_line(node: ast.AST) -> str:
@@ -133,14 +272,25 @@ def first_doc_line(node: ast.AST) -> str:
     return value.splitlines()[0].strip() if value else ""
 
 
+def scoped_nodes(node: ast.AST) -> Iterable[ast.AST]:
+    """Walk this callable's body, excluding nested callable/class bodies and defaults."""
+    pending=list(reversed(getattr(node,'body',[])))
+    while pending:
+        child=pending.pop()
+        if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Lambda)):
+            continue
+        yield child
+        pending.extend(reversed(list(ast.iter_child_nodes(child))))
+
+
 def iter_calls(node: ast.AST) -> Iterable[str]:
-    for child in ast.walk(node):
+    for child in scoped_nodes(node):
         if isinstance(child, ast.Call):
             func = child.func
             if isinstance(func, ast.Name):
                 yield func.id
             elif isinstance(func, ast.Attribute):
-                yield func.attr
+                yield ast.unparse(func)
 
 
 def safe_unparse(node: ast.AST | None) -> str:
@@ -206,13 +356,25 @@ def build_arg_rows(node: ast.AST) -> list[dict[str, str]]:
 
 def format_args_for_index(args: list[dict[str, str]]) -> str:
     parts: list[str] = []
-    for arg in args:
+    star=False
+    for index,arg in enumerate(args):
+        if arg['kind']=='kwonly' and not star:parts.append('*');star=True
         name = arg["name"]
         prefix = "*" if arg["kind"] == "vararg" else "**" if arg["kind"] == "kwarg" else ""
         annotation = f":{arg['annotation']}" if arg.get("annotation") else ""
         default = f"={arg['default']}" if arg.get("default") else ""
         parts.append(f"{prefix}{name}{annotation}{default}")
+        if arg['kind']=='vararg':star=True
+        if arg['kind']=='posonly' and (index+1==len(args) or args[index+1]['kind']!='posonly'):parts.append('/')
     return "(" + ", ".join(parts) + ")"
+
+
+def signature_truncated(node):
+    if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):return False
+    args=node.args
+    values=[node.returns,*args.defaults,*args.kw_defaults,
+            *(a.annotation for a in [*args.posonlyargs,*args.args,*args.kwonlyargs,args.vararg,args.kwarg] if a)]
+    return any(value is not None and len(' '.join(ast.unparse(value).strip().split()))>120 for value in values)
 
 
 def infer_return_style(node: ast.AST) -> tuple[str, bool]:
@@ -220,13 +382,14 @@ def infer_return_style(node: ast.AST) -> tuple[str, bool]:
         return "class", False
     if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         return "unknown", False
-    returns = [child for child in ast.walk(node) if isinstance(child, ast.Return)]
+    own_nodes=list(scoped_nodes(node))
+    returns = [child for child in own_nodes if isinstance(child, ast.Return)]
     value_returns = [
         child for child in returns
         if child.value is not None
         and not (isinstance(child.value, ast.Constant) and child.value.value is None)
     ]
-    yields_value = any(isinstance(child, (ast.Yield, ast.YieldFrom)) for child in ast.walk(node))
+    yields_value = any(isinstance(child, (ast.Yield, ast.YieldFrom)) for child in own_nodes)
     if yields_value:
         return "yields", True
     if node.returns is not None:
@@ -302,10 +465,10 @@ def classify_ui(name: str) -> str:
 
 
 def collect_symbols(path: Path, classifier) -> list[Symbol]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     symbols: list[Symbol] = []
 
-    def add_symbol(node: ast.AST, kind: str, container: str = "") -> None:
+    def add_symbol(node: ast.AST, kind: str, container: str = "") -> str:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             return
         simple_name = node.name
@@ -338,17 +501,24 @@ def collect_symbols(path: Path, classifier) -> list[Symbol]:
                 return_style=return_style,
                 yields_value=yields_value,
                 side_effect_hints=infer_side_effect_hints(simple_name, calls, domain),
+                signature_truncated=signature_truncated(node),
+                shadowed_names=({a['name'] for a in args} | {
+                    child.id for child in scoped_nodes(node)
+                    if isinstance(child,ast.Name) and isinstance(child.ctx,ast.Store)
+                } | {a.asname or a.name.split('.')[0] for child in scoped_nodes(node)
+                     if isinstance(child,(ast.Import,ast.ImportFrom)) for a in child.names}) if args or not isinstance(node,ast.ClassDef) else set(),
             )
         )
+        return qualname
 
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef):
-            add_symbol(node, "class")
-            for child in node.body:
-                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    add_symbol(child, "method", node.name)
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            add_symbol(node, "function")
+    def visit(node,container='',owner='module'):
+        if isinstance(node,(ast.ClassDef,ast.FunctionDef,ast.AsyncFunctionDef)):
+            is_class=isinstance(node,ast.ClassDef)
+            qualname=add_symbol(node,'class' if is_class else 'method' if owner=='class' else 'function',container)
+            for child in node.body:visit(child,qualname if is_class else qualname+'.<locals>','class' if is_class else 'function')
+        else:
+            for child in ast.iter_child_nodes(node):visit(child,container,owner)
+    visit(tree)
 
     return symbols
 
@@ -401,14 +571,10 @@ def write_index(path: Path, symbols: list[Symbol]) -> None:
 
 
 def build_function_skeleton_records(source_path: Path, symbols: list[Symbol]) -> list[str]:
-    name_map = resolve_name_map(symbols)
+    resolver = call_resolver(symbols)
     records: list[str] = []
     for symbol in sorted(symbols, key=lambda item: (item.line, item.qualname.lower())):
-        resolved_calls = []
-        for call in symbol.calls:
-            target = name_map.get(call)
-            if target:
-                resolved_calls.append(target)
+        resolved_calls,unresolved_calls=resolver(symbol)
         record = {
             "file": source_path.relative_to(ROOT).as_posix(),
             "kind": symbol.kind,
@@ -425,8 +591,11 @@ def build_function_skeleton_records(source_path: Path, symbols: list[Symbol]) ->
                 "yields": symbol.yields_value,
             },
             "commands": symbol.commands,
-            "internal_calls": sorted(set(resolved_calls))[:40],
+            "internal_calls": sorted(set(resolved_calls)),
             "internal_call_count": len(set(resolved_calls)),
+            "unresolved_calls": unresolved_calls,
+            "call_scope": "lexical hints; receiver-preserving; nested bodies excluded; no dynamic/cross-module resolution",
+            "signature_fragments_truncated": symbol.signature_truncated,
             "side_effect_hints": symbol.side_effect_hints,
             "doc": symbol.doc,
             "analysis": "static_ast_heuristic",
@@ -477,6 +646,33 @@ def resolve_name_map(symbols: list[Symbol]) -> dict[str, str]:
     return resolved
 
 
+def call_resolver(symbols: list[Symbol]):
+    """Conservative lexical lookup; an arbitrary receiver is never a local method."""
+    grouped=defaultdict(list)
+    for symbol in symbols:grouped[symbol.qualname].append(symbol)
+    by_name={name:rows[0] for name,rows in grouped.items() if len(rows)==1}
+    def resolve(symbol):
+        found=[];unknown=[]
+        for call in symbol.calls:
+            target=None
+            if call.startswith(('self.','cls.')) and call.count('.')==1:
+                method=by_name.get(symbol.qualname.split('.<locals>')[0])
+                if method and method.kind=='method':target=by_name.get(method.container+'.'+call.split('.')[1])
+            elif call.isidentifier():
+                current=symbol
+                while current:
+                    if call in current.shadowed_names:break
+                    target=by_name.get(current.qualname+'.<locals>.'+call)
+                    if target:break
+                    if '.<locals>' in current.container:current=by_name.get(current.container.rsplit('.<locals>',1)[0])
+                    else:
+                        target=by_name.get(call);break
+            if target:found.append(target.qualname)
+            else:unknown.append(call)
+        return sorted(set(found)),sorted(set(unknown))
+    return resolve
+
+
 def call_tree_lines(
     symbols: list[Symbol],
     roots: tuple[str, ...],
@@ -485,13 +681,13 @@ def call_tree_lines(
 ) -> str:
     by_qualname = {symbol.qualname: symbol for symbol in symbols}
     simple_name_map = resolve_name_map(symbols)
+    resolver = call_resolver(symbols)
 
     def format_children(symbol: Symbol, depth: int, seen: set[str]) -> list[str]:
         if depth >= depth_limit:
             return []
         lines: list[str] = []
-        for call in symbol.calls:
-            target = simple_name_map.get(call)
+        for target in resolver(symbol)[0]:
             if not target or target in seen:
                 continue
             target_symbol = by_qualname[target]

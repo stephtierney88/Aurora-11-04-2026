@@ -10,6 +10,7 @@ import ctypes
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -33,6 +34,11 @@ _LOCK = threading.RLock()
 
 class ChatGPTAuthError(RuntimeError):
     """Sanitized error safe for UI/logs (never a provider response body)."""
+    def __init__(self, message, *, failure=None, provider_code=None):
+        super().__init__(message)
+        from aurora_provider_failures import ProviderFailure
+        self.provider_failure = failure if isinstance(failure, ProviderFailure) else None
+        self.provider_code = safe_code(provider_code)
 
 
 def safe_code(value):
@@ -40,13 +46,41 @@ def safe_code(value):
     return text if re.fullmatch(r"[a-zA-Z0-9_.:-]{1,100}", text) else "provider_error"
 
 
-def provider_error(response):
+def provider_error(response, *, stage="preflight"):
+    from aurora_provider_failures import http_failure
     try:
         error = response.json().get("error", {})
         code = error.get("code", error.get("type")) if isinstance(error, dict) else error
     except (ValueError, AttributeError):
         code = "http_error"
-    return ChatGPTAuthError(f"ChatGPT HTTP {response.status_code}: {safe_code(code)}")
+    return ChatGPTAuthError(f"ChatGPT HTTP {response.status_code}: {safe_code(code)}",
+                           failure=http_failure(response, transport='chatgpt_subscription', stage=stage),
+                           provider_code=code)
+
+
+def validate_registration_id(account_id):
+    """Explicit IDs are local store keys, never active-account aliases or credentials."""
+    if not isinstance(account_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", account_id):
+        raise ChatGPTAuthError("Invalid ChatGPT registration ID; choose an existing registration.")
+    return account_id
+
+
+def validate_session_selection(account_id, expected_session):
+    """A local generation constrains an explicit selection; it is not a bearer."""
+    if expected_session is not None:
+        validate_registration_id(account_id)
+        if not isinstance(expected_session, str) or not re.fullmatch(r"[0-9a-f]{32}", expected_session):
+            raise ChatGPTAuthError("Invalid ChatGPT session generation; bind the registration explicitly.")
+
+
+def _check_session(account, expected_session):
+    if expected_session is not None and account.get("session_generation") != expected_session:
+        raise ChatGPTAuthError("ChatGPT session changed; bind the registration again explicitly.")
+
+
+def _registration_marker(accounts, key):
+    account = accounts.get(key, {})
+    return (key in accounts, "session_generation" in account, account.get("session_generation"))
 
 
 def protected_bytes(data, decrypt=False):
@@ -82,19 +116,58 @@ def default_store_path():
     return base / "Aurora" / "auth" / "chatgpt.bin"
 
 
+def _wait_options(cancellation_token, deadline):
+    if cancellation_token is not None and not callable(getattr(cancellation_token, "check", None)):
+        raise TypeError("Credential cancellation token must implement check().")
+    if deadline is not None and (type(deadline) not in (int, float) or not math.isfinite(deadline)):
+        raise ValueError("Credential deadline must be a finite absolute monotonic time.")
+    return {key: value for key, value in (("cancellation_token", cancellation_token), ("deadline", deadline)) if value is not None}
+
+
+def _check_credential_wait(cancellation_token, deadline):
+    if cancellation_token is not None:
+        cancellation_token.check()
+    if deadline is not None and time.monotonic() >= deadline:
+        raise ChatGPTAuthError("Credential operation deadline exceeded; no fallback attempted.")
+
+
+@contextmanager
+def _credential_thread_lock(cancellation_token, deadline):
+    """Keep the existing lock authority; optional polling permits a cancelled wait."""
+    if cancellation_token is None and deadline is None:
+        with _LOCK:
+            yield
+        return
+    acquired = False
+    try:
+        while not acquired:
+            _check_credential_wait(cancellation_token, deadline)
+            wait = .05 if deadline is None else min(.05, max(0, deadline - time.monotonic()))
+            acquired = _LOCK.acquire(timeout=wait)
+        _check_credential_wait(cancellation_token, deadline)
+        yield
+    finally:
+        if acquired:
+            _LOCK.release()
+
+
 class CredentialStore:
     def __init__(self, path=None):
         self.path = Path(path) if path else default_store_path()
 
     @contextmanager
-    def locked(self):
+    def locked(self, *, cancellation_token=None, deadline=None):
+        """Optional cancellable admission; the body/write is never forcibly interrupted."""
+        _wait_options(cancellation_token, deadline)
+        _check_credential_wait(cancellation_token, deadline)
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with _LOCK, open(self.path.with_suffix(".lock"), "a+b") as handle:
+        with _credential_thread_lock(cancellation_token, deadline), open(self.path.with_suffix(".lock"), "a+b") as handle:
             handle.seek(0, 2)
             if handle.tell() == 0:
                 handle.write(b"0"); handle.flush()
-            deadline = time.monotonic() + 40
+            lease_deadline = time.monotonic() + 40
             while True:
+                _check_credential_wait(cancellation_token, deadline)
                 try:
                     handle.seek(0)
                     if os.name == "nt":
@@ -105,10 +178,11 @@ class CredentialStore:
                         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     break
                 except OSError:
-                    if time.monotonic() >= deadline:
+                    if time.monotonic() >= lease_deadline:
                         raise ChatGPTAuthError("Credential store busy; retry after the other operation finishes.") from None
                     time.sleep(.05)
             try:
+                _check_credential_wait(cancellation_token, deadline)
                 yield
             finally:
                 handle.seek(0)
@@ -297,6 +371,11 @@ class ChatGPTAuth:
                 raise ChatGPTAuthError("Sign-in canceled; credentials were not activated.")
             with self.store.locked():
                 latest = self.store.read()
+                if cancel.is_set():
+                    raise ChatGPTAuthError("Sign-in canceled; credentials were not activated.")
+                if _registration_marker(latest["accounts"], key) != _registration_marker(data["accounts"], key):
+                    raise ChatGPTAuthError("ChatGPT registration changed during sign-in; retry explicitly.")
+                account["session_generation"] = uuid.uuid4().hex
                 latest["accounts"][key] = account
                 latest["active"] = key
                 self.store.write(latest)
@@ -306,10 +385,47 @@ class ChatGPTAuth:
         finally:
             server.server_close()
 
-    def access(self):
-        with self.store.locked():
+    def registration_session(self, account_id, *, cancellation_token=None, deadline=None):
+        """Explicitly bind current local identity; lazily migrate legacy rows atomically."""
+        validate_registration_id(account_id)
+        with self.store.locked(**_wait_options(cancellation_token, deadline)):
             data = self.store.read()
-            account = data["accounts"].get(data["active"], {})
+            account = data["accounts"].get(account_id, {})
+            if not account.get("access_token") or "chatgpt.tokens.use.direct" not in account.get("scopes", []):
+                raise ChatGPTAuthError("Selected ChatGPT registration is not signed in with plan permission.")
+            if "session_generation" not in account:
+                account["session_generation"] = uuid.uuid4().hex
+                self.store.write(data)
+            generation = account["session_generation"]
+            if generation is None:
+                raise ChatGPTAuthError("Invalid stored ChatGPT session generation; reauthorize explicitly.")
+            validate_session_selection(account_id, generation)
+            _check_credential_wait(cancellation_token, deadline)
+            return generation
+
+    def check_registration(self, account_id, *, expected_session=None, cancellation_token=None, deadline=None):
+        """Local acceptance gate only; does not refresh or revoke an issued request."""
+        validate_registration_id(account_id)
+        validate_session_selection(account_id, expected_session)
+        with self.store.locked(**_wait_options(cancellation_token, deadline)):
+            account = self.store.read()["accounts"].get(account_id, {})
+            _check_session(account, expected_session)
+            if not account.get("access_token"):
+                raise ChatGPTAuthError("Selected ChatGPT registration is not signed in; no fallback attempted.")
+            if "chatgpt.tokens.use.direct" not in account.get("scopes", []):
+                raise ChatGPTAuthError("Selected ChatGPT registration has no plan permission.")
+            _check_credential_wait(cancellation_token, deadline)
+
+    def access(self, account_id=None, *, expected_session=None, cancellation_token=None, deadline=None):
+        """Resolve/refresh one registration without changing the legacy active selection."""
+        if account_id is not None:
+            validate_registration_id(account_id)
+        validate_session_selection(account_id, expected_session)
+        with self.store.locked(**_wait_options(cancellation_token, deadline)):
+            data = self.store.read()
+            selected = data["active"] if account_id is None else account_id
+            account = data["accounts"].get(selected, {})
+            _check_session(account, expected_session)
             if not account.get("access_token"):
                 raise ChatGPTAuthError("Continue with ChatGPT before choosing subscription inference.")
             if "chatgpt.tokens.use.direct" not in account.get("scopes", []):
@@ -317,27 +433,38 @@ class ChatGPTAuth:
             if account.get("expires_at", 0) <= time.time() + 60:
                 if not account.get("refresh_token"):
                     raise ChatGPTAuthError("ChatGPT session expired; sign in again.")
+                _check_credential_wait(cancellation_token, deadline)
+                timeout = 20 if deadline is None else min(20, max(.001, deadline - time.monotonic()))
                 try:
                     response = requests.post(TOKEN, data={"grant_type": "refresh_token", "client_id": account["client_id"],
-                        "refresh_token": account["refresh_token"], "resource": RESOURCE}, timeout=20)
+                        "refresh_token": account["refresh_token"], "resource": RESOURCE}, timeout=timeout)
                 except requests.RequestException:
                     raise ChatGPTAuthError("ChatGPT refresh network failure; credentials preserved.") from None
                 if response.status_code != 200:
                     error = provider_error(response)
-                    if any(code in str(error) for code in ("invalid_grant", "refresh_token_reused", "refresh_token_invalidated", "refresh_token_expired")):
+                    if error.provider_code in {"invalid_grant", "refresh_token_reused", "refresh_token_invalidated", "refresh_token_expired"}:
                         for key in ("access_token", "refresh_token", "id_token"):
                             account.pop(key, None)
+                        account["session_generation"] = uuid.uuid4().hex
                         self.store.write(data)
                     raise error
-                tokens = response.json()
+                try:
+                    tokens = response.json()
+                except (ValueError, TypeError):
+                    raise ChatGPTAuthError("Invalid ChatGPT refresh response; credentials preserved.") from None
+                if not isinstance(tokens, dict):
+                    raise ChatGPTAuthError("Invalid ChatGPT refresh response; credentials preserved.")
                 if tokens.get("id_token"):
                     verify_identity(tokens["id_token"], account["client_id"], subject=account["subject"])
                 account = merge_tokens(account, tokens)
-                data["accounts"][data["active"]] = account
+                data["accounts"][selected] = account
                 self.store.write(data)
                 if "chatgpt.tokens.use.direct" not in account["scopes"]:
                     raise ChatGPTAuthError("ChatGPT plan permission no longer granted.")
-            return account["access_token"], data["active"]
+            # A valid rotation must settle atomically even if cancellation arrived
+            # during HTTP/identity validation. Only then may the caller abandon it.
+            _check_credential_wait(cancellation_token, deadline)
+            return account["access_token"], selected
 
     def logout(self, account_id):
         confirmed = False
@@ -355,5 +482,6 @@ class ChatGPTAuth:
                 pass
             for key in ("access_token", "refresh_token", "id_token"):
                 account.pop(key, None)
+            account["session_generation"] = uuid.uuid4().hex
             self.store.write(data)
         return "Signed out; renewable session revoked." if confirmed else "Signed out locally; remote revocation unconfirmed. Disconnect Aurora in ChatGPT Settings if needed."

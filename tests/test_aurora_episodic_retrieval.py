@@ -1,5 +1,6 @@
 """Real retrieval functions with disposable files and fake embedding transport only."""
 import ast
+import copy
 import datetime
 import hashlib
 import json
@@ -196,7 +197,7 @@ class EmbeddingTests(unittest.TestCase):
         self.assertEqual(self.saved, [])
 
 
-RUNTIME_NAMES = """normalize_text_content normalize_memory_item strip_wrapping_quotes summarize_runtime_text
+RUNTIME_NAMES = """set_episodic_planning_decision update_episodic_planning_cooldown_state normalize_text_content normalize_memory_item strip_wrapping_quotes summarize_runtime_text
 split_option_segments parse_named_option_pairs _parse_named_settings_payload _parse_snapshot_tags_arg
 _normalize_episodic_embedding_mode _truncate_episodic_embedding_text _get_episodic_embedding_cache
 _save_episodic_embedding_cache _episodic_embedding_cache_key _update_episodic_embedding_cache_entries
@@ -207,7 +208,7 @@ _score_episodic_record_lexical _normalize_retrieval_weight _normalize_retrieval_
 _normalize_retrieval_int _normalize_distribution_shape _normalize_distribution_center _normalize_distribution_spread
 _parse_optional_tag_list _parse_optional_source_buckets _build_retrieval_request _normalize_time_anchor_to_percent
 _compute_retrieval_time_score _compute_distribution_rank_weight _compute_retrieval_candidate
-_select_retrieval_candidates _build_retrieval_state_items run_episodic_retrieval
+_select_retrieval_candidates _build_retrieval_state_items run_episodic_retrieval snapshot_episodic_publication_state
 retrieval_pull_command _execute_retrieval_pull_command _build_retrieval_shorthand_request _format_retrieval_pull_equivalent memory_retrieval_shorthand_command
 """.split()
 
@@ -217,7 +218,7 @@ class RuntimeTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        self.scope = {"retrieval_commands": retrieval_commands, **vars(retrieval), **vars(search), "math": math, "os": os, "re": re, "random": random,
+        self.scope = {"copy": copy, "retrieval_commands": retrieval_commands, **vars(retrieval), **vars(search), "math": math, "os": os, "re": re, "random": random,
                       "time": time, "json": json, "datetime": datetime, "hashlib": hashlib,
                       "EPISODIC_MEMORY_EMBEDDINGS_MODE": "off", "EPISODIC_MEMORY_EMBEDDING_MODEL": "fixture",
                       "EPISODIC_MEMORY_EMBEDDING_MAX_INPUT_CHARS": 6000, "EPISODIC_MEMORY_EMBEDDING_TIMEOUT_SECONDS": 10,
@@ -225,6 +226,7 @@ class RuntimeTests(unittest.TestCase):
                       "ALLOWED_RETRIEVAL_DISTRIBUTION_SHAPES": {"balanced", "gaussian", "geometric", "exponential"},
                       "AUTH_MODE": "fixture", "runtime_state": {}, "agent_state": SimpleNamespace(inference_counter=0),
                       "RETRIEVAL_RESULTS": results.RetrievalResultStore(), "RETRIEVAL_PUBLICATION_LOCK": threading.RLock(),
+                      "EPISODIC_SNAPSHOT_LOCK": threading.RLock(), "EPISODIC_PLANNING_ASSIST_COOLDOWN_TURNS": 2,
                       "RETRIEVAL_FEEDBACK": search.SearchFeedbackLedger(), "MODEL_WORK": CancellationDomain(), "COMMAND_WORK": CancellationDomain(), "WorkCancelled": WorkCancelled,
                       "episodic_memory_path": str(self.folder / "snapshots.jsonl"),
                       "episodic_embedding_cache_path": str(self.folder / "cache.json"),

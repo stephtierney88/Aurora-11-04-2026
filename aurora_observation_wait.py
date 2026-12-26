@@ -1,7 +1,8 @@
-"""Bounded screen-change observation through the existing capture service.
+"""Bounded screen-change/quiet observation through the existing capture service.
 
 No input, image acquisition, file I/O or model call lives here. A changed sampled
-fingerprint is evidence of pixel change, never semantic completion/stability.
+fingerprint is evidence of pixel change; sampled quiet is never semantic completion
+or proof of continuous stability or absence of choices.
 """
 import copy
 import math
@@ -11,13 +12,18 @@ import time
 from aurora_runtime_work import WorkCancelled
 
 COMMAND = 'OBSERVE_SCREEN_CHANGE'
+QUIET_COMMAND = 'OBSERVE_SCREEN_QUIET'
+COMMANDS = (COMMAND, QUIET_COMMAND)
 RESULT_SCHEMA = 'aurora_observation_result_v1'
 MAX_SAMPLES = 12
 
 
-def parse_observation_arguments(args):
-    if not 1 <= len(args) <= 3 or not re.fullmatch(r'[a-fA-F0-9]{32}', str(args[0])):
-        raise ValueError('OBSERVE_SCREEN_CHANGE(frame_id[, timeout_seconds, poll_seconds]) requires an exact 32-character frame ID.')
+def parse_observation_arguments(args, command=COMMAND):
+    quiet = command.upper() == QUIET_COMMAND
+    if command.upper() not in COMMANDS:
+        raise ValueError('Unknown observation command.')
+    if not 1 <= len(args) <= (4 if quiet else 3) or not re.fullmatch(r'[a-fA-F0-9]{32}', str(args[0])):
+        raise ValueError(f'{command}(frame_id[, timeout_seconds, poll_seconds' + (', quiet_seconds' if quiet else '') + ']) requires an exact 32-character frame ID.')
     values = []
     for value, low, high, label in ((args[1] if len(args) > 1 else 3, .25, 8, 'timeout'),
                                    (args[2] if len(args) > 2 else .25, .1, 2, 'poll interval')):
@@ -30,11 +36,22 @@ def parse_observation_arguments(args):
         values.append(number)
     if values[1] > values[0]:
         raise ValueError('Observation poll interval cannot exceed the timeout.')
+    if quiet:
+        value = args[3] if len(args) > 3 else .5
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            raise ValueError('Quiet window must be numeric.') from None
+        if isinstance(value, bool) or not math.isfinite(seconds) or not .2 <= seconds <= 2:
+            raise ValueError('Quiet window must be between 0.2 and 2 seconds.')
+        if not values[1] <= seconds < values[0]:
+            raise ValueError('Quiet window must be at least the poll interval and less than the timeout.')
+        values.append(seconds)
     return str(args[0]), *values
 
 
-def describe_observation_contract():
-    return dict(parameter_validation='pre_dispatch', min_arguments=1, max_arguments=3,
+def describe_observation_contract(command=COMMAND):
+    result = dict(parameter_validation='pre_dispatch', min_arguments=1, max_arguments=3,
         parameters=[dict(name='frame_id', type='string', required=True, pattern='[a-fA-F0-9]{32}'),
                     dict(name='timeout_seconds', type='number', required=False, default=3, minimum=.25, maximum=8),
                     dict(name='poll_seconds', type='number', required=False, default=.25, minimum=.1, maximum=2)],
@@ -42,6 +59,12 @@ def describe_observation_contract():
         result=dict(protocol=RESULT_SCHEMA, receipt_field='observation_results',
                     verification='Sampled pre-overlay fingerprint change only; not transition completion, visual stability or successful action.',
                     failure_policy='Cancellation remains effective. A no-change timeout with valid samples completes the observation; acquisition failure blocks continuation until explicit fresh capture or Cancel.'))
+    if command.upper() == QUIET_COMMAND:
+        result['max_arguments'] = 4
+        result['parameters'].append(dict(name='quiet_seconds', type='number', required=False, default=.5, minimum=.2, maximum=2))
+        result['effects'] += ' Quiet mode waits for equal consecutive fresh sampled fingerprints spanning the requested window; baseline age does not count.'
+        result['result']['verification'] = 'Sampled pixel quiet only, measured from acquisition timestamps. Not dialogue completion, absence of choices, successful action or continuous stability. Inspect the final frame before input.'
+    return result
 
 
 def baseline_frame(service, frame_id):
@@ -58,19 +81,23 @@ def baseline_frame(service, frame_id):
     return copy.deepcopy(frame), state['request_generation']
 
 
-def observe_screen_change(service, frame_id, timeout, interval, *, request, check, wait, monotonic=time.monotonic):
+def observe_screen_change(service, frame_id, timeout, interval, *, request, check, wait, monotonic=time.monotonic, quiet_seconds=None):
     """Run in the existing command worker; publication stays with the main loop.
 
     request(seconds_remaining, first) must return its exact generation while the
     service lock is held. Each sample requires that generation's publication.
     """
     started = monotonic()
-    result = dict(schema_version=RESULT_SCHEMA, command=COMMAND, success=False, status='not_started',
+    result = dict(schema_version=RESULT_SCHEMA, command=COMMAND if quiet_seconds is None else QUIET_COMMAND, success=False, status='not_started',
                   condition_met=None, baseline_frame_id=frame_id, frame_id='', samples=0, requested_samples=0,
                   capture_generations=[],
                   timeout_seconds=timeout, poll_seconds=interval, max_samples=MAX_SAMPLES,
                   verification='sampled fingerprint only; transition completion and stability are unknown')
     owned_generation = None
+    quiet_hash, quiet_since = None, None
+    if quiet_seconds is not None:
+        result.update(quiet_seconds=quiet_seconds, observed_quiet_seconds=0, quiet_samples=0,
+                      verification='sampled pixel quiet only; dialogue completion, choices and continuous stability are unknown')
     try:
         with service.lock:
             baseline, expected_generation = baseline_frame(service, frame_id)
@@ -104,7 +131,21 @@ def observe_screen_change(service, frame_id, timeout, interval, *, request, chec
                         if frame.get('geometry') != baseline['geometry'] or not frame.get('hash'):
                             result.update(status='incomparable', reason='Target/geometry changed or fingerprint unavailable; inspect the new frame.')
                             break
-                        if frame['hash'] != baseline['hash']:
+                        if quiet_seconds is not None:
+                            # Publication/queue delay and the age of the baseline must
+                            # never masquerade as a window of matching observations.
+                            if frame['hash'] != quiet_hash:
+                                quiet_hash = frame['hash']
+                                quiet_since = stamp['acquired_end_monotonic']
+                                result.update(observed_quiet_seconds=0, quiet_samples=1)
+                            else:
+                                span = max(0, stamp['acquired_start_monotonic'] - quiet_since)
+                                result['quiet_samples'] += 1
+                                result['observed_quiet_seconds'] = round(span, 3)
+                                if span >= quiet_seconds:
+                                    result.update(success=True, status='sampled_quiet', condition_met=True)
+                                    break
+                        elif frame['hash'] != baseline['hash']:
                             result.update(success=True, status='changed', condition_met=True)
                             break
                         owned_generation = None

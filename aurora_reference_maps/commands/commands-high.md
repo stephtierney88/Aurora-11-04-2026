@@ -19,6 +19,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Result protocol: `aurora_memory_command_result_v1`
 - Receipt field: `memory_command_results`
 
+### ACTIVATE_INPUT_RECOVERY_ARCHIVE
+
+- Signature: `ACTIVATE_INPUT_RECOVERY_ARCHIVE(limit, version, activate_v3)` (reviewed_contract)
+- Summary: Durable recovery and verified archive support required. Preview default 1000, maximum 10000 identities. Apply is operator-only, execution-unlocked, paused with empty queue and no active model/delivery work. Requires fresh preview version and activate_v3. Preserves original bytes; atomically commits reference and reduced index. Configure verified support for subsequent launches. No automatic replay, downgrade or original restoration.
+- Handler: `activate_input_recovery_archive_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Preserve original and activate verified duplicate-protection archive
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 10000, "minimum": 1, "name": "limit", "required": true, "type": "integer"}`
+- Parameter: `{"name": "version", "required": true, "type": "string"}`
+- Parameter: `{"enum": ["activate_v3"], "name": "acknowledgement", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### ADD_APRIORITY_GOAL
 
 - Signature: `ADD_APRIORITY_GOAL(text)` (reviewed_contract)
@@ -136,6 +155,43 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### APPEND_HORIZON
+
+- Signature: `APPEND_HORIZON(immediate|short|medium|long, "text"[, limit])` (reviewed_contract)
+- Summary: Append semicolon-separated text, preserving existing normalization/first-winner dedupe. Optional limit uses legacy tail slicing: positive keeps last N, zero/omitted keeps all, negative drops first abs(N). goals.horizon_append selects legacy rebuild or preserved identities; recording separately controls new-entry attribution. Empty text may still normalize/dedupe/cap existing rows. UPDATE_* remains replacement. Result previews omit excess detail; SHOW_HORIZON_ENTRIES inspects exact retained rows.
+- Handler: `append_horizon_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Append horizon notes through the selected identity policy; never execute plans
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "horizon", "required": true, "type": "string"}`
+- Parameter: `{"name": "text", "required": true, "type": "string"}`
+- Parameter: `{"name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
+### APPLY_HORIZON_REFRESH
+
+- Signature: `APPLY_HORIZON_REFRESH(selection_json_base64url, draft_digest)` (reviewed_contract)
+- Summary: Explicitly publish complete Horizon choices against the exact fresh draft. Retained identities/links survive; included hierarchy rows get new IDs. No automatic synchronization or save; legacy/global preserve defaults remain unchanged.
+- Handler: `apply_horizon_refresh_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicitly publish complete Horizon choices against the exact fresh draft. Retained identities/links survive; included hierarchy rows get new IDs. No automatic synchronization or save; legacy/global preserve defaults remain unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "selection_json_base64url", "required": true, "type": "string"}`
+- Parameter: `{"name": "draft_digest", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### APPLY_PERSONAL_DEFAULTS
 
 - Signature: `APPLY_PERSONAL_DEFAULTS([mode])` (reviewed_contract)
@@ -224,13 +280,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### APPROVE_PROMPT_PIN
 
-- Signature: `APPROVE_PROMPT_PIN(mark_id|target, note=...)` (help_text)
-- Summary: Approve a Prompt Pin mark as metadata; model-visible inclusion remains off until a later explicit slice.
+- Signature: `APPROVE_PROMPT_PIN(target, [note=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `approve_prompt_pin_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["note", "reason"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### ARM_CHEAP_LIVE_VISUAL_HARNESS
 
@@ -291,6 +357,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### AURORA_COMPACTION
+
+- Signature: `AURORA_COMPACTION([options_json_base64url])` (reviewed_contract)
+- Summary: coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0–3; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources.
+- Handler: `compact_context_command`
+- Binding: runtime
+- Aliases: COMPACT_CONTEXT
+- Parameter validation: pre_dispatch
+- Effects: Explicit Aurora context operation; AURORA_COMPACTION (legacy alias COMPACT_CONTEXT) preserves protected messages by default and retains original source links. Reference summaries do not replace active history. Source writes/slot selections/attachments require operator authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"encoding": "UTF-8 JSON encoded as base64url; use encode_command; see summary-context reference", "name": "options_json_base64url", "required": false, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Inspect context_workspace, original record and exact command receipt.
+- Failure policy: No automatic retry; failed generation leaves active history unchanged.
 
 ### AUTHORIZE_OPERATOR
 
@@ -387,15 +472,40 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Result protocol: `aurora_memory_command_result_v1`
 - Receipt field: `memory_command_results`
 
+### CHAT_WORKSPACE
+
+- Signature: `CHAT_WORKSPACE(request_json_base64url)` (reviewed_contract)
+- Summary: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.
+- Handler: `chat_workspace_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"guidance": "status first; all later actions bind runtime session and exact selected owner. Actions: status, open, close, list, create, preferences, save_preferences, inspect_preferences_save, plan, enqueue, inputs, history, read_original, run, cancel_input, retry_input, cancel_run, context, context_shelf, preview_context, read_context_preview, context_request_evidence, save_context, inspect_context_save, enqueue_context, enqueue_reader, run_reader, reader_status, prepare_workspace, enqueue_workspace, run_workspace, workspace_status, prepare_edit, enqueue_edit, run_edit, edit_status, preview_edit, read_edit_preview, discard_edit_preview, apply_edit, edit_application_status, sync_edit_application, browse_workspace, discover_workspace, responses, reset_responses, console_open, console_state, console_request, console_result, console_request_status, console_close", "max_bytes": 32768, "name": "request_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### CHECK_PREVIOUS_HANDOFF
 
-- Signature: `CHECK_PREVIOUS_HANDOFF()` (help_text)
-- Summary: Load yesterday's handoff file into pinned handoff context if it exists.
+- Signature: `CHECK_PREVIOUS_HANDOFF()` (reviewed_contract)
+- Summary: RETRIEVE_HANDOFF([filename]) imports a local continuity brief; omitted filename searches yesterday. CHECK_PREVIOUS_HANDOFF() keeps its no-file no-op. UTF-8 and host-encoded legacy files are supported. Legacy prefix duplicate suppression and explicit-import behavior independent of automatic storage gates remain. Recency and decay policies still apply.
 - Handler: `check_previous_handoff_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: Load a typed Handoff through the shared history authority; no inference or command execution from file text.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after versions, added IDs, duplicate identity and exact source byte hash. Import is not guaranteed inclusion in future requests.
+- Failure policy: Failed reads/cancellation do not append; failures stop the batch. Changed history cancels stale model work and invalidates active Responses continuation. Duplicates do neither.
 
 ### CLEAR
 
@@ -436,23 +546,43 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### CLEAR_CONTEXT_MARK
 
-- Signature: `CLEAR_CONTEXT_MARK(mark_id|target|all, optional mark_type=...)` (help_text)
-- Summary: Append a clear event for writable context marks without deleting audit history.
+- Signature: `CLEAR_CONTEXT_MARK(target|all, [mark_type=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `clear_context_mark_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["mark_type"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### CLEAR_DO_NOT_INCLUDE
 
-- Signature: `CLEAR_DO_NOT_INCLUDE(mark_id|target|all)` (help_text)
-- Summary: Clear active do-not-include/drop metadata without erasing the audit log.
+- Signature: `CLEAR_DO_NOT_INCLUDE(target|all)` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `clear_do_not_include_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["mark_type"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### CLEAR_HANDOFF
 
@@ -652,6 +782,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### COMPACT_CONTEXT
+
+- Signature: `COMPACT_CONTEXT([options_json_base64url])` (reviewed_contract)
+- Summary: coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0–3; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources.
+- Handler: `compact_context_command`
+- Binding: runtime
+- Aliases: AURORA_COMPACTION
+- Parameter validation: pre_dispatch
+- Effects: Explicit Aurora context operation; AURORA_COMPACTION (legacy alias COMPACT_CONTEXT) preserves protected messages by default and retains original source links. Reference summaries do not replace active history. Source writes/slot selections/attachments require operator authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"encoding": "UTF-8 JSON encoded as base64url; use encode_command; see summary-context reference", "name": "options_json_base64url", "required": false, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Inspect context_workspace, original record and exact command receipt.
+- Failure policy: No automatic retry; failed generation leaves active history unchanged.
+
 ### COMPACT_INPUT_RECOVERY
 
 - Signature: `COMPACT_INPUT_RECOVERY(keep_terminal, limit, version, discard_text)` (reviewed_contract)
@@ -691,6 +840,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Scoped before/after fingerprints, bounded readback and explicit changed/unchanged/uncertain result; not a full-memory concurrency guarantee.
 - Failure policy: Validate syntax before batch effects; runtime failures stop the tail. Applied effects are not automatically rolled back or replayed.
 
+### CONTEXT_SOURCE
+
+- Signature: `CONTEXT_SOURCE(options_json_base64url)` (reviewed_contract)
+- Summary: coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0–3; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources.
+- Handler: `context_source_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit Aurora context operation; AURORA_COMPACTION (legacy alias COMPACT_CONTEXT) preserves protected messages by default and retains original source links. Reference summaries do not replace active history. Source writes/slot selections/attachments require operator authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"encoding": "UTF-8 JSON encoded as base64url; use encode_command; see summary-context reference", "name": "options_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Inspect context_workspace, original record and exact command receipt.
+- Failure policy: No automatic retry; failed generation leaves active history unchanged.
+
 ### DELETE_MSG
 
 - Signature: `DELETE_MSG(timestamp)` (reviewed_contract)
@@ -728,6 +896,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Before/after versions and counts prove local state; saved path/hash proves the text export. Retention and prompt-inclusion settings remain separately controlled.
 - Failure policy: Validate before effects; failed controls stop the remaining raw batch. Explicit changed history cancels stale model work and invalidates any active Responses continuation. No automatic session reset/replay or remote deletion.
 
+### DRAFT_HORIZON_REFRESH
+
+- Signature: `DRAFT_HORIZON_REFRESH(selection_json_base64url[, offset=0, limit=5])` (reviewed_contract)
+- Summary: Build a read-only preservation draft from complete explicit retain/remove and include/omit choices. Use fresh PREVIEW_HORIZON_REFRESH identities and snapshot; acknowledge its conflict reasons. No memory writes, new IDs, draft cache or Apply. The runtime owns source/metadata; text equality is not task identity.
+- Handler: `draft_horizon_refresh_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Build a read-only preservation draft from complete explicit retain/remove and include/omit choices. Use fresh PREVIEW_HORIZON_REFRESH identities and snapshot; acknowledge its conflict reasons. No memory writes, new IDs, draft cache or Apply. The runtime owns source/metadata; text equality is not task identity.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "selection_json_base64url", "required": true, "type": "string"}`
+- Parameter: `{"default": 0, "maximum": 200, "minimum": 0, "name": "offset", "required": false, "type": "integer"}`
+- Parameter: `{"default": 5, "maximum": 20, "minimum": 1, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### DRY_RUN_AGENT_PENDING_INSERT
 
 - Signature: `DRY_RUN_AGENT_PENDING_INSERT(optional_filter)` (help_text)
@@ -737,6 +924,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: RUN_AGENT_PENDING_INSERT_DRY_RUN
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### EDIT_HORIZON_ENTRY
+
+- Signature: `EDIT_HORIZON_ENTRY(entry_id, entry_version, "text")` (reviewed_contract)
+- Summary: Replace exactly one existing entry's text using fresh entry/version. Preserve its ID, explicit goal link, position and neighbors; change increments revision. Quote commas; semicolons inside quoted text stay literal. Empty text, stale or reloaded tokens reject. No automatic deletion, goal completion or dispatch. Legacy bulk replacement remains available.
+- Handler: `edit_horizon_entry_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Edit one horizon entry, preserving explicit links and neighbors; no execution
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "entry_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "entry_version", "required": true, "type": "string"}`
+- Parameter: `{"name": "text", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
 
 ### EDIT_MSGS
 
@@ -766,6 +972,26 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: REF
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### FREEZE_MESSAGE_CARD
+
+- Signature: `FREEZE_MESSAGE_CARD(message_id, revision[, scope=response_commands])` (reviewed_contract)
+- Summary: Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission.
+- Handler: `freeze_message_card_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "message_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "revision", "required": true, "type": "sha256"}`
+- Parameter: `{"default": "response_commands", "enum": ["message", "response_commands"], "name": "scope", "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Frozen source/ledger hashes, immutable intent, shared admission/receipt journal and existing history mutation authority.
+- Failure policy: Reject stale, incomplete or oversized evidence. Exact duplicate publication returns historical receipt; changed payload conflicts. Unknown writes never replay.
 
 ### GB_MODE
 
@@ -898,6 +1124,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Queue receipts prove local transitions/submission only. No rollback of executed effects or persistence across runtime restart.
 - Failure policy: Stop the batch tail. Unstarted rows remain held; uncertain submission stays quarantined. Accepted submissions have separate correlated execution receipts; no automatic retry of a failed/uncertain execution.
 
+### INSPECT_INPUT_RECOVERY_STORAGE
+
+- Signature: `INSPECT_INPUT_RECOVERY_STORAGE([limit=32])` (reviewed_contract)
+- Summary: Requires an already-open durable owner; never opens or repairs it. Default32, max64 entries per directory. Two-second cooperative scan budget, no recursion or object-body reads. Reports active capacity, declared references, observed sizes, partial coverage and files not listed by the initial snapshot. Older originals can be historical evidence. Metadata is not digest verification, free disk space, an activation preview or deletion permission; no replay and no automatic scans.
+- Handler: `inspect_input_recovery_storage_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Inspect bounded recovery storage metadata without writes or automatic cleanup
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 64, "minimum": 1, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### LAUNCH_CONTROL_PANEL
 
 - Signature: `LAUNCH_CONTROL_PANEL()` (help_text)
@@ -973,6 +1216,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 - Result protocol: `aurora_retrieval_result_v1`
 - Receipt field: `retrieval_results`
+
+### LOAD_HORIZON_EXTENSION
+
+- Signature: `LOAD_HORIZON_EXTENSION("path", file_sha256, snapshot_version)` (reviewed_contract)
+- Summary: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+- Handler: `load_horizon_extension_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "path", "required": true, "type": "string"}`
+- Parameter: `{"name": "file_sha256", "required": true, "type": "string"}`
+- Parameter: `{"name": "snapshot_version", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
 
 ### LOAD_TASKS
 
@@ -1062,43 +1324,83 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### MARK_CONTEXT
 
-- Signature: `MARK_CONTEXT(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)` (help_text)
-- Summary: Record a metadata-only context mark; it stays visible in Prompt Ledger but does not become model-visible.
+- Signature: `MARK_CONTEXT(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `mark_context_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["agent_id", "agent_role", "approval", "boost", "class", "command_key", "mark_type", "note", "pending_candidate_id", "policy_tags", "provenance_kind", "provenance_source", "reason", "score", "source_command", "source_suggestion_id", "text", "value"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### MARK_DO_NOT_INCLUDE
 
-- Signature: `MARK_DO_NOT_INCLUDE(target, note=...)` (help_text)
-- Summary: Convenience command to record a metadata-only do-not-include/drop mark while preserving local evidence.
+- Signature: `MARK_DO_NOT_INCLUDE([target=latest], [approval=approved], [note=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `mark_do_not_include_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "latest", "required": false, "type": "string"}`
+- Parameter: `{"fields": ["agent_id", "agent_role", "approval", "boost", "class", "command_key", "mark_type", "note", "pending_candidate_id", "policy_tags", "provenance_kind", "provenance_source", "reason", "score", "source_command", "source_suggestion_id", "text", "value"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### MARK_REPLY
 
-- Signature: `MARK_REPLY(target, mark_type=..., value=..., note=..., approval=...)` (help_text)
-- Summary: Record a metadata-only mark for a reply target.
+- Signature: `MARK_REPLY(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `mark_reply_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["agent_id", "agent_role", "approval", "boost", "class", "command_key", "mark_type", "note", "pending_candidate_id", "policy_tags", "provenance_kind", "provenance_source", "reason", "score", "source_command", "source_suggestion_id", "text", "value"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### MARK_TURN
 
-- Signature: `MARK_TURN(target, mark_type=..., value=..., note=..., approval=...)` (help_text)
-- Summary: Record a metadata-only mark for a turn target.
+- Signature: `MARK_TURN(target, mark_type=..., value=..., note=..., approval=draft|requested|approved|rejected)` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `mark_turn_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["agent_id", "agent_role", "approval", "boost", "class", "command_key", "mark_type", "note", "pending_candidate_id", "policy_tags", "provenance_kind", "provenance_source", "reason", "score", "source_command", "source_suggestion_id", "text", "value"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### MEM
 
@@ -1171,6 +1473,28 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Sampled pre-overlay fingerprint change only; not transition completion, visual stability or successful action.
 - Failure policy: Cancellation remains effective. A no-change timeout with valid samples completes the observation; acquisition failure blocks continuation until explicit fresh capture or Cancel.
 
+### OBSERVE_SCREEN_QUIET
+
+- Signature: `OBSERVE_SCREEN_QUIET(frame_id[, timeout_seconds=3, poll_seconds=0.25, quiet_seconds=0.5])` (reviewed_contract)
+- Summary: Standalone, opt-in observation only; at most 12 fresh captures. Requires request-only capture, verified geometry/provenance and the exact latest frame. No input or permission changes. Quiet mode waits for equal consecutive fresh sampled fingerprints spanning the requested window; baseline age does not count.
+- Handler: `observe_screen_quiet_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Standalone, opt-in observation only; at most 12 fresh captures. Requires request-only capture, verified geometry/provenance and the exact latest frame. No input or permission changes. Quiet mode waits for equal consecutive fresh sampled fingerprints spanning the requested window; baseline age does not count.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "frame_id", "pattern": "[a-fA-F0-9]{32}", "required": true, "type": "string"}`
+- Parameter: `{"default": 3, "maximum": 8, "minimum": 0.25, "name": "timeout_seconds", "required": false, "type": "number"}`
+- Parameter: `{"default": 0.25, "maximum": 2, "minimum": 0.1, "name": "poll_seconds", "required": false, "type": "number"}`
+- Parameter: `{"default": 0.5, "maximum": 2, "minimum": 0.2, "name": "quiet_seconds", "required": false, "type": "number"}`
+
+- Result protocol: `aurora_observation_result_v1`
+- Receipt field: `observation_results`
+- Verification: Sampled pixel quiet only, measured from acquisition timestamps. Not dialogue completion, absence of choices, successful action or continuous stability. Inspect the final frame before input.
+- Failure policy: Cancellation remains effective. A no-change timeout with valid samples completes the observation; acquisition failure blocks continuation until explicit fresh capture or Cancel.
+
 ### OPEN_CHAT_HEAD
 
 - Signature: `OPEN_CHAT_HEAD()` (help_text)
@@ -1219,15 +1543,53 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Before/after versions and counts prove local state; saved path/hash proves the text export. Retention and prompt-inclusion settings remain separately controlled.
 - Failure policy: Validate before effects; failed controls stop the remaining raw batch. Explicit changed history cancels stale model work and invalidates any active Responses continuation. No automatic session reset/replay or remote deletion.
 
+### PREVIEW_HORIZON_CONTEXT
+
+- Signature: `PREVIEW_HORIZON_CONTEXT([full|collapsed, rows_per_bucket=5, max_chars=8000])` (reviewed_contract)
+- Summary: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+- Handler: `preview_horizon_context_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"default": "full", "name": "view", "required": false, "type": "string"}`
+- Parameter: `{"default": 5, "name": "rows_per_bucket", "required": false, "type": "integer"}`
+- Parameter: `{"default": 8000, "name": "max_chars", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
+### PREVIEW_HORIZON_REFRESH
+
+- Signature: `PREVIEW_HORIZON_REFRESH([all|immediate|short|medium|long[, offset, limit]])` (reviewed_contract)
+- Summary: Preview current-writer classes and capped incoming hierarchy; show keep/refresh counts, unknowns, overlap and cap pressure. No mutation, lazy identity creation or apply handle. Page up to 200 current/incoming rows; text previews max 1000 characters. Whole-source hashes and text equality do not establish per-task identity.
+- Handler: `preview_horizon_refresh_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read-only horizon preservation comparison; never sync or apply
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"default": "all", "name": "view", "required": false, "type": "string"}`
+- Parameter: `{"default": 0, "name": "offset", "required": false, "type": "integer"}`
+- Parameter: `{"default": 50, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### PREVIEW_INPUT_RECONCILIATION
 
 - Signature: `PREVIEW_INPUT_RECONCILIATION(entry_id, version)` (reviewed_contract)
-- Summary: Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved.
+- Summary: Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window, or current-session evidence that the queue owner exited before model dispatch and could not save abandonment. Owner-release evidence expires on restart/state change and marks not_sent only; missing receipts alone are insufficient. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved.
 - Handler: `preview_input_reconciliation_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Preview exact delivery receipt reconciliation without mutation
+- Effects: Preview delivery or undispatched owner-release reconciliation without mutation
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
@@ -1240,7 +1602,7 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### PREVIEW_INPUT_RECOVERY_ARCHIVE
 
 - Signature: `PREVIEW_INPUT_RECOVERY_ARCHIVE([limit=1000])` (reviewed_contract)
-- Summary: Durable mode only. Default 1000, maximum 10000 compacted identities, sorted by identity hash. Reports exact candidate byte digest/size and source version; no full text, files, eviction, migration or replay. Savings are hypothetical. Archive activation and lookup remain unavailable.
+- Summary: Durable mode only. Default 1000, maximum 10000 compacted identities, sorted by identity hash. Reports exact candidate byte digest/size and source version; no full text, files, eviction, migration or replay. Savings are hypothetical; this preview supplies no apply handle. Use PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION with verified support for the separate activation workflow.
 - Handler: `preview_input_recovery_archive_command`
 - Binding: runtime
 - Aliases: none
@@ -1250,6 +1612,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
 - Parameter: `{"name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
+### PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION
+
+- Signature: `PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION([limit=1000])` (reviewed_contract)
+- Summary: Durable recovery and verified archive support required. Preview default 1000, maximum 10000 identities. Apply is operator-only, execution-unlocked, paused with empty queue and no active model/delivery work. Requires fresh preview version and activate_v3. Preserves original bytes; atomically commits reference and reduced index. Configure verified support for subsequent launches. No automatic replay, downgrade or original restoration.
+- Handler: `preview_input_recovery_archive_activation_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Verify exact activation candidate without writing
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 10000, "minimum": 1, "name": "limit", "required": false, "type": "integer"}`
 
 - Result protocol: `aurora_memory_command_result_v1`
 - Receipt field: `memory_command_results`
@@ -1310,6 +1689,26 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 - Result protocol: `aurora_retrieval_result_v1`
 - Receipt field: `retrieval_results`
+
+### PUBLISH_MESSAGE_CARD
+
+- Signature: `PUBLISH_MESSAGE_CARD(freeze_id, publication_id, metadata_json_base64url)` (reviewed_contract)
+- Summary: Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission.
+- Handler: `publish_message_card_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "freeze_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "publication_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "metadata_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Frozen source/ledger hashes, immutable intent, shared admission/receipt journal and existing history mutation authority.
+- Failure policy: Reject stale, incomplete or oversized evidence. Exact duplicate publication returns historical receipt; changed payload conflicts. Unknown writes never replay.
 
 ### pyag:click
 
@@ -1782,6 +2181,90 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Queue receipts prove local transitions/submission only. No rollback of executed effects or persistence across runtime restart.
 - Failure policy: Stop the batch tail. Unstarted rows remain held; uncertain submission stays quarantined. Accepted submissions have separate correlated execution receipts; no automatic retry of a failed/uncertain execution.
 
+### READBACK_RECOVERY
+
+- Signature: `READBACK_RECOVERY(request_json_base64url)` (reviewed_contract)
+- Summary: Operator-only saved command-result inspection, storage and explicit current-task adoption; no inference wake or replay.
+- Handler: `readback_recovery_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Operator-only saved command-result inspection, storage and explicit current-task adoption; no inference wake or replay.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "request_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
+### READ_DIRECT_OUTPUT
+
+- Signature: `READ_DIRECT_OUTPUT(request_id, output_sha256, offset[, limit=512])` (reviewed_contract)
+- Summary: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+- Handler: `read_direct_output_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "request_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "output_sha256", "required": true, "type": "sha256"}`
+- Parameter: `{"maximum": 9007199254740991, "minimum": 0, "name": "offset", "required": true, "type": "integer"}`
+- Parameter: `{"default": 512, "maximum": 512, "minimum": 1, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Existing direct owner/receipt; bounded output hash and byte coverage, not task success.
+- Failure policy: Reject disabled/stale/busy scope. Preserve uncertainty and duplicate evidence; no replay.
+
+### READ_MESSAGE_CARD
+
+- Signature: `READ_MESSAGE_CARD(message_id[, revision, field[, offset[, limit]]])` (reviewed_contract)
+- Summary: Inspect one exact retained message ID to obtain its field-read revision, then read one field at that revision. Fields: original, description (alias details_short), summary, preferred_view, files, sections, comment, tags, keywords. Text pages use Unicode characters; list fields use list entries. Missing metadata stays absent. Not full-turn reconstruction, publication, search or context replacement. One command per batch; no referenced target is opened.
+- Handler: `read_message_card_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Inspect one exact retained message ID to obtain its field-read revision, then read one field at that revision. Fields: original, description (alias details_short), summary, preferred_view, files, sections, comment, tags, keywords. Text pages use Unicode characters; list fields use list entries. Missing metadata stays absent. Not full-turn reconstruction, publication, search or context replacement. One command per batch; no referenced target is opened.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "message_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "revision", "required": false, "type": "sha256"}`
+- Parameter: `{"enum": ["original", "description", "summary", "preferred_view", "files", "sections", "comment", "tags", "keywords", "details_short"], "name": "field", "required": false, "type": "string"}`
+- Parameter: `{"default": 0, "minimum": 0, "name": "offset", "required": false, "type": "integer"}`
+- Parameter: `{"maximum": 2048, "minimum": 1, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Exact retained-row digest under HISTORY_LOCK; no completed-turn, source-file or summary-quality claim.
+- Failure policy: Reject stale/ambiguous/oversized/cancelled reads; preserve missing fields and all source data.
+
+### READ_SELECTED_SOURCE
+
+- Signature: `READ_SELECTED_SOURCE(source_id, source_version, start, end[, max_bytes=1024[, plain|gzip]])` (reviewed_contract)
+- Summary: Read an exact bounded saved portion from the operator-selected navigation source. Requires context.selected_source_reads=selected and active selected navigation. Text uses Unicode [start,end); archive events use inclusive sequence bounds. One command per batch; returns reference data through existing readback controls, never attaches or executes it.
+- Handler: `read_selected_source_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read an exact bounded saved portion from the operator-selected navigation source. Requires context.selected_source_reads=selected and active selected navigation. Text uses Unicode [start,end); archive events use inclusive sequence bounds. One command per batch; returns reference data through existing readback controls, never attaches or executes it.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "source_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "source_version", "required": true, "type": "sha256"}`
+- Parameter: `{"name": "start", "required": true, "type": "integer"}`
+- Parameter: `{"name": "end", "required": true, "type": "integer"}`
+- Parameter: `{"default": 1024, "maximum": 2048, "minimum": 1, "name": "max_bytes", "required": false, "type": "integer"}`
+- Parameter: `{"default": "plain", "enum": ["plain", "gzip"], "name": "representation", "required": false, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Existing saved record/segment verifier plus exact selected source version and delivered-content digest.
+- Failure policy: Reject stale/unselected/oversized/cancelled reads; no attachment, retry or sibling fallback.
+
 ### RECALL
 
 - Signature: `RECALL(query, [k,] options...)` (reviewed_contract)
@@ -1812,12 +2295,12 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### RECONCILE_INPUT_DELIVERY
 
 - Signature: `RECONCILE_INPUT_DELIVERY(entry_id, version, evidence_version)` (reviewed_contract)
-- Summary: Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved.
+- Summary: Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window, or current-session evidence that the queue owner exited before model dispatch and could not save abandonment. Owner-release evidence expires on restart/state change and marks not_sent only; missing receipts alone are insufficient. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved.
 - Handler: `reconcile_input_delivery_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Reconcile unresolved recovery bookkeeping from exact terminal delivery receipts
+- Effects: Reconcile unresolved bookkeeping from exact delivery or undispatched owner-release evidence
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
@@ -1848,6 +2331,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### REFERENCE_SUMMARY
+
+- Signature: `REFERENCE_SUMMARY(options_json_base64url)` (reviewed_contract)
+- Summary: coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0–3; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources.
+- Handler: `reference_summary_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit Aurora context operation; AURORA_COMPACTION (legacy alias COMPACT_CONTEXT) preserves protected messages by default and retains original source links. Reference summaries do not replace active history. Source writes/slot selections/attachments require operator authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"encoding": "UTF-8 JSON encoded as base64url; use encode_command; see summary-context reference", "name": "options_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Inspect context_workspace, original record and exact command receipt.
+- Failure policy: No automatic retry; failed generation leaves active history unchanged.
+
 ### REHEARSE_LIVE_VISUAL_HARNESS
 
 - Signature: `REHEARSE_LIVE_VISUAL_HARNESS()` (help_text)
@@ -1870,13 +2372,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### REJECT_PROMPT_PIN
 
-- Signature: `REJECT_PROMPT_PIN(mark_id|target, note=...)` (help_text)
-- Summary: Reject a Prompt Pin mark as metadata.
+- Signature: `REJECT_PROMPT_PIN(target, [note=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `reject_prompt_pin_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["note", "reason"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### RELEASE_HELD_INPUTS
 
@@ -1958,13 +2470,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### REQUEST_PROMPT_PIN
 
-- Signature: `REQUEST_PROMPT_PIN(target, note=...)` (help_text)
-- Summary: Convenience command to request a metadata-only Prompt Pin.
+- Signature: `REQUEST_PROMPT_PIN([target=latest], [approval=requested], [note=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `request_prompt_pin_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "latest", "required": false, "type": "string"}`
+- Parameter: `{"fields": ["agent_id", "agent_role", "approval", "boost", "class", "command_key", "mark_type", "note", "pending_candidate_id", "policy_tags", "provenance_kind", "provenance_source", "reason", "score", "source_command", "source_suggestion_id", "text", "value"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### REQUEST_SCREENSHOT_CAPTURE
 
@@ -2012,13 +2534,22 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### RETRIEVE_HANDOFF
 
-- Signature: `RETRIEVE_HANDOFF(optional_filename)` (help_text)
-- Summary: Load a handoff file into pinned handoff context. Defaults to yesterday if no file is provided.
+- Signature: `RETRIEVE_HANDOFF([filename])` (reviewed_contract)
+- Summary: RETRIEVE_HANDOFF([filename]) imports a local continuity brief; omitted filename searches yesterday. CHECK_PREVIOUS_HANDOFF() keeps its no-file no-op. UTF-8 and host-encoded legacy files are supported. Legacy prefix duplicate suppression and explicit-import behavior independent of automatic storage gates remain. Recency and decay policies still apply.
 - Handler: `retrieve_handoff_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: Load a typed Handoff through the shared history authority; no inference or command execution from file text.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "filename", "omitted": "previous_day_file", "required": false, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after versions, added IDs, duplicate identity and exact source byte hash. Import is not guaranteed inclusion in future requests.
+- Failure policy: Failed reads/cancellation do not append; failures stop the batch. Changed history cancels stale model work and invalidates active Responses continuation. Duplicates do neither.
 
 ### RETRY_EXECUTION_RECORDING
 
@@ -2105,6 +2636,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### RUN_DIRECT_TOOL
+
+- Signature: `RUN_DIRECT_TOOL(request_json)` (reviewed_contract)
+- Summary: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+- Handler: `run_direct_tool_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"guidance": "Use SHOW_DIRECT_TOOLS for the operator-selected identifiers, request template and payload fields.", "max_bytes": 65536, "name": "request_json", "required": true, "schema": "aurora.direct-request.v1", "type": "json_object"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Existing direct owner/receipt; bounded output hash and byte coverage, not task success.
+- Failure policy: Reject disabled/stale/busy scope. Preserve uncertainty and duplicate evidence; no replay.
+
 ### RUN_LIVE_VISUAL_HARNESS_REHEARSAL
 
 - Signature: `RUN_LIVE_VISUAL_HARNESS_REHEARSAL()` (help_text)
@@ -2184,6 +2734,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### SAVE_HORIZON_BUNDLE
+
+- Signature: `SAVE_HORIZON_BUNDLE("new_path", snapshot_version)` (reviewed_contract)
+- Summary: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+- Handler: `save_horizon_bundle_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "path", "required": true, "type": "string"}`
+- Parameter: `{"name": "snapshot_version", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+
 ### SAVE_PERSONAL_DEFAULTS
 
 - Signature: `SAVE_PERSONAL_DEFAULTS()` (reviewed_contract)
@@ -2229,6 +2797,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Result protocol: `aurora_goal_file_result_v1`
 - Receipt field: `goal_file_results`
 
+### SEARCH_ARCHIVED_MESSAGES
+
+- Signature: `SEARCH_ARCHIVED_MESSAGES(options_json_base64url)` (reviewed_contract)
+- Summary: Search historical message metadata in one operator-selected archive segment/version and inclusive event range. Requires the existing context.selected_source_reads=selected gate and selected archive navigation. Explicit recorded_revision/ever_observed/at_removal semantics; no current-state claims, body search, source expansion or attachment. One command per batch.
+- Handler: `search_archived_messages_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Search historical message metadata in one operator-selected archive segment/version and inclusive event range. Requires the existing context.selected_source_reads=selected gate and selected archive navigation. Explicit recorded_revision/ever_observed/at_removal semantics; no current-state claims, body search, source expansion or attachment. One command per batch.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "options_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Existing catalogue/segment verifier; exact historical row/event handles and query identity. Historical facts do not establish current state.
+- Failure policy: Reject off/unselected/stale/oversized/cancelled requests. No partial readback, source expansion or replay.
+
 ### SEARCH_COMMANDS
 
 - Signature: `SEARCH_COMMANDS(query, low|medium|high)` (help_text)
@@ -2266,6 +2852,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### SEARCH_MESSAGE_CARDS
+
+- Signature: `SEARCH_MESSAGE_CARDS(options_json_base64url)` (reviewed_contract)
+- Summary: Search retained messages by literal case-insensitive text in original/description/summary. Matching is independent of preferred/original/description/summary display. Optional roles and message_ids filters; empty query lists filtered rows. Exact IDs/revisions permit READ_MESSAGE_CARD expansion. Offset pages require expected_version and source_rows. Not historical, semantic, wildcard, Boolean or full-turn search. One command per batch; no context replacement.
+- Handler: `search_message_cards_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Search retained messages by literal case-insensitive text in original/description/summary. Matching is independent of preferred/original/description/summary display. Optional roles and message_ids filters; empty query lists filtered rows. Exact IDs/revisions permit READ_MESSAGE_CARD expansion. Offset pages require expected_version and source_rows. Not historical, semantic, wildcard, Boolean or full-turn search. One command per batch; no context replacement.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "options_json_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Verification: Retained snapshot and search options; no source-file access, projection or task-success claim.
+- Failure policy: Reject stale/ambiguous/oversized/cancelled searches; never silently truncate a receipt.
 
 ### SEARCH_PROGRAM_MAP
 
@@ -2314,38 +2918,40 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### SET_ADD_IMSGS_TO_HISTORY
 
 - Signature: `SET_ADD_IMSGS_TO_HISTORY([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `set_add_imsgs_to_history_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### SET_ADD_UMSGS_TO_HISTORY
 
 - Signature: `SET_ADD_UMSGS_TO_HISTORY([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `set_add_umsgs_to_history_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### SET_AGENT_SUGGESTION_APPROVAL
 
@@ -2625,23 +3231,71 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
 - Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
+### SET_CAPTURE_RESIZE_POLICY
+
+- Signature: `SET_CAPTURE_RESIZE_POLICY([value])` (reviewed_contract)
+- Summary: Set capture.resize_policy, or omit value to read it. Stretch keeps the legacy canvas; fit preserves proportions within that canvas without padding. Verified geometry only.
+- Handler: `set_capture_resize_policy_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read capture.resize_policy when omitted; otherwise set it in this runtime session. Stretch keeps the legacy canvas; fit preserves proportions within that canvas without padding. Verified geometry only. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["stretch", "fit"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `capture.resize_policy`
+- Runtime lock: screenshot_interval
+- Apply timing: next_verified_acquisition
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_CAPTURE_TARGET
 
 - Signature: `SET_CAPTURE_TARGET([value])` (reviewed_contract)
-- Summary: Set capture.target, or omit value to read it. Choose primary monitor, virtual desktop or foreground window for verified geometry.
+- Summary: Set capture.target, or omit value to read it. Choose primary monitor, virtual desktop, foreground window or its client area for verified geometry.
 - Handler: `set_capture_target_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Read capture.target when omitted; otherwise set it in this runtime session. Choose primary monitor, virtual desktop or foreground window for verified geometry. Saved defaults are unchanged.
+- Effects: Read capture.target when omitted; otherwise set it in this runtime session. Choose primary monitor, virtual desktop, foreground window or its client area for verified geometry. Saved defaults are unchanged.
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"enum": ["legacy_options", "primary", "virtual", "foreground"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+- Parameter: `{"enum": ["legacy_options", "primary", "virtual", "foreground", "foreground_client"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
 
 - Registered setting: `capture.target`
 - Runtime lock: screenshot_interval
 - Apply timing: next_verified_acquisition
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_CARD_PROJECTION
+
+- Signature: `SET_CARD_PROJECTION([value])` (reviewed_contract)
+- Summary: Set context.card_projection, or omit value to read it. History preset or exact Description/Summary selection; Hybrid is the new-session default; off keeps originals.
+- Handler: `set_card_projection_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.card_projection when omitted; otherwise set it in this runtime session. History preset or exact Description/Summary selection; Hybrid is the new-session default; off keeps originals. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "value", "nonempty": true, "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.card_projection`
+- Runtime lock: execution
+- Apply timing: next_model_request
 - Related effects: See setting metadata for application timing.
 
 - Result protocol: `aurora_setting_command_result_v1`
@@ -2783,6 +3437,30 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Query or inspect runtime state; no versioned setting receipt is implied.
 - Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
 
+### SET_COMPACTION_ADVISORY_PERCENT
+
+- Signature: `SET_COMPACTION_ADVISORY_PERCENT([value])` (reviewed_contract)
+- Summary: Set context.compaction_advisory_percent, or omit value to read it. Optional advisory against declared capacity minus reserved output. Zero disables the advisory.
+- Handler: `set_compaction_advisory_percent_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.compaction_advisory_percent when omitted; otherwise set it in this runtime session. Optional advisory against declared capacity minus reserved output. Zero disables the advisory. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 100, "minimum": 0, "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "integer"}`
+
+- Registered setting: `context.compaction_advisory_percent`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_COMPLETED_GOAL_PROJECTION
 
 - Signature: `SET_COMPLETED_GOAL_PROJECTION([value])` (reviewed_contract)
@@ -2807,15 +3485,73 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
 - Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
+### SET_CONTEXT_ACCOUNTING
+
+- Signature: `SET_CONTEXT_ACCOUNTING([value])` (reviewed_contract)
+- Summary: Set context.accounting, or omit value to read it. Observe frozen assembled/wire inputs and provider usage without changing requests or history.
+- Handler: `set_context_accounting_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.accounting when omitted; otherwise set it in this runtime session. Observe frozen assembled/wire inputs and provider usage without changing requests or history. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "request"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.accounting`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_CONTEXT_MARK_APPROVAL
 
-- Signature: `SET_CONTEXT_MARK_APPROVAL(mark_id|target, approval=draft|requested|approved|rejected, optional mark_type=...)` (help_text)
-- Summary: Update a context mark approval state.
+- Signature: `SET_CONTEXT_MARK_APPROVAL(target, approval=..., [mark_type=...], [note=...])` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `set_context_mark_approval_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "target", "omitted": "rejected", "required": true, "type": "string"}`
+- Parameter: `{"fields": ["approval", "mark_type", "note", "reason"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
+
+### SET_CONTEXT_MODEL_LIMITS
+
+- Signature: `SET_CONTEXT_MODEL_LIMITS([value])` (reviewed_contract)
+- Summary: Set context.model_limits, or omit value to read it. JSON mapping exact model IDs to context_tokens and optional output_reserve. Empty means unknown.
+- Handler: `set_context_model_limits_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.model_limits when omitted; otherwise set it in this runtime session. JSON mapping exact model IDs to context_tokens and optional output_reserve. Empty means unknown. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "value", "nonempty": true, "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.model_limits`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
 ### SET_CRITIQUE_REASONING_EFFORT
 
@@ -3043,6 +3779,30 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
 - Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
+### SET_EXTRA_LONG_HORIZON_CAPACITY
+
+- Signature: `SET_EXTRA_LONG_HORIZON_CAPACITY([value])` (reviewed_contract)
+- Summary: Set goals.extra_long_capacity, or omit value to read it. Maximum rows admitted by growth; reducing this never evicts existing rows.
+- Handler: `set_extra_long_horizon_capacity_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.extra_long_capacity when omitted; otherwise set it in this runtime session. Maximum rows admitted by growth; reducing this never evicts existing rows. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 10000, "minimum": 0, "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "integer"}`
+
+- Registered setting: `goals.extra_long_capacity`
+- Runtime lock: execution
+- Apply timing: next_extension_mutation
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_GAMEPLAY_SCENE_POLICY
 
 - Signature: `SET_GAMEPLAY_SCENE_POLICY([value])` (reviewed_contract)
@@ -3141,23 +3901,200 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### SET_HIGH_DETAIL
 
-- Signature: `SET_HIGH_DETAIL(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `SET_HIGH_DETAIL(signed_integer|true|all|t|a)` (reviewed_contract)
+- Summary: Set retained-pool high detail: positive selects recent images, negative selects oldest, zero none; true/all/t/a selects all. Sticky and recent-image overrides remain.
 - Handler: `set_high_detail_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: image_history_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "value", "required": true, "string_values": ["true", "all", "t", "a"], "type": ["integer", "string"]}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after policy values and policy-only digests; not evidence of eviction, image delivery, model consumption or a whole-history snapshot.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-mutation faults retain observed values and uncertainty; no automatic rollback or replay.
+
+### SET_HORIZON_APPEND
+
+- Signature: `SET_HORIZON_APPEND([value])` (reviewed_contract)
+- Summary: Set goals.horizon_append, or omit value to read it. Legacy rebuilds changed lists. Preserve retains surviving IDs, links and origins; only new entries can receive provenance when recording is enabled.
+- Handler: `set_horizon_append_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_append when omitted; otherwise set it in this runtime session. Legacy rebuilds changed lists. Preserve retains surviving IDs, links and origins; only new entries can receive provenance when recording is enabled. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "preserve"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.horizon_append`
+- Runtime lock: execution
+- Apply timing: next_append
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_CONTEXT
+
+- Signature: `SET_HORIZON_CONTEXT([value])` (reviewed_contract)
+- Summary: Set goals.horizon_context, or omit value to read it. Select original dual-source context or one bounded full/collapsed horizon section.
+- Handler: `set_horizon_context_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_context when omitted; otherwise set it in this runtime session. Select original dual-source context or one bounded full/collapsed horizon section. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "full", "collapsed"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.horizon_context`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_CONTEXT_CHARS
+
+- Signature: `SET_HORIZON_CONTEXT_CHARS([value])` (reviewed_contract)
+- Summary: Set goals.horizon_context_chars, or omit value to read it. Maximum characters in the complete generated horizon section; omitted rows stay stored.
+- Handler: `set_horizon_context_chars_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_context_chars when omitted; otherwise set it in this runtime session. Maximum characters in the complete generated horizon section; omitted rows stay stored. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 64000, "minimum": 512, "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "integer"}`
+
+- Registered setting: `goals.horizon_context_chars`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_CONTEXT_ROWS
+
+- Signature: `SET_HORIZON_CONTEXT_ROWS([value])` (reviewed_contract)
+- Summary: Set goals.horizon_context_rows, or omit value to read it. Request display cap, separate from stored capacity; zero omits all horizon rows.
+- Handler: `set_horizon_context_rows_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_context_rows when omitted; otherwise set it in this runtime session. Request display cap, separate from stored capacity; zero omits all horizon rows. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 32, "minimum": 0, "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "integer"}`
+
+- Registered setting: `goals.horizon_context_rows`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_EXTENSION
+
+- Signature: `SET_HORIZON_EXTENSION([value])` (reviewed_contract)
+- Summary: Set goals.horizon_extension, or omit value to read it. Enable explicit near/extra-long writes and imports. Off retains data; no prompt inclusion or scheduling.
+- Handler: `set_horizon_extension_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_extension when omitted; otherwise set it in this runtime session. Enable explicit near/extra-long writes and imports. Off retains data; no prompt inclusion or scheduling. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "enabled"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.horizon_extension`
+- Runtime lock: execution
+- Apply timing: next_extension_mutation
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_PROVENANCE
+
+- Signature: `SET_HORIZON_PROVENANCE([value])` (reviewed_contract)
+- Summary: Set goals.horizon_provenance, or omit value to read it. Record future edits, links, replacements, hierarchy refreshes and new entries in preserve-mode appends. Legacy append and unknown older origins remain unattributed.
+- Handler: `set_horizon_provenance_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_provenance when omitted; otherwise set it in this runtime session. Record future edits, links, replacements, hierarchy refreshes and new entries in preserve-mode appends. Legacy append and unknown older origins remain unattributed. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "record"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.horizon_provenance`
+- Runtime lock: execution
+- Apply timing: next_entry_mutation
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_HORIZON_RESPONSES
+
+- Signature: `SET_HORIZON_RESPONSES([value])` (reviewed_contract)
+- Summary: Set goals.horizon_responses, or omit value to read it. Explicitly allow horizon replacement/removal to start a fresh retained Responses chain.
+- Handler: `set_horizon_responses_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.horizon_responses when omitted; otherwise set it in this runtime session. Explicitly allow horizon replacement/removal to start a fresh retained Responses chain. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["reject", "fresh_chain_on_change"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.horizon_responses`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
 ### SET_HORIZON_SYNC
 
 - Signature: `SET_HORIZON_SYNC([value])` (reviewed_contract)
-- Summary: Set goals.horizon_sync, or omit value to read it. Legacy replaces four horizon lists from hierarchy levels; preserve keeps explicit horizon lists and hierarchy separate.
+- Summary: Set goals.horizon_sync, or omit value to read it. Legacy replaces four horizon lists from hierarchy levels; preserve skips all hierarchy-to-horizon updates, including previously derived entries.
 - Handler: `set_horizon_sync_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Read goals.horizon_sync when omitted; otherwise set it in this runtime session. Legacy replaces four horizon lists from hierarchy levels; preserve keeps explicit horizon lists and hierarchy separate. Saved defaults are unchanged.
+- Effects: Read goals.horizon_sync when omitted; otherwise set it in this runtime session. Legacy replaces four horizon lists from hierarchy levels; preserve skips all hierarchy-to-horizon updates, including previously derived entries. Saved defaults are unchanged.
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
@@ -3200,38 +4137,64 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### SET_IMPORTANT_MESSAGES
 
 - Signature: `SET_IMPORTANT_MESSAGES([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `set_important_messages_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### SET_IMSGS_DECAY_CHECK
 
 - Signature: `SET_IMSGS_DECAY_CHECK([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain.
 - Handler: `set_imsgs_decay_check_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
+
+### SET_INFERRED_GOAL_POLICY
+
+- Signature: `SET_INFERRED_GOAL_POLICY([value])` (reviewed_contract)
+- Summary: Set goals.inferred_policy, or omit value to read it. Legacy promotes narrative keywords into Apriority goals. Explicit-only accepts explicit goal sections/commands and labels retained generic goals as unverified; it never deletes or completes them.
+- Handler: `set_inferred_goal_policy_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.inferred_policy when omitted; otherwise set it in this runtime session. Legacy promotes narrative keywords into Apriority goals. Explicit-only accepts explicit goal sections/commands and labels retained generic goals as unverified; it never deletes or completes them. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "explicit_only"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `goals.inferred_policy`
+- Runtime lock: execution
+- Apply timing: next_memory_projection
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
 ### SET_INIT_DELIVERY
 
@@ -3281,6 +4244,30 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
 - Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
+### SET_INPUT_RECOVERY_ARCHIVES
+
+- Signature: `SET_INPUT_RECOVERY_ARCHIVES([value])` (reviewed_contract)
+- Summary: Set conversation.input_recovery_archives, or omit value to read it. Off preserves v1/v2-only startup. Verified permits v3 referenced archives, verifying all segments before admission/publication. Enabling does not activate an archive or replay input.
+- Handler: `set_input_recovery_archives_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read conversation.input_recovery_archives when omitted; otherwise set it in this runtime session. Off preserves v1/v2-only startup. Verified permits v3 referenced archives, verifying all segments before admission/publication. Enabling does not activate an archive or replay input. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "verified"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `conversation.input_recovery_archives`
+- Runtime lock: execution
+- Apply timing: paused_empty_queue
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_JOURNAL_ORDER
 
 - Signature: `SET_JOURNAL_ORDER([value])` (reviewed_contract)
@@ -3317,13 +4304,22 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### SET_LATEST_IMAGE_DETAIL
 
-- Signature: `SET_LATEST_IMAGE_DETAIL(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `SET_LATEST_IMAGE_DETAIL(low|high|auto|original)` (reviewed_contract)
+- Summary: Set detail for the latest attached image, independently of global detail and the retained pool. Preserve low/high/auto/original and existing model-specific fallback.
 - Handler: `set_latest_image_detail_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: image_history_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["low", "high", "auto", "original"], "name": "value", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after policy values and policy-only digests; not evidence of eviction, image delivery, model consumption or a whole-history snapshot.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-mutation faults retain observed values and uncertainty; no automatic rollback or replay.
 
 ### SET_LIVE_INIT
 
@@ -3375,13 +4371,67 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### SET_MAX_IMAGES_IN_HISTORY
 
-- Signature: `SET_MAX_IMAGES_IN_HISTORY(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `SET_MAX_IMAGES_IN_HISTORY(nonnegative_integer)` (reviewed_contract)
+- Summary: Set retained image-pool capacity. Zero retains no evictable images at the next history update; this command does not immediately evict. Explicit eviction protection remains.
 - Handler: `set_max_images_in_history_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: image_history_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"minimum": 0, "name": "value", "required": true, "type": "integer"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after policy values and policy-only digests; not evidence of eviction, image delivery, model consumption or a whole-history snapshot.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-mutation faults retain observed values and uncertainty; no automatic rollback or replay.
+
+### SET_MESSAGE_POLICY
+
+- Signature: `SET_MESSAGE_POLICY(message_id, revision, policy_json_or_base64url)` (reviewed_contract)
+- Summary: SHOW_MESSAGE_POLICY gives revision and operation-specific readback. SET_MESSAGE_POLICY uses current ID/revision and JSON or base64url JSON; {} resets overrides. Effects require context.message_policy=explicit. No stored reordering or role change; stale mutations fail atomically.
+- Handler: `set_message_policy_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read or replace explicit per-message policy through the shared history authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "message_id", "required": true, "type": "string"}`
+- Parameter: `{"name": "revision", "required": true, "type": "string"}`
+- Parameter: `{"name": "policy_json_or_base64url", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after history versions and policy readback.
+- Failure policy: No partial mutation or automatic retry; changed policy cancels stale inference.
+
+### SET_MESSAGE_POLICY_MODE
+
+- Signature: `SET_MESSAGE_POLICY_MODE([value])` (reviewed_contract)
+- Summary: Set context.message_policy, or omit value to read it. Enable per-message protection, expiry, inclusion and placement overrides; legacy preserves prior behavior.
+- Handler: `set_message_policy_mode_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.message_policy when omitted; otherwise set it in this runtime session. Enable per-message protection, expiry, inclusion and placement overrides; legacy preserves prior behavior. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "explicit"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.message_policy`
+- Runtime lock: execution
+- Apply timing: immediate
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
 ### SET_MODEL_TRANSPORT
 
@@ -3424,6 +4474,54 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Registered setting: `inference.verbosity`
 - Runtime lock: reasoning
 - Apply timing: next_model_turn
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_NAVIGATION_CONTEXT
+
+- Signature: `SET_NAVIGATION_CONTEXT([value])` (reviewed_contract)
+- Summary: Set context.navigation, or omit value to read it. Opt-in JSON selection of versioned metadata cards; off preserves all existing request behavior.
+- Handler: `set_navigation_context_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.navigation when omitted; otherwise set it in this runtime session. Opt-in JSON selection of versioned metadata cards; off preserves all existing request behavior. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "value", "nonempty": true, "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.navigation`
+- Runtime lock: execution
+- Apply timing: next_model_request
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_NEAR_HORIZON_CAPACITY
+
+- Signature: `SET_NEAR_HORIZON_CAPACITY([value])` (reviewed_contract)
+- Summary: Set goals.near_capacity, or omit value to read it. Maximum rows admitted by growth; reducing this never evicts existing rows.
+- Handler: `set_near_horizon_capacity_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read goals.near_capacity when omitted; otherwise set it in this runtime session. Maximum rows admitted by growth; reducing this never evicts existing rows. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"maximum": 10000, "minimum": 0, "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "integer"}`
+
+- Registered setting: `goals.near_capacity`
+- Runtime lock: execution
+- Apply timing: next_extension_mutation
 - Related effects: See setting metadata for application timing.
 
 - Result protocol: `aurora_setting_command_result_v1`
@@ -3512,13 +4610,23 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### SET_PROMPT_INCLUSION_ACTIVATION
 
-- Signature: `SET_PROMPT_INCLUSION_ACTIVATION(on|off, preview_id=latest|fresh|..., checklist_id=latest|fresh|..., confirm=offline_proof|rollback)` (help_text)
-- Summary: Enable or disable reversible Prompt Inclusion after fresh review and offline proof.
+- Signature: `SET_PROMPT_INCLUSION_ACTIVATION([on|off], preview_id=..., checklist_id=..., confirm=offline_proof|rollback)` (reviewed_contract)
+- Summary: Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands.
 - Handler: `set_prompt_inclusion_activation_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: context_mark_metadata_or_explicit_prompt_inclusion
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "action", "omitted": "read_current_value", "required": false, "type": "enum", "values": ["on", "true", "1", "enable", "enabled", "off", "false", "0", "disable", "disabled"]}`
+- Parameter: `{"fields": ["checklist_id", "confirm", "enforce_do_not_include", "include_prompt_pins", "note", "preview_id"], "name": "options", "semantics": "key=value or key:value, separated by command commas or unquoted semicolons/newlines; quoted/nested values retained; repeated keys and conflicting aliases reject.", "type": "named_options"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Observed mark-event append or runtime activation assignment and bounded readback; not full history, power-loss durability, request inclusion or model consumption.
+- Failure policy: Typed bounded before/after evidence and publication phases; partial/unverified effects remain uncertain. Failed or cancelled work stops the tail; never rollback or replay implicitly.
 
 ### SET_READBACK_SCOPE
 
@@ -3673,6 +4781,30 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Registered setting: `capture.screenshot_interval`
 - Runtime lock: screenshot_interval
 - Apply timing: next_capture_cycle
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_SELECTED_SOURCE_READS
+
+- Signature: `SET_SELECTED_SOURCE_READS([value])` (reviewed_contract)
+- Summary: Set context.selected_source_reads, or omit value to read it. Allow explicit bounded command reads from active operator-selected navigation sources.
+- Handler: `set_selected_source_reads_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read context.selected_source_reads when omitted; otherwise set it in this runtime session. Allow explicit bounded command reads from active operator-selected navigation sources. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "selected"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `context.selected_source_reads`
+- Runtime lock: execution
+- Apply timing: immediate
 - Related effects: See setting metadata for application timing.
 
 - Result protocol: `aurora_setting_command_result_v1`
@@ -4070,6 +5202,54 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
 - Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
+### SET_TASK_PROVIDER_RECOVERY
+
+- Signature: `SET_TASK_PROVIDER_RECOVERY([value])` (reviewed_contract)
+- Summary: Set task.provider_recovery, or omit value to read it. One bounded new request after a structured overload; requires fresh verified pixels or an explicit reviewed-readback turn.
+- Handler: `set_task_provider_recovery_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read task.provider_recovery when omitted; otherwise set it in this runtime session. One bounded new request after a structured overload; requires fresh verified pixels or an explicit reviewed-readback turn. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "overload_once"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `task.provider_recovery`
+- Runtime lock: execution
+- Apply timing: next_task
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
+### SET_TASK_QUIET_RECOVERY
+
+- Signature: `SET_TASK_QUIET_RECOVERY([value])` (reviewed_contract)
+- Summary: Set task.quiet_recovery, or omit value to read it. Once allows one text-only reassessment after a successful response goes quiet for five seconds. No action replay or task restart.
+- Handler: `set_task_quiet_recovery_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read task.quiet_recovery when omitted; otherwise set it in this runtime session. Once allows one text-only reassessment after a successful response goes quiet for five seconds. No action replay or task restart. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["off", "once"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `task.quiet_recovery`
+- Runtime lock: execution
+- Apply timing: next_task
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
+
 ### SET_TASK_UNKNOWN_USAGE_POLICY
 
 - Signature: `SET_TASK_UNKNOWN_USAGE_POLICY([value])` (reviewed_contract)
@@ -4161,6 +5341,30 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### SET_TRANSCRIPT_RECORDING
+
+- Signature: `SET_TRANSCRIPT_RECORDING([value])` (reviewed_contract)
+- Summary: Set conversation.transcript, or omit value to read it. Opt-in durable history mutation events; metadata omits bodies, full_text preserves redacted text and image references.
+- Handler: `set_transcript_recording_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read conversation.transcript when omitted; otherwise set it in this runtime session. Opt-in durable history mutation events; metadata omits bodies, full_text preserves redacted text and image references. Saved defaults are unchanged.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"enum": ["legacy", "metadata", "full_text"], "name": "value", "nullable": false, "omitted": "read_current_value", "required": false, "type": "string"}`
+
+- Registered setting: `conversation.transcript`
+- Runtime lock: execution
+- Apply timing: immediate
+- Related effects: See setting metadata for application timing.
+
+- Result protocol: `aurora_setting_command_result_v1`
+- Receipt field: `setting_results`
+- Verification: Observed registered runtime value under the settings transaction lock; not proof of credentials, model availability or downstream application behavior.
+- Failure policy: Stop the remaining batch after failure; no automatic replay or rollback of raw setters.
 
 ### SET_TURN_CAPTURE_WAKE
 
@@ -4333,38 +5537,40 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### SET_UMSGS_DECAY_CHECK
 
 - Signature: `SET_UMSGS_DECAY_CHECK([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain.
 - Handler: `set_umsgs_decay_check_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### SET_UNIMPORTANT_MESSAGES
 
 - Signature: `SET_UNIMPORTANT_MESSAGES([on|off])` (reviewed_contract)
-- Summary: Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no.
+- Summary: Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `set_unimportant_messages_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Existing runtime toggle only; preserves current query and setting behavior. Not a registered settings transaction.
+- Effects: retention_policy
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"accepted_text": ["on", "off", "true", "false", "1", "0", "yes", "no"], "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
+- Parameter: `{"accepted_aliases": {"0": false, "1": true, "false": false, "no": false, "off": false, "on": true, "true": true, "yes": true}, "name": "enabled", "omitted": "read_current_value", "required": false, "type": "boolean"}`
 
-- Result protocol: `boolean_handler_result`
-- Verification: Query or inspect runtime state; no versioned setting receipt is implied.
-- Failure policy: Validate the whole batch before effects; a handler failure stops its remaining commands.
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### SET_VISION_MODEL
 
@@ -4608,6 +5814,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Verification: Runtime profile state or saved file bytes; not provider, overlay, native-effect or cross-process CAS proof.
 - Failure policy: Stop the batch tail. Prevalidate before writes; attempt and verify restoration after partial apply. Never replay automatically.
 
+### SHOW_DIRECT_TOOLS
+
+- Signature: `SHOW_DIRECT_TOOLS()` (reviewed_contract)
+- Summary: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+- Handler: `show_direct_tools_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Existing direct owner/receipt; bounded output hash and byte coverage, not task success.
+- Failure policy: Reject disabled/stale/busy scope. Preserve uncertainty and duplicate evidence; no replay.
+
 ### SHOW_DO_NOT_INCLUDE
 
 - Signature: `SHOW_DO_NOT_INCLUDE()` (help_text)
@@ -4627,6 +5851,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### SHOW_EXTENDED_HORIZONS
+
+- Signature: `SHOW_EXTENDED_HORIZONS([full|collapsed, offset=0, limit=20])` (reviewed_contract)
+- Summary: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+- Handler: `show_extended_horizons_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"default": "full", "name": "view", "required": false, "type": "string"}`
+- Parameter: `{"default": 0, "name": "offset", "required": false, "type": "integer"}`
+- Parameter: `{"default": 20, "name": "limit", "required": false, "type": "integer"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
 
 ### SHOW_GAME_PROFILE
 
@@ -4778,6 +6021,25 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### SHOW_MESSAGE_POLICY
+
+- Signature: `SHOW_MESSAGE_POLICY(message_id)` (reviewed_contract)
+- Summary: SHOW_MESSAGE_POLICY gives revision and operation-specific readback. SET_MESSAGE_POLICY uses current ID/revision and JSON or base64url JSON; {} resets overrides. Effects require context.message_policy=explicit. No stored reordering or role change; stale mutations fail atomically.
+- Handler: `show_message_policy_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Read or replace explicit per-message policy through the shared history authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "message_id", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after history versions and policy readback.
+- Failure policy: No partial mutation or automatic retry; changed policy cancels stale inference.
 
 ### SHOW_MODELS
 
@@ -5362,6 +6624,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### SHOW_SUMMARY_CONTEXT
+
+- Signature: `SHOW_SUMMARY_CONTEXT()` (reviewed_contract)
+- Summary: coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0–3; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources.
+- Handler: `show_summary_context_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Explicit Aurora context operation; AURORA_COMPACTION (legacy alias COMPACT_CONTEXT) preserves protected messages by default and retains original source links. Reference summaries do not replace active history. Source writes/slot selections/attachments require operator authority.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Inspect context_workspace, original record and exact command receipt.
+- Failure policy: No automatic retry; failed generation leaves active history unchanged.
+
 ### SHOW_TASK_CONTEXT
 
 - Signature: `SHOW_TASK_CONTEXT(task_id)` (reviewed_contract)
@@ -5538,23 +6818,39 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### TOGGLE_ADD_IMSGS_TO_HISTORY
 
-- Signature: `TOGGLE_ADD_IMSGS_TO_HISTORY(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_ADD_IMSGS_TO_HISTORY()` (reviewed_contract)
+- Summary: Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `toggle_add_imsgs_to_history_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### TOGGLE_ADD_UMSGS_TO_HISTORY
 
-- Signature: `TOGGLE_ADD_UMSGS_TO_HISTORY(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_ADD_UMSGS_TO_HISTORY()` (reviewed_contract)
+- Summary: Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `toggle_add_umsgs_to_history_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### TOGGLE_ALWAYS
 
@@ -5611,33 +6907,57 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### TOGGLE_IMSGS
 
-- Signature: `TOGGLE_IMSGS(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_IMSGS()` (reviewed_contract)
+- Summary: Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `toggle_important_messages_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### TOGGLE_IMSGS_DECAY_CHECK
 
-- Signature: `TOGGLE_IMSGS_DECAY_CHECK(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_IMSGS_DECAY_CHECK()` (reviewed_contract)
+- Summary: Flip the existing flag. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain.
 - Handler: `toggle_imsgs_decay_check_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### TOGGLE_LATEST_IMAGE_DETAIL
 
-- Signature: `TOGGLE_LATEST_IMAGE_DETAIL(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_LATEST_IMAGE_DETAIL()` (reviewed_contract)
+- Summary: Toggle latest detail: low becomes high; high/auto/original become low. No arguments or implicit query.
 - Handler: `toggle_latest_image_detail_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: image_history_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after policy values and policy-only digests; not evidence of eviction, image delivery, model consumption or a whole-history snapshot.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-mutation faults retain observed values and uncertainty; no automatic rollback or replay.
 
 ### TOGGLE_LIVE_MODE
 
@@ -5674,23 +6994,39 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 
 ### TOGGLE_UMSGS
 
-- Signature: `TOGGLE_UMSGS(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_UMSGS()` (reviewed_contract)
+- Summary: Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained.
 - Handler: `toggle_unimportant_messages_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### TOGGLE_UMSGS_DECAY_CHECK
 
-- Signature: `TOGGLE_UMSGS_DECAY_CHECK(...)` (placeholder)
-- Summary: Inspect the handler; detailed usage has not been reviewed.
+- Signature: `TOGGLE_UMSGS_DECAY_CHECK()` (reviewed_contract)
+- Summary: Flip the existing flag. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain.
 - Handler: `toggle_umsgs_decay_check_command`
 - Binding: runtime
 - Aliases: none
-- Parameter validation: legacy_handler
-- Effects: not_reviewed
+- Parameter validation: pre_dispatch
+- Effects: retention_policy
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+
+- Result protocol: `aurora_history_command_result_v1`
+- Receipt field: `history_command_results`
+- Verification: Before/after values and policy-only digests; not evidence of eviction, inclusion, full history, or model consumption.
+- Failure policy: Invalid batches reject before effects. Runtime failure stops the tail. Post-assignment faults retain observed values and uncertainty without rollback/replay. Notification errors do not erase verified results.
 
 ### UNLOCK_SETTING
 
@@ -5750,6 +7086,24 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### UPDATE_HORIZON_EXTENSION
+
+- Signature: `UPDATE_HORIZON_EXTENSION(operation_json_base64url, snapshot_version)` (reviewed_contract)
+- Summary: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+- Handler: `update_horizon_extension_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "operation_json_base64url", "required": true, "type": "string"}`
+- Parameter: `{"name": "snapshot_version", "required": true, "type": "string"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
 
 ### UPDATE_IMAGE_CONTEXT_METADATA
 

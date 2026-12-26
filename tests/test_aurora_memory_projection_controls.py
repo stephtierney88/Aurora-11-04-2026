@@ -2,6 +2,7 @@
 import ast
 from pathlib import Path
 import threading
+import re
 from types import SimpleNamespace as NS
 import unittest
 from aurora_settings_registry import coerce_setting_value, resolve_setting_definition, build_setting_readback
@@ -13,13 +14,15 @@ FUNCTIONS = {n.name: n for n in TREE.body if isinstance(n, ast.FunctionDef)}
 
 class ProjectionControlsTests(unittest.TestCase):
     def setUp(self):
-        self.s = dict(JOURNAL_ORDER='legacy', COMPLETED_GOAL_PROJECTION='legacy',
+        self.s = dict(JOURNAL_ORDER='legacy', COMPLETED_GOAL_PROJECTION='legacy', INFERRED_GOAL_POLICY='legacy',
+                      re=re, dedupe_preserve_order=lambda values:list(dict.fromkeys(values)),
                       SETTINGS_TRANSACTION_LOCK=threading.RLock(),
                       coerce_setting_value=coerce_setting_value,
                       require_runtime_setting_unlocked=lambda *a: None,
                       display_message=lambda *a: None, agent_state=NS(tasks_list=[]))
         names = ['build_journal_projection', 'project_horizon_entries', 'build_completed_goal_projection', 'set_journal_order',
-                 'set_journal_order_command', 'set_completed_goal_projection', 'set_completed_goal_projection_command']
+                 'set_journal_order_command', 'set_completed_goal_projection', 'set_completed_goal_projection_command',
+                 'infer_goal_candidates', 'project_apriority_entries', 'set_inferred_goal_policy', 'set_inferred_goal_policy_command']
         exec(compile(ast.Module(body=[FUNCTIONS[n] for n in names], type_ignores=[]), 'aurora2.py', 'exec'), self.s)
 
     def test_recent_tail_and_full_history(self):
@@ -83,6 +86,7 @@ class ProjectionControlsTests(unittest.TestCase):
 
     def test_operator_settings_and_invalid_rollback(self):
         for name, key, variable, value in [('journal_order','memory.journal_order','JOURNAL_ORDER','recent'),
+                                         ('inferred_goal_policy','goals.inferred_policy','INFERRED_GOAL_POLICY','explicit_only'),
                                          ('completed_goal_projection','goals.completed_projection','COMPLETED_GOAL_PROJECTION','annotate')]:
             command = self.s[f'set_{name}_command']
             with self.assertRaises(ValueError): command([value], False)
@@ -96,6 +100,37 @@ class ProjectionControlsTests(unittest.TestCase):
             validate_command_arguments(definition.command.split('(')[0], [value])
             command(['legacy'], True)
             self.assertEqual(self.s[variable], 'legacy')
+
+    def test_narrative_keyword_false_positive_is_optional_and_legacy_restores(self):
+        infer=self.s['infer_goal_candidates']
+        text='The old missing item issue is resolved; nothing is blocked and there is no error.'
+        old=infer([],text)
+        self.assertEqual(len(old),2)
+        self.s['set_inferred_goal_policy']('explicit_only')
+        for narrative in (text,'A genuine error appeared.','I am waiting for output.'):
+            self.assertEqual(infer([narrative],narrative),[])
+        self.s['set_inferred_goal_policy']('legacy')
+        self.assertEqual(infer([],text),old)
+
+    def test_generic_retained_goal_origin_not_guessed_and_no_mutation(self):
+        items=['Resolve the current blocked or missing-state issue','Reach Viridian']
+        project=self.s['project_apriority_entries']
+        self.assertEqual(project(items),items)
+        self.s['set_inferred_goal_policy']('explicit_only')
+        projected=project(items)
+        self.assertIn('origin/freshness unverified',projected[0])
+        self.assertTrue(projected[0].endswith(items[0]))
+        self.assertEqual(projected[1],items[1])
+        self.assertEqual(items[0],'Resolve the current blocked or missing-state issue')
+
+    def test_both_views_and_planning_query_share_retained_goal_projection(self):
+        for name in ('build_agent_state_snapshot','update_pinned_information','build_episodic_planning_query'):
+            if name not in FUNCTIONS:
+                candidates=[n for n in FUNCTIONS if 'episodic' in n and 'query' in n]
+                self.fail(str(candidates))
+            calls=[n for n in ast.walk(FUNCTIONS[name]) if isinstance(n,ast.Call)
+                   and isinstance(n.func,ast.Name) and n.func.id=='project_apriority_entries']
+            self.assertEqual(len(calls),1,name)
 
 
 if __name__ == '__main__': unittest.main()

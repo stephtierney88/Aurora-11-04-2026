@@ -30,6 +30,9 @@ def dynamic_observation_guidance(policy):
                   "in the same batch is optional and can produce an extra capture. ")
     return beginning + timing + (
         "Use explicit capture when observing without input, when the last image is insufficient/stale, or after inspecting a capture failure. "
+        "For typewriter dialogue, optional standalone OBSERVE_SCREEN_QUIET(frame_id,3,0.25,0.5) waits for matching fresh "
+        "sampled fingerprints over 0.5s (12 samples/3s maximum). Inspect the final frame: sampled quiet does not prove "
+        "dialogue completion or absence of choices; no confirm presses are added. "
         "Optional OBSERVE_SCREEN_CHANGE(frame_id,3,0.25) waits within one standalone command for a sampled fingerprint change "
         "from the exact latest frame (request-only capture and verified geometry/provenance required). It sends no input, "
         "takes at most 12 samples and returns changed/timeout/failure evidence; changed does not mean an animation finished. "

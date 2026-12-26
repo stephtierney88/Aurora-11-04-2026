@@ -1,5 +1,14 @@
 # Aurora Rehydration Reference
 
+## Restart evidence —296
+- Real-main restart reconstructs valid snapshot count/last identity without changing original or partial bytes. A readable record alone does not resolve an uncertain command.
+- Runtime-local retained handles do not survive restart; exact old handles reject without fallback. Deliberate fresh retrieval/inspection can recover a source. No automatic task, queue or provider-session restoration. Contract (development reference omitted from this snapshot).
+
+## Planning evidence —295
+- Panel/rehydration sources describe the completed retrieval, independently of later query preparation. `last_retrieval_id`, `last_decision_retrieval_id` and `query_sources_known` expose correlation/unknowns in explainability exports.
+- `retrieved` means lookup completed; legacy `used` means a bounded context message was prepared. Neither proves provider/model consumption. A gate-only decision has no retrieval ID.
+- Late message formatting cannot overwrite a newer retrieval or intervening gate decision. Unpublished failures return their own error while preserving earlier completed evidence. Contract (development reference omitted from this snapshot).
+
 ## Purpose
 - Give Aurora and operators a compact map for Window 4 rehydration work.
 - Keep continuity explainable: rehydration should surface useful context, not become a hidden second brain.

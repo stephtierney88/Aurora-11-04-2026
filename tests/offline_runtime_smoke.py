@@ -62,6 +62,8 @@ runtime.main()
 
 CONTRACT_IMPORT_GUARD = '''
 from pathlib import Path
+import os
+os.environ['AURORA_SUPPORT_DISABLED'] = '1'
 import socket
 import sys
 from types import SimpleNamespace
@@ -80,7 +82,7 @@ def offline_audit(event, args):
         Path("forbidden-native-input.txt").write_text(event)
         raise AssertionError("Network disabled in contract fixture: " + event)
 sys.addaudithook(offline_audit)
-fixture_tokenizer = SimpleNamespace(encode=lambda text, **kw: list(str(text).encode("utf-8")),
+fixture_tokenizer = SimpleNamespace(name='guarded-fixture-byte-counter', encode=lambda text, **kw: list(str(text).encode("utf-8")),
                                    decode=lambda values: bytes(values).decode("utf-8", errors="replace"))
 sys.modules["tiktoken"] = SimpleNamespace(get_encoding=lambda *a, **kw: fixture_tokenizer,
                                         encoding_for_model=lambda *a, **kw: fixture_tokenizer)
@@ -130,9 +132,9 @@ def run_smoke(simulate_model=False, contracts_only=False) -> dict:
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".aurora-ingress-smoke-") as folder:
         work = Path(folder).resolve()
         assert ROOT.resolve() in work.parents
-        for name in ("aurora_subscription_worker.py", "aurora_task_continuation.py", "aurora_task_objective.py", "aurora_delivery_receipts.py", "aurora_gameplay_scene.py", "aurora_goal_store.py", "aurora_conversation_navigator.py", "aurora2.py", "aurora2_control_panel.py", "aurora_preflight.py",
-                     "aurora_runtime_work.py", "aurora_input_ownership.py", "aurora_responses_reasoning.py", "aurora_capture_store.py", "aurora_capture_artifacts.py", "aurora_execution_evidence.py", "aurora_execution_projection.py", "aurora_execution_history.py", "aurora_execution_history_job.py", "aurora_execution_recording.py", "aurora_recording_store.py", "aurora_recording_gate.py", "aurora_recording_retention.py", "aurora_recording_service.py", "aurora_recording_browser.py", "aurora_capture_provenance.py", "aurora_observation_wait.py", "aurora_capture_geometry.py", "aurora_panel_layout.py",
-                     "aurora_command_protocol.py", "aurora_command_contracts.py", "aurora_default_profiles.py", "aurora_pending_commands.py", "aurora_history_controls.py", "aurora_episodic_retrieval.py", "aurora_search_query.py", "aurora_retrieval_results.py", "aurora_retrieval_commands.py", "aurora_conversation.py", "aurora_control_plane.py", "aurora_codex_oauth.py",
+        for name in ("aurora_message_route_panel.py", "aurora_message_routes.py", "aurora_context_mark_controls.py", "aurora_historical_search_commands.py", "aurora_transcript_message_search.py", "aurora_historical_search_views.py", "aurora_historical_search_panel.py", "aurora_transcript_projection.py", "aurora_selected_source_commands.py", "aurora_selective_read.py", "aurora_selective_read_panel.py", "aurora_reference_graph.py", "aurora_context_accounting.py", "aurora_context_selection.py", "aurora_init_lineage.py", "aurora_context_coordination.py", "aurora_transcript_store.py", "aurora_transcript_runtime.py", "aurora_transcript_archive.py", "aurora_transcript_explorer.py", "aurora_transcript_references.py", "aurora_attachment_views.py", "aurora_attachment_panel.py", "aurora_archive_adoption.py", "aurora_archive_adoption_panel.py", "aurora_transcript_reference_panel.py", "aurora_transcript_metadata.py", "aurora_transcript_metadata_panel.py", "aurora_transcript_panel.py", "aurora_transcript_catalog.py", "aurora_message_policy.py", "aurora_reference_panel.py", "aurora_context_search.py", "aurora_portal_profiles.py", "aurora_compaction_targets.py", "aurora_summary_context.py", "aurora_summary_runtime.py", "aurora_summary_panel.py", "aurora_dynamic_flow.py", "aurora_subscription_worker.py", "aurora_task_continuation.py", "aurora_task_objective.py", "aurora_delivery_receipts.py", "aurora_gameplay_scene.py", "aurora_goal_store.py", "aurora_conversation_navigator.py", "aurora_workspace.py", "aurora2.py", "aurora2_control_panel.py", "aurora_preflight.py",
+                     "aurora_runtime_work.py", "aurora_provider_failures.py", "aurora_provider_recovery.py", "aurora_input_ownership.py", "aurora_responses_reasoning.py", "aurora_capture_store.py", "aurora_capture_artifacts.py", "aurora_execution_evidence.py", "aurora_execution_projection.py", "aurora_execution_history.py", "aurora_execution_history_job.py", "aurora_execution_recording.py", "aurora_recording_store.py", "aurora_recording_gate.py", "aurora_recording_retention.py", "aurora_recording_service.py", "aurora_recording_browser.py", "aurora_capture_provenance.py", "aurora_observation_wait.py", "aurora_capture_geometry.py", "aurora_panel_layout.py",
+                     "aurora_command_protocol.py", "aurora_command_contracts.py", "aurora_default_profiles.py", "aurora_pending_commands.py", "aurora_history_controls.py", "aurora_image_history_controls.py", "aurora_retention_controls.py", "aurora_episodic_retrieval.py", "aurora_search_query.py", "aurora_retrieval_results.py", "aurora_retrieval_commands.py", "aurora_conversation.py", "aurora_control_plane.py", "aurora_codex_oauth.py",
                      "aurora_settings_registry.py", "aurora_settings_transactions.py", "launch_aurora2.cmd"):
             shutil.copy2(ROOT / name, work / name)
         env = dict(os.environ, AURORA_PYTHON=sys.executable, AURORA_ENABLE_TEXT_INPUT_PROCESS="0",

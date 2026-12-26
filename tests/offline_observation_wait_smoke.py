@@ -16,7 +16,7 @@ SCENARIOS = r'''
         owned_seen=False
         while runtime.active_command_queue.unfinished_tasks and time.monotonic()<deadline:
             pending=runtime.CAPTURE_SERVICE.snapshot()['pending']
-            if pending and pending['reason']=='bounded_screen_change':
+            if pending and pending['reason'] in ('bounded_screen_change','bounded_screen_quiet'):
                 owned_seen=True
                 if cancel:
                     runtime.cancel_active_work_command([],True)
@@ -120,24 +120,57 @@ SCENARIOS = r'''
           and not runtime.runtime_state['turn_scheduler_pending_command_result'])
     runtime.RUNTIME_SETTING_LOCKS['screenshot_interval']=False
 
+    # Optional quiet observation uses the same real worker, receipt and scheduler.
+    runtime.cancel_capture_requests('quiet baseline')
+    runtime.request_demand_capture('new baseline',0)
+    synthetic_capture()
+    generation=runtime.CAPTURE_SERVICE.generation
+    runtime.enqueue_or_execute_command('OBSERVE_SCREEN_QUIET('+baseline_id()+',1.2,0.1,0.2)',is_user=True)
+    result,_=pump_observation(['typing-one','typing-two']+['typing-two']*6)
+    quiet=result['observation_results'][0]
+    check('quiet waits through changed text and returns exact fresh frame',result['success']
+          and quiet['status']=='sampled_quiet' and quiet['condition_met'] is True
+          and quiet['samples']>=4 and quiet['quiet_samples']>=3 and quiet['observed_quiet_seconds']>=0.2
+          and quiet['frame_id']==baseline_id())
+    check('quiet no extra captures or input and ordinary continuation ready',
+          runtime.CAPTURE_SERVICE.generation==generation+quiet['samples']
+          and not runtime.CAPTURE_SERVICE.pending and len(events)==before_events
+          and runtime.evaluate_turn_scheduler()['should_run'])
+    runtime.clear_turn_scheduler_command_result_pending()
+    for invalid in ('OBSERVE_SCREEN_QUIET('+baseline_id()+',1,0.1,nan)',
+                    'PYAG:press(a); OBSERVE_SCREEN_QUIET('+baseline_id()+')',
+                    'OBSERVE_SCREEN_QUIET('+baseline_id()+'); PYAG:press(a)',
+                    'QUEUE_PENDING(OBSERVE_SCREEN_QUIET('+baseline_id()+'))'):
+        try: runtime.prepare_command_batch(invalid)
+        except ValueError: pass
+        else: raise AssertionError('Invalid quiet batch admitted')
+    check('quiet wrappers/dependent batches cannot advance choices',len(events)==before_events)
+    runtime.enqueue_or_execute_command('OBSERVE_SCREEN_QUIET('+baseline_id()+',1,0.1,0.2)',is_user=True)
+    result,_=pump_observation(cancel=True)
+    check('quiet cancellation leaves no orphan capture/scheduler wait',result['cancelled']
+          and not runtime.CAPTURE_SERVICE.pending and not runtime.runtime_state['turn_scheduler_pending_command_result'])
+
     # Model-origin command and the next request's exact typed readback, with fake transport.
     runtime.cancel_capture_requests('model observation setup')
     runtime.request_demand_capture('model baseline',0)
     synthetic_capture()
     operator('SET_TASK_CONTINUATION(bounded); SET_TASK_MAX_MODEL_TURNS(3); SET_TASK_MAX_SECONDS(30); SET_READBACK_SCOPE(reviewed); SET_READBACK_WAKE(on)')
     observation_calls=[]
+    observation_command='OBSERVE_SCREEN_CHANGE'
+    observation_args=',0.5,0.1'
+    expected_status='changed'
     def observation_provider(packet,token):
         token.check()
         observation_calls.append(packet)
         assert len(observation_calls)<=2
         if len(observation_calls)==1:
-            content='Scene: transition\nObservation: A synthetic transition is visible.\nExecuted Commands:\nOBSERVE_SCREEN_CHANGE('+baseline_id()+',0.5,0.1)'
+            content='Scene: transition\nObservation: A synthetic transition is visible.\nExecuted Commands:\n'+observation_command+'('+baseline_id()+observation_args+')'
         else:
             readbacks=[json.loads(m['content'].split('\n',1)[1]) for m in packet['payload']['messages']
                        if isinstance(m.get('content'),str) and m['content'].startswith('Command execution readbacks')]
             observed=[r['results']['observation_results'][0] for manifest in readbacks for r in manifest['records']
                       if 'observation_results' in r.get('results',{})]
-            check('next model request receives exact typed observation receipt',len(observed)==1 and observed[0]['status']=='changed'
+            check('next model request receives exact typed observation receipt',len(observed)==1 and observed[0]['status']==expected_status
                   and observed[0]['frame_id']==baseline_id() and observed[0]['condition_met'] is True)
             check('receipt follow-up includes the same newly published frame',runtime.runtime_state['last_prompt_diagnostics']['capture_frame']['provenance']['frame_id']==observed[0]['frame_id'])
             content='Observation: I inspected the changed frame; semantic completion remains unknown.'
@@ -151,6 +184,25 @@ SCENARIOS = r'''
     check('observation continues model without heartbeat wait',runtime.maybe_run_due_inference_turn())
     check('no idle model loop after observation readback',not runtime.maybe_run_due_inference_turn() and len(observation_calls)==2)
     check('model-directed observation still sends no input',len(events)==before_events)
+    change_model_request_count=len(observation_calls)
+    observation_calls.clear()
+    # Finish the first bounded fixture task before starting a separate comparison;
+    # legacy objective mode correctly shares its three-turn budget across inputs.
+    runtime.cancel_active_work_command([],True)
+    runtime.cancel_capture_requests('separate quiet task baseline')
+    runtime.request_demand_capture('quiet model baseline',0)
+    synthetic_capture()
+    observation_command='OBSERVE_SCREEN_QUIET'
+    observation_args=',1.2,0.1,0.2'
+    expected_status='sampled_quiet'
+    runtime.get_input_queue_store().put('Wait for sampled screen quiet, then inspect the frame without input.')
+    check('quiet model task starts',runtime.maybe_run_due_inference_turn())
+    result,_=pump_observation(['typing-first']+['typing-final']*6)
+    check('assistant quiet command reaches real worker',result['success'] and result['is_user'] is False
+          and result['observation_results'][0]['status']=='sampled_quiet')
+    check('quiet readback and frame continue the same visible task',runtime.maybe_run_due_inference_turn())
+    check('quiet does not start an idle loop or send input',not runtime.maybe_run_due_inference_turn()
+          and len(observation_calls)==2 and len(events)==before_events)
     runtime.perform_model_http_request=provider
 '''
 
@@ -158,7 +210,7 @@ if __name__=='__main__':
     marker='    runtime.SEND_TO_MODEL = runtime.ENABLE_MODEL_RESPONSES = False\n    check("pause prevents continuation"'
     assert flow.SCENARIOS.count(marker)==1
     scenario=flow.SCENARIOS.replace(marker,SCENARIOS+'\n'+marker)
-    scenario=scenario.replace('"requests":calls,', '"requests":calls, "observation_model_requests":len(observation_calls),')
+    scenario=scenario.replace('"requests":calls,', '"requests":calls, "observation_model_requests":len(observation_calls)+change_model_request_count,')
     flow.harness.COPY_FILES=(*flow.harness.COPY_FILES,'aurora2_init.txt')
     flow.harness.FIXTURE=flow.CONTRACT_IMPORT_GUARD+flow.CONTRACT_FIXTURE.rsplit('runtime.main()',1)[0]+scenario
     print(json.dumps(flow.harness.run_smoke(),indent=2))

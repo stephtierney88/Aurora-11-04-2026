@@ -1,7 +1,7 @@
 # Aurora release identity
 
-Current release: **Aurora 2 · Preview 84 · November 6, 2026**.
-Immutable annotated Git tag: **`preview-2026.11.06-r84`**.
+Current release: **Aurora 2 · Preview 388 · December 26, 2026**.
+Immutable annotated Git tag: **`preview-2026.12.26-r388`**.
 
 Release dates use America/Los_Angeles; the build also records UTC time. The family is `aurora2`, the channel is `preview`, and the serial is a monotonically increasing implementation/release identifier. Branches use `codex/<purpose>`; Git ancestry records lineage without embedding branch ancestry in long names. A preview serial is not a claim of semantic-version compatibility or production readiness.
 
@@ -9,4 +9,4 @@ Release dates use America/Los_Angeles; the build also records UTC time. The fami
 
 Private development and public snapshots have separate Git histories. Each release tag points to the corresponding commit in its own repository. Public source is explicitly selected and sanitized; private ancestry, credentials, runtime state, recordings and captures never belong in the public export. A private publication record links source commit, public commit, tag and manifest digest. Tags are not moved: corrections receive a new serial/tag.
 
-Settings schema: `aurora_settings_registry_v1`. Recovery continues to read `aurora_input_recovery_v1` and `aurora_input_recovery_v2`; archive candidates are previews only and introduce no persisted migration. Future schema changes require explicit compatibility and migration notes.
+Settings schema: `aurora_settings_registry_v1`. Recovery reads v1 and v2 stores. Deliberate verified archive activation produces `aurora_input_recovery_v3`. Keep the original and all linked segments together. The [upgrade guide](UPGRADING.md) describes the required restart settings and how to retain duplicate protection.

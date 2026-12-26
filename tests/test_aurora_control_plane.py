@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from aurora_settings_registry import SETTING_DEFINITIONS
 
 from aurora_control_plane import (
     COMMAND_RECEIPT_SCHEMA_VERSION,
@@ -305,7 +306,7 @@ class AuroraControlPlaneTests(unittest.TestCase):
             self.assertNotIn("command", dashboard["events"]["rows"][0])
             self.assertNotIn("top-secret", serialized)
             self.assertNotIn("top-secret", rendered)
-            self.assertEqual(dashboard["settings"]["count"], 54)
+            self.assertEqual(dashboard["settings"]["count"], len(SETTING_DEFINITIONS))
             self.assertEqual(dashboard["settings"]["scope"], "runtime_session")
             self.assertEqual(dashboard["settings"]["writable_count"], 0)
             self.assertFalse(dashboard["summary"]["automatic_replay"])

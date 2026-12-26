@@ -12,7 +12,7 @@ from offline_panel_smoke import COPY_FILES, ROOT
 from offline_runtime_smoke import CONTRACT_IMPORT_GUARD, CONTRACT_FIXTURE
 
 
-def check_panel(work):
+def check_panel(work, *, archive_checks=None):
     sys.path.insert(0,str(work))
     os.chdir(work)
     import aurora2_control_panel as panel
@@ -54,8 +54,9 @@ def check_panel(work):
         held=next(r for r in recovery.rows.values() if r['text']=='held fixture')
         uncertain=next(r for r in recovery.rows.values() if r['text']=='uncertain fixture')
         responded=next(r for r in recovery.rows.values() if r['text']=='responded fixture')
+        repairable=next(r for r in recovery.rows.values() if r['text']=='repair fixture')
         check('readiness shows startup source and uncertain count', 'AURORA_INPUT_RECOVERY' in recovery.summary.get()
-              and 'uncertain 1' in recovery.summary.get() and 'unacknowledged' in recovery.summary.get())
+              and 'uncertain 2' in recovery.summary.get() and 'unacknowledged' in recovery.summary.get())
         recovery.tree.selection_set(uncertain['entry_id']); recovery.select()
         check('diagnostic acknowledgement is separate from retry acknowledgement', not recovery.ack_diagnostic.instate(['disabled'])
               and not recovery.acknowledge.get() and recovery.retry.instate(['disabled']))
@@ -69,6 +70,32 @@ def check_panel(work):
               and '(seen)' in recovery.summary.get() and not recovery.acknowledge.get()
               and (work/'aurora_input_recovery.json').read_bytes()==before)
         recovery.load(); until(lambda:recovery.valid, 'refresh after diagnostic acknowledgement')
+        recovery.tree.selection_set(repairable['entry_id']); recovery.select()
+        check('repair requires preview, separate from retry',not recovery.preview_repair.instate(['disabled'])
+              and recovery.apply_repair.instate(['disabled']) and recovery.retry.instate(['disabled']))
+        before=(work/'aurora_input_recovery.json').read_bytes()
+        recovery.preview_repair.invoke(); until(lambda:not recovery.client.pending, 'repair preview receipt')
+        check('preview shows receipt evidence without writing or retrying',recovery._repair is not None
+              and 'Local delivery receipt chain' in recovery.details.get('1.0','end')
+              and 'uncertain → responded' in recovery.details.get('1.0','end')
+              and not recovery.apply_repair.instate(['disabled']) and recovery.retry.instate(['disabled'])
+              and (work/'aurora_input_recovery.json').read_bytes()==before)
+        recovery.tree.selection_set(held['entry_id']); recovery.select()
+        recovery.tree.selection_set(repairable['entry_id']); recovery.select()
+        check('selection change discards repair even if selected back',recovery._repair is None and recovery.apply_repair.instate(['disabled']))
+        recovery.load(); until(lambda:recovery.valid, 'repair reinspection')
+        recovery.preview_repair.invoke(); until(lambda:not recovery.client.pending, 'repair preview again')
+        recovery.apply_repair.invoke()
+        check('apply immediately consumes preview',recovery._repair is None and recovery.apply_repair.instate(['disabled']))
+        until(lambda:not recovery.client.pending,'repair apply receipt')
+        check('repair confirms bookkeeping only','Confirmed bookkeeping repair: uncertain → responded' in recovery.status.get()
+              and 'Retry remains separate' in recovery.status.get() and not recovery.valid)
+        recovery.load(); until(lambda:recovery.valid, 'repair readback')
+        repaired=recovery.rows[repairable['entry_id']]
+        check('repair preserved attempt identity and duplicate protection',repaired['phase']=='responded'
+              and repaired['attempt']==repairable['attempt'] and repaired['identity']==repairable['identity']
+              and repaired['original_identity']==repairable['original_identity'] and repaired['version']!=repairable['version']
+              and recovery.retry.instate(['disabled']) and recovery.preview_repair.instate(['disabled']))
         recovery.tree.selection_set(held['entry_id']); recovery.select()
         check('full text and identity inspectable','held fixture' in recovery.details.get('1.0','end') and held['identity']['request_id'] in recovery.details.get('1.0','end'))
         recovery.retry.invoke()
@@ -130,6 +157,8 @@ def check_panel(work):
         raw(preview['apply_command'])
         recovery.load(); until(lambda:recovery.valid,'compacted readback')
         check('compacted count is visible with duplicate protection label',recovery.page['compacted']==preview['selected_count'] and 'duplicate protection retained' in recovery.summary.get())
+        if archive_checks is not None:
+            archive_checks(app,recovery,work,check,until,raw)
         raw('SET_INPUT_RECOVERY(legacy)')
         until(lambda:(app.state_cache.get('modes') or {}).get('input_recovery')=='legacy','legacy restored')
         recovery.update_controls()
@@ -149,10 +178,12 @@ def check_panel(work):
         app.on_close()
 
 
-def run_smoke():
+def run_smoke(*, worker_script=None, worker_timeout=100):
     sys.path.insert(0,str(ROOT))
     from aurora_input_recovery import InputRecovery
     from aurora_control_plane import append_bridge_request
+    from aurora_control_plane import control_plane_paths
+    from aurora_delivery_receipts import TurnDelivery
     started=time.monotonic()
     ownership=[]
     with tempfile.TemporaryDirectory(dir=ROOT,prefix='.aurora-recovery-panel-') as directory:
@@ -162,23 +193,34 @@ def run_smoke():
         store=InputRecovery(work/'aurora_input_recovery.json')
         for index in range(13):
             identity=dict(client_id='fixture-client',request_id=f'input-{index}',message_id=f'message-{index}')
-            store.admit(['held fixture','uncertain fixture','responded fixture'][index] if index<3 else f'extra fixture {index}',identity)
+            store.admit(['held fixture','uncertain fixture','responded fixture','repair fixture'][index] if index<4 else f'extra fixture {index}',identity)
             if index in (1,2):
                 store.claim([identity]); store.delivery([identity],'submitted',f'turn-{index}',1,True)
                 if index==2: store.delivery([identity],'responded',f'turn-{index}',2,True)
+            if index==3:
+                store.claim([identity])
+                def emit(event,**fields):
+                    with control_plane_paths(work)['bridge_log'].open('a',encoding='utf-8') as log:
+                        log.write(json.dumps(dict(event=event,**fields))+'\n')
+                def guard(delivery,phase):
+                    store.delivery(delivery.references,phase,delivery.inference_request_id,delivery.sequence+1,
+                                   delivery.request_started or phase=='submitted')
+                delivery=TurnDelivery(emit,[identity],guard=guard)
+                for phase in ('preparing','prepared','submitted'): delivery.emit(phase)
+                delivery.guard=None; delivery.emit('responded')
         store.close()
         fixture = CONTRACT_FIXTURE.rsplit('runtime.main()',1)[0] + "runtime.INPUT_RECOVERY_DIAGNOSTICS.failure('delivery', OSError('synthetic diagnostic'))\nruntime.main()\n"
         (work/'fixture.py').write_text(CONTRACT_IMPORT_GUARD+fixture,encoding='utf-8')
-        env=dict(os.environ,AURORA_INPUT_RECOVERY='durable',AURORA_ENABLE_TEXT_INPUT_PROCESS='0',AURORA_AUTH_MODE='api_key',PYTHONUNBUFFERED='1',AURORA_PYTHON=sys.executable)
+        env=dict(os.environ,AURORA_INPUT_RECOVERY='durable',AURORA_INPUT_RECOVERY_ARCHIVES='off',AURORA_ENABLE_TEXT_INPUT_PROCESS='0',AURORA_AUTH_MODE='api_key',PYTHONUNBUFFERED='1',AURORA_PYTHON=sys.executable)
         flags=['--offline','--lock-live','--no-ui','--no-live-init','--init-mode','skip','--no-chat-log-echo','--no-smoke-test','--no-sound','--action-mode','none']
         processes=[]
         try:
-            for name,command in [('runtime',[sys.executable,str(work/'fixture.py'),*flags]),('panel',[sys.executable,str(Path(__file__).resolve()),'--worker',str(work)])]:
+            for name,command in [('runtime',[sys.executable,str(work/'fixture.py'),*flags]),('panel',[sys.executable,str(Path(worker_script or __file__).resolve()),'--worker',str(work)])]:
                 with (work/f'{name}.log').open('w',encoding='utf-8') as log:
                     process=subprocess.Popen(command,cwd=work,env=env,stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 processes.append(process)
                 ownership.append(dict(role=name,pid=process.pid,started_at_epoch=time.time(),fixture_path=str(work)))
-            processes[1].wait(timeout=100)
+            processes[1].wait(timeout=worker_timeout)
             assert processes[1].returncode==0,(work/'panel.log').read_text(encoding='utf-8',errors='replace')[-7000:]
             proof=json.loads((work/'proof.json').read_text(encoding='utf-8'))
             append_bridge_request(work,'SHUTDOWN_RUNTIME()',raw=True,client_id='fixture_cleanup')

@@ -5,9 +5,10 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
-from aurora_panel_layout import CollapsibleSection, FlowBar, ScrollablePane, ui_scale
+from aurora_panel_layout import CollapsibleSection, FlowBar, ScrollablePane, ui_scale, wrap_packed_labels
 from aurora_settings_registry import coerce_setting_value, build_settings_snapshot
 from aurora_task_continuation import task_outcome_summary, task_budget_summary
+from aurora_dynamic_flow import dynamic_preset_changes, DYNAMIC_PRESET_DESCRIPTION
 
 
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -16,8 +17,8 @@ CONTROL_KEYS = ("model.text", "model.vision", "model.reasoning", "inference.reas
                 "task.continuation_mode", "task.max_model_turns", "task.max_seconds", "task.outcome_reporting", "scheduler.readback_wake_enabled", "context.init_delivery")
 BUDGET_KEYS = ("task.max_commands", "task.max_reported_tokens", "task.unknown_usage_policy")
 CARRY_KEYS = ("task.plan_carry_policy", "task.pending_carry_policy", "task.objective_mode")
-CONTROL_KEYS += BUDGET_KEYS + CARRY_KEYS
-CONTINUATION_KEYS = ("task.continuation_mode", "task.max_model_turns", "task.max_seconds", "task.outcome_reporting", "scheduler.readback_wake_enabled", "context.init_delivery") + BUDGET_KEYS + CARRY_KEYS
+CONTROL_KEYS += BUDGET_KEYS + CARRY_KEYS + ("task.quiet_recovery",)
+CONTINUATION_KEYS = ("task.continuation_mode", "task.max_model_turns", "task.max_seconds", "task.outcome_reporting", "scheduler.readback_wake_enabled", "context.init_delivery", "task.quiet_recovery") + BUDGET_KEYS + CARRY_KEYS
 
 
 def model_command(model, effort, tier="regular"):
@@ -78,6 +79,12 @@ class AgentControls(CollapsibleSection):
         self.flow_button = flow.add(ttk.Button(flow, text="Apply flow", command=self.apply_flow))
         self.demand_button = flow.add(ttk.Button(flow, text="Command-driven preset", command=self.demand_preset))
         self.capture_button = flow.add(ttk.Button(flow, text="Request fresh screenshot", command=lambda: self.command("REQUEST_SCREENSHOT_CAPTURE(agent_controls,0)")))
+        preset_bar = FlowBar(content)
+        preset_bar.pack(fill="x", pady=4)
+        preset_bar.add(ttk.Label(preset_bar, text="Dynamic bounded (next task)"))
+        self.dynamic_preview_button = preset_bar.add(ttk.Button(preset_bar, text="Preview preset", command=lambda: self.dynamic_preset("preview")))
+        self.dynamic_apply_button = preset_bar.add(ttk.Button(preset_bar, text="Apply preset", command=lambda: self.dynamic_preset("apply")))
+        preset_bar.add(ttk.Button(preset_bar, text="Undo last settings", command=lambda: app.switchboard.rollback()))
         task_section = CollapsibleSection(content, "Task continuation & prompt delivery", expanded=False)
         task_section.pack(fill="x", pady=5)
         task_bar = FlowBar(task_section.body)
@@ -90,6 +97,7 @@ class AgentControls(CollapsibleSection):
         self._select(task_bar, "Outcome reports", "task.outcome_reporting", ("false", "true"), 6)
         self._select(task_bar, "Init delivery", "context.init_delivery", ("legacy", "system_once"), 12)
         self._select(task_bar, "Operator context", "task.objective_mode", ("legacy", "operator"), 10)
+        self._select(task_bar, "Quiet recovery", "task.quiet_recovery", ("off", "once"), 8)
         self.task_button = task_bar.add(ttk.Button(task_bar, text="Apply task controls", command=lambda: self.apply_keys(CONTINUATION_KEYS)))
         task_bar.add(ttk.Button(task_bar, text="Inspect task", command=lambda: self.command("SHOW_TASK_STATUS()")))
         task_bar.add(ttk.Button(task_bar, text="Execution inspector", command=app.open_execution_inspector))
@@ -122,8 +130,43 @@ class AgentControls(CollapsibleSection):
         feedback.pack(fill="x")
         feedback.bind("<Configure>", lambda event: feedback.configure(wraplength=max(120, event.width)))
         ttk.Label(content, textvariable=self.receipt_summary, style="Muted.TLabel").pack(fill="x")
+        self.workspace_groups={'Models':(models,reasoning),'Flow':(flow,preset_bar),'Task':(task_section,),'Access':(access,)}
+        self.workspace_sections=(task_section,budget_section)
+        self.workspace_book=None
+        wrap_packed_labels(self)
         for key, var in self.variables.items():
             var.trace_add("write", lambda *_a, key=key: self.edited(key))
+
+    def set_workspace_mode(self, enabled):
+        if enabled:
+            self._legacy_nested=[(section,section.expanded) for section in self.workspace_sections]
+            if self.workspace_book is None:
+                self._legacy_children=[(widget,widget.pack_info()) for widget in self.pane.inner.pack_slaves()]
+                self.workspace_book=ttk.Notebook(self.pane.inner)
+                self.workspace_pages={}
+                for name in self.workspace_groups:
+                    page=ttk.Frame(self.workspace_book)
+                    self.workspace_book.add(page,text=name);self.workspace_pages[name]=page
+            for members in self.workspace_groups.values():
+                for widget in members:widget.pack_forget()
+            self.workspace_book.pack(fill='both',expand=True,before=self._legacy_children[-2][0])
+            for name,members in self.workspace_groups.items():
+                for widget in members:widget.pack(in_=self.workspace_pages[name],fill='x',pady=5)
+            self.set_expanded(True,remember=False);self.heading.pack_forget()
+            self.body.pack(fill='both',expand=True);self.pane.pack(fill='both',expand=True)
+            for section in self.workspace_sections:
+                section.set_expanded(True,remember=False);section.heading.pack_forget()
+        else:
+            self.heading.pack(fill='x',pady=(6,4),**({'before':self.body} if self.body.winfo_manager()=='pack' else {}))
+            self.pane.pack(fill='x',expand=False)
+            if self.body.winfo_manager()=='pack':self.body.pack(fill='x',expand=False)
+            if self.workspace_book is not None:
+                self.workspace_book.pack_forget()
+                for widget,_ in self._legacy_children:widget.pack_forget()
+                for widget,options in self._legacy_children:widget.pack(**options)
+                for section,expanded in self._legacy_nested:
+                    section.heading.pack(fill='x',pady=(6,4),**({'before':section.body} if section.body.winfo_manager()=='pack' else {}))
+                    section.set_expanded(expanded,remember=False)
 
     def _select(self, row, label, key, values, width):
         row.add(ttk.Label(row, text=label))
@@ -175,6 +218,11 @@ class AgentControls(CollapsibleSection):
             {"key": "runtime.assistant_policy", "value": "task_flow"}],
             activity_label="Command-driven flow", inline_results=True)
 
+    def dynamic_preset(self, operation):
+        self.feedback.set(DYNAMIC_PRESET_DESCRIPTION)
+        return self.app._submit_settings_transaction(operation, changes=dynamic_preset_changes(),
+            activity_label="Dynamic bounded preset", inline_results=True)
+
     def command(self, text):
         self.app.switchboard.update_state()
         result = self.app.switchboard.run_text(text)
@@ -201,6 +249,7 @@ class AgentControls(CollapsibleSection):
                              f"{task.get('elapsed_seconds', 0)}s elapsed · {task.get('stop_reason') or 'no stop recorded'} · "
                              f"Outcome reports: {task.get('outcome_reporting', 'not latched')} (active task) / {continuation.get('outcome_reporting', 'unknown')} (next task)"
                              + "\n" + task_budget_summary(task)
+                             + f"\nQuiet recovery: {(task.get('quiet_recovery_status') or {}).get('state', 'unknown')} (eligibility; scheduler gates still apply) / {continuation.get('quiet_recovery', 'off')} (next task)"
                              + f"\nLast scheduler check: {((state.get('scheduler') or {}).get('decision') or {}).get('state', 'unknown')} · {((state.get('scheduler') or {}).get('decision') or {}).get('detail', '')}"
                              + f"\nOperator context: {task.get('objective_mode', 'legacy')} (active) / {continuation.get('objective_mode', 'unknown')} (next); retained {(task.get('objective') or {}).get('messages', 0)} messages, {(task.get('objective') or {}).get('characters', 0)} characters; clears on stop"
                              + f"\nActive carry policies: plans {task.get('plan_carry_policy', 'not latched')} / proposals {task.get('pending_carry_policy', 'not latched')}"
@@ -258,5 +307,5 @@ class AgentControls(CollapsibleSection):
         if self.app.switchboard.pending:
             self.feedback.set(self.app.switchboard.command_status.get())
         available = fresh and self.app.settings_transaction_pending is None
-        for button in (self.hold_models_button, self.apply_button, self.clear_button, self.flow_button, self.demand_button, self.capture_button, self.auth_button, self.task_button):
+        for button in (self.hold_models_button, self.apply_button, self.clear_button, self.flow_button, self.demand_button, self.dynamic_preview_button, self.dynamic_apply_button, self.capture_button, self.auth_button, self.task_button):
             button.state(["!disabled"] if available else ["disabled"])
