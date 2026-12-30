@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>Cinder field guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;color:#162743;background:#f8f7f1;font:600 1.5vw/1.23 "Segoe UI",sans-serif}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+header{height:10vh;padding:0 3vw;border-bottom:1px solid #ced6da}
+header strong{letter-spacing:.07em;color:#006850}
+header em{font:600 1.3vw Consolas,monospace;color:#53657d}
+#clock{font:700 2.1vw Consolas,monospace;letter-spacing:.03em;background:#10273c;color:#a1ffe5;border-radius:.7vw;padding:.4vw 1vw}
+nav{height:15vh;margin:0 3vw}
+#phase{font:bold 1.65vw Consolas,monospace;color:#086546;min-width:20%}
+button{font:700 1.55vw "Segoe UI",sans-serif;border:0;color:#fff;background:#135bb3;border-radius:1vw;height:9vh;flex:1;cursor:pointer}
+button:hover{background:#164784}button:disabled{background:#e0e6e6;color:#697e92}
+button:focus-visible{outline:4px solid #ffad29}
+#article{height:25vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1vh}
+h1{font-size:4.8vw;letter-spacing:-.05em;margin:0;line-height:1.05}
+#caption{font:500 1.65vw "Segoe UI";color:#485b74}
+#topic{font:700 1.2vw "Segoe UI";letter-spacing:.17em;color:#08736a}
+#sky{height:46vh;margin:1vh 3vw 0;overflow:hidden;position:relative;text-align:center;background-color:#deefef;background-image:radial-gradient(#96b8bf 1.8px, transparent 2px);background-size:26px 26px;border:3px dashed #84afb9;border-radius:1vw;cursor:crosshair}
+#sky span{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:1.25vw;white-space:nowrap;background:#ecf6f7;color:#426376;padding:8px 21px;border-radius:16px}
+#marker{display:none;position:absolute;width:3vw;height:3vw;border:4px solid #1463ae;border-radius:50%;transform:translate(-50%,-50%)}
+#marker:after{content:"";height:.55vw;width:.55vw;background:#1463ae;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+</style>
+<header><strong>✦ &nbsp; AI FIELD GUIDE</strong><em id="count">LOCAL IN CHROME</em><span id="clock">03:00</span></header>
+<nav><span id="phase">BEGIN</span><button id="left">Start 03:00</button><button id="right" hidden></button></nav>
+<div id="article"><div id="topic">AURORA / LITTLE BUDDY</div><h1 id="metric">Meet Cinder</h1><div id="caption">Pick a topic, then choose where the owl flies.</div></div>
+<div id="sky"><div id="marker"></div><span id="hint">FLIGHT AREA &nbsp; / &nbsp; Choose a spot after each topic</span></div>
+<script>
+const $=id=>document.getElementById(id)
+let model,events=[],seq=0,latched=false,escape=false
+function send(action,value=null){
+ if(!model||latched||events.length>=4)return
+ events.push({action,value,version:model.version,id:++seq})
+ latched=true
+}
+window.take=()=>({escape,events:events.splice(0)})
+window.display=x=>{
+ // The last read can finish before the clock. Waiting never creates another flight.
+ const resting=x.phase==='Read'&&x.wait==='00:00'
+ const changed=!model||x.version!==model.version||resting!==(model.phase==='Read'&&model.wait==='00:00')
+ model=x
+ const phase=x.phase
+ $('clock').textContent=x.clock
+ $('count').textContent='OFFLINE   /   '+x.count+(x.count===1?' TOPIC':' TOPICS')
+ $('phase').textContent=resting?'WAIT':phase==='Read'?'READ  '+x.wait:phase.toUpperCase()
+ if(!changed)return
+ latched=false
+ const labels=phase==='Ready'?x.options.map(q=>q[1]+'   /   '+q[2]):[
+ phase==='Start'?'Start 03:00':phase==='Finish'?'Finish':phase==='Done'?'Thanks for flying with me!':resting?'All topics visited. Choose Finish at zero.':x.flown?'Destination set':'Choose a spot in the flight area']
+ for(let i=0;i<2;i++){
+  let b=$(i?'right':'left')
+  b.hidden=!labels[i]
+  b.disabled=phase==='Done'||phase==='Read'
+  b.textContent=labels[i]||''
+ }
+ if(x.fact){$('topic').textContent=x.fact[0].toUpperCase();$('metric').textContent=x.fact[1];$('caption').textContent=x.fact[2]}
+ const canFly=phase==='Read'&&!resting&&!x.flown
+ $('sky').style.cursor=canFly?'crosshair':'default'
+ $('hint').textContent=canFly?'FLY HERE   /   Click anywhere inside these dots':phase==='Ready'?'CHOOSE A TOPIC ABOVE':'FLIGHT AREA'
+ if(!x.flown)$('marker').style.display='none'
+}
+for(let i=0;i<2;i++)$(i?'right':'left').onclick=e=>{
+ if(!e.isTrusted||!model)return
+ if(model.phase==='Ready'&&model.options[i])send('topic',model.options[i][0])
+ else if(model.phase==='Start')send('start')
+ else if(model.phase==='Finish')send('finish')
+}
+$('sky').onclick=e=>{
+ if(!e.isTrusted||!model||model.phase!=='Read'||model.wait==='00:00'||model.flown||latched)return
+ let b=$('sky').getBoundingClientRect()
+ let marker=$('marker')
+ marker.style.left=(e.clientX-b.left)+'px'
+ marker.style.top=(e.clientY-b.top)+'px'
+ marker.style.display='block'
+ send("fly",[e.clientX,e.clientY])
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')escape=true})
+</script>
+</html>

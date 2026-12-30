@@ -9,7 +9,7 @@ import threading
 import time
 
 from aurora_direct_contract import prepare_direct_request
-from aurora_direct_files import retain_direct_directory,_read_direct_file,DirectReadError
+from aurora_direct_files import retain_direct_directory,_read_direct_file,DirectReadError,chain_checks
 from aurora_runtime_work import WorkCancelled
 from aurora_direct_write_guard import DirectWriteGuard,target_key,write_blockers
 from aurora_execution_history import canonical
@@ -46,7 +46,7 @@ def run_scoped_edit(service,raw,token,*,selection,target_identity,source_bytes,c
         raise ValueError('Existing-file replacement only.')
     key=target_key(plan,selection['workspace_identity'],target_identity)
     deadline=time.monotonic()+min(30,service.binding['limits']['timeout_seconds'])
-    def current():
+    def service_check():
         token.check()
         if cancel.is_set():raise WorkCancelled('Scoped edit cancelled.')
         if time.monotonic()>=deadline:raise DirectReadError('timeout')
@@ -56,7 +56,7 @@ def run_scoped_edit(service,raw,token,*,selection,target_identity,source_bytes,c
                     or canonical(service.binding)!=canonical(selection['direct_binding'])
                     or write and (not service.disk_only or service.commands is not None and not service.commands.disk_only_writes)):
                 raise ValueError('Current scoped edit owner/policy changed.')
-        if check_association() is not None:raise ValueError('Invalid current application check.')
+    current=chain_checks(service_check,check_association)
     with service.lock:
         service._available();token.check()
         if write and (not service.disk_only or not callable(before_dispatch)):raise ValueError('Effective explicit disk-only policy and application publisher required.')

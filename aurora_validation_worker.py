@@ -10,6 +10,13 @@ import time
 from types import SimpleNamespace
 
 
+def simulated_effort(transport, model, prior, sent, updates):
+    """Model only the effort actually selected by the offline fixture."""
+    if transport == "responses" and model == "gpt-6-astra":
+        return updates[-1] if updates else prior
+    return sent
+
+
 def main():
     work = Path.cwd().resolve()
     if (not work.name.startswith("run-") or work.parent.name != "scratch"
@@ -99,7 +106,7 @@ def main():
         updates = [item["reasoning"]["effort"] for item in payload.get("input", [])
                    if item.get("type") == "configuration_update"]
         effort = payload.get("reasoning_effort", payload.get("reasoning", {}).get("effort"))
-        effective = updates[-1] if updates else (effective if profile["transport"] == "responses" else effort)
+        effective = simulated_effort(profile["transport"], payload["model"], effective, effort, updates)
         usage = {"input_tokens": 1200, "output_tokens": 8, "input_tokens_details": {"cached_tokens": 0}}
         row = {"model": payload["model"], "sent_effort": effort, "configuration_updates": updates,
                "fake_provider_effective_effort": effective, "provider_reported_effort": effort,

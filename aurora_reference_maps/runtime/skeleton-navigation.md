@@ -4,15 +4,15 @@ Choose a family, then a module page. Every symbol page is at most32 KiB. The ori
 
 | Family | Modules / definitions |
 | --- | --- |
-| [Runtime, transport and device boundaries](skeleton-runtime.md) | 26 / 2083 |
-| [Chats, console and workspace requests](skeleton-chats.md) | 38 / 628 |
-| [Agent/provider ownership and reviewed jobs](skeleton-agents.md) | 29 / 465 |
-| [Direct file and process workers](skeleton-direct.md) | 14 / 223 |
+| [Runtime, transport and device boundaries](skeleton-runtime.md) | 26 / 2086 |
+| [Chats, console and workspace requests](skeleton-chats.md) | 57 / 1040 |
+| [Agent/provider ownership and reviewed jobs](skeleton-agents.md) | 32 / 558 |
+| [Direct file and process workers](skeleton-direct.md) | 14 / 228 |
 | [Context selection, summaries and message policy](skeleton-context.md) | 14 / 197 |
 | [Transcripts, archives and conversation cards](skeleton-history.md) | 41 / 623 |
 | [Memory, Horizons, search and references](skeleton-retrieval.md) | 33 / 432 |
-| [Commands, settings, recovery and receipts](skeleton-control.md) | 26 / 513 |
-| [Control Panel layout and shared widgets](skeleton-ui.md) | 8 / 598 |
+| [Commands, settings, recovery and receipts](skeleton-control.md) | 26 / 517 |
+| [Control Panel layout and shared widgets](skeleton-ui.md) | 92 / 2109 |
 | [External read-only adapters](skeleton-adapters.md) | 8 / 178 |
 
 Machine index: [skeleton-index.json](skeleton-index.json) (larger; query by module).

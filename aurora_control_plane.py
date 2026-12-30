@@ -26,11 +26,11 @@ IDENTIFIER_MAX_CHARS = 160
 
 def release_info():
     """Immutable source release identity; actual commit/export hashes live in manifests."""
-    return dict(family='aurora2', channel='preview', serial=388,
-                release_id='preview-2026.12.26-r388', release_date='2026-12-26',
-                display_name='Aurora 2 · Preview 388 · December 26, 2026',
-                panel_title='Aurora 2 Control Panel · Preview 388 (2026-12-26)',
-                built_at_utc='2026-12-26T10:00:09Z', release_timezone='America/Los_Angeles',
+    return dict(family='aurora2', channel='preview', serial=441,
+                release_id='preview-2026.12.30-r441', release_date='2026-12-30',
+                display_name='Aurora 2 · Preview 441 · December 30, 2026',
+                panel_title='Aurora 2 Control Panel · Preview 441 (2026-12-30)',
+                built_at_utc='2026-12-30T12:00:36Z', release_timezone='America/Los_Angeles',
                 settings_schema='aurora_settings_registry_v1',
                 recovery_schemas=['aurora_input_recovery_v1','aurora_input_recovery_v2','aurora_input_recovery_v3'],
                 recovery_archive='opt_in_verified_activation')

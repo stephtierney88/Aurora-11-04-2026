@@ -28,6 +28,7 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `AURORA_COMPACTION([options_json_base64url])`
 - `AUTHORIZE_OPERATOR(passcode)`
 - `BACKFILL_IMAGE_CONTEXT_INDEX(optional_limit)`
+- `BUDDY_SAY(id, emote_or_json)`
 - `BUILD_RESPONSES_SHADOW_OFFLINE_POSTURE()`
 - `BUILD_RESPONSES_SHADOW_PAYLOAD_PREVIEW()`
 - `CANCEL_ACTIVE_WORK()`
@@ -464,5 +465,6 @@ Callable bindings only. See commands.json for aliases, provenance and contract c
 - `UPDATE_STALE_ASSUMPTIONS(items)`
 - `UPDATE_TARGET_AREA(area)`
 - `UPDATE_TRAVEL_HEADING(direction_or_mode)`
+- `VISUAL_CUE(id, action, ...)`
 - `WAIT(seconds)`
 - `WRITE_EPISODIC_SNAPSHOT([reason, tags])`

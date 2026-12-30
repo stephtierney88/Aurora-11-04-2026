@@ -49,9 +49,15 @@ def _payload(base, policy, rounds, round_number):
     return body
 
 
-def run_reader_input(runtime,catalog,chat_id,entry_id,version,*,timeout=60):
+def run_reader_input(runtime,catalog,chat_id,entry_id,version,*,timeout=60,_review=None):
     """Run one explicitly admitted reader input, serially and without resend/fallback."""
     if not isinstance(catalog,ChatCatalog):raise TypeError('Use the existing ChatCatalog owner.')
+    if _review is None:
+        catalog.require_ordinary(chat_id)
+    elif catalog._worker_control is None or catalog._worker_control.active is not _review:
+        raise ChatCatalogBlocked('Reviewer execution requires the current catalog owner.')
+    else:
+        _review.bind(runtime, chat_id, entry_id, version)
     if type(timeout) not in (int,float) or not math.isfinite(timeout) or not .05<=timeout<=120:
         raise ValueError('Use a finite timeout .05..120 seconds.')
     if not runtime.MODEL_TURN_LOCK.acquire(blocking=False):raise ChatCatalogBlocked('A model turn already owns the runtime.')
@@ -70,6 +76,7 @@ def run_reader_input(runtime,catalog,chat_id,entry_id,version,*,timeout=60):
             if effective.get('model.transport')!='chat_completions':raise ValueError('Reader transport requires Chat Completions; no downgrade.')
             def ready():
                 token.check()
+                if _review is not None:_review.check()
                 if turn is not None and time.monotonic()>=turn.deadline:
                     cancel_owned('Scoped reader deadline expired.');token.check()
                 if not runtime.is_agent_running() or not runtime.SEND_TO_MODEL or not runtime.ENABLE_MODEL_RESPONSES:
@@ -92,8 +99,12 @@ def run_reader_input(runtime,catalog,chat_id,entry_id,version,*,timeout=60):
                 base,context=_request(runtime,history,value)
                 _payload(base,policy,[],1)  # Whole first request must fit before consuming input.
                 binding=channel.reader_binding(entry_id,version)
-                claim=channel.claim(entry_id,version,reader_binding=binding)
+                if _review is None:
+                    claim=channel.claim(entry_id,version,reader_binding=binding,work_token=token)
+                else:
+                    claim=_review.claim(channel, binding, token)
                 turn=ChatReaderTurn(history,claim,check=ready)
+                if _review is not None:turn.deadline=min(turn.deadline, _review.deadline)
                 initial=turn._ready();original=initial['inputs'][entry_id]
                 sources=deepcopy(context['sources'])+[_ref(original)]
                 if 'context_reference' in value:sources.append(_ref(value['context_reference']))
@@ -128,6 +139,7 @@ def run_reader_input(runtime,catalog,chat_id,entry_id,version,*,timeout=60):
                     if resolved!=ticket['route_mode']:raise ChatCatalogBlocked('Resolved reader route differs; no fallback or replay.')
                     if response.status_code!=200:raise ChatCatalogBlocked('Provider returned HTTP '+str(response.status_code)+'; no automatic retry.')
                     data=response.json();message=data['choices'][0]['message']
+                    if _review is not None:_review.observe_usage(data.get('usage'))
                     if message.get('tool_calls') or message.get('function_call'):
                         raise ValueError('Native provider tool calls are not enabled for this reader protocol.')
                     content=message['content']

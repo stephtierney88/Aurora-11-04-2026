@@ -75,6 +75,100 @@ class EditApplicationTests(unittest.TestCase):
         with patch('aurora_chat_history.MAX_EVENTS',count+1),self.assertRaisesRegex(ValueError,'history capacity'):
             self.apply(p)
         self.assertEqual(self.status()['status'],'not_attempted');self.assertFalse(list(self.target.parent.glob('.aurora-original-*')))
+    def test_missing_digest_cannot_consume_or_fence_a_valid_review(self):
+        self.generate();p=self.preview()
+        with patch.object(self.service,'run_scoped_edit',wraps=self.service.run_scoped_edit) as run:
+            for bad in (None,False,b'',[],{},''):
+                with self.assertRaises(ValueError):
+                    self.manager.apply(p['preview_id'],bad)
+            run.assert_not_called()
+        self.assertFalse(self.manager._ticket(p['preview_id'])['used'])
+        self.assertEqual(self.status()['status'],'not_attempted')
+        self.assertEqual(self.apply(p)['status'],'applied')
+
+    def test_discard_close_and_expiry_at_last_capacity_check_prevent_admission(self):
+        self.generate()
+        original=self.h._load
+        for action in ('expire','discard','close'):
+            with self.subTest(action=action):
+                p=self.preview();key=p['preview_id'];ticket=self.manager._ticket(key)
+                def late_change():
+                    state=original()
+                    if action=='expire':self.clock[0]=ticket['expires']
+                    elif action=='discard':self.manager.discard(key)
+                    else:self.manager.close()
+                    return state
+                with patch.object(self.h,'_load',late_change), \
+                        patch.object(self.service,'run_scoped_edit',wraps=self.service.run_scoped_edit) as run:
+                    with self.assertRaisesRegex(ValueError,'expired|closed'):
+                        self.apply(p)
+                    run.assert_not_called()
+                self.assertFalse(ticket['used'])
+                self.assertIsNone(self.service.commands.inspect(self.application_id)['record'])
+                self.assertEqual(self.target.read_bytes(),b'Keep BLUE.')
+                self.assertFalse(list(self.target.parent.glob('.aurora-original-*')))
+
+    def test_two_overlapping_uses_share_one_direct_dispatch_and_one_backup(self):
+        self.generate();p=self.preview()
+        owner=self.manager._check_owner;entered=threading.Event();release=threading.Event()
+        outcomes=[];errors=[]
+        def delayed(ticket):
+            owner(ticket)
+            if threading.current_thread() is first:
+                entered.set()
+                if not release.wait(20):raise TimeoutError('Fixture did not release waiting Apply.')
+        def apply_first():
+            try:outcomes.append(self.apply(p))
+            except BaseException as error:errors.append(error)
+        first=threading.Thread(target=apply_first,name='delayed-edit-review')
+        with patch.object(self.manager,'_check_owner',delayed), \
+                patch.object(self.service,'run_scoped_edit',wraps=self.service.run_scoped_edit) as run:
+            first.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                result=self.apply(p)
+                self.assertFalse(result['duplicate_suppressed'])
+            finally:
+                release.set()
+                first.join(20)
+            self.assertFalse(first.is_alive())
+            self.assertFalse(errors,errors)
+            self.assertTrue(outcomes[0]['duplicate_suppressed'])
+            self.assertEqual(outcomes[0]['result_reference'],result['result_reference'])
+            self.assertEqual(run.call_count,1)
+        self.assertEqual(self.target.read_bytes(),b'new bytes')
+        self.assertEqual(len(list(self.target.parent.glob('.aurora-original-*'))),1)
+
+    def test_large_history_cancel_at_capacity_read_does_not_borrow_next_token(self):
+        from tests.offline_chat_pressure import seed
+        seed(self.h,480,16000)
+        self.generate();preview=self.preview()
+        ticket=self.manager._ticket(preview['preview_id'])
+        original=self.h._load
+        for explicit in (True,False):
+            token=self.rt.COMMAND_WORK.current()
+            def cancelled():
+                state=original()
+                self.assertTrue(self.rt.COMMAND_WORK.cancel_if_current(token,'cancel during capacity check'))
+                return state
+            options=dict(check=token.check) if explicit else {}
+            with self.subTest(explicit=explicit),patch.object(self.h,'_load',side_effect=cancelled), \
+                    patch.object(self.service,'run_scoped_edit',wraps=self.service.run_scoped_edit) as run:
+                with self.assertRaises(WorkCancelled):
+                    self.manager.apply(preview['preview_id'],preview['review_sha256'],**options)
+                run.assert_not_called()
+            self.assertFalse(ticket['used'])
+            self.assertFalse(self.rt.COMMAND_WORK.current().event.is_set())
+            self.assertIsNone(self.service.commands.inspect(self.application_id)['record'])
+            self.assertEqual(self.target.read_bytes(),b'Keep BLUE.')
+            self.assertFalse(list(self.target.parent.glob('.aurora-original-*')))
+        # A later, deliberate operator action can use the still-current review.
+        completed=self.apply(preview)
+        self.assertEqual(completed['status'],'applied')
+        self.assertEqual(Path(completed['backup']['path']).read_bytes(),b'Keep BLUE.')
+        self.assertTrue(self.apply(preview)['duplicate_suppressed'])
+        self.assertEqual(len(list(self.target.parent.glob('.aurora-original-*'))),1)
+
     def test_consumed_review_expiry_does_not_interrupt_authorized_write(self):
         self.generate();p=self.preview();write=_WindowsWriter.write
         def later(api,handle,data):self.clock[0]=301;return write(api,handle,data)
@@ -115,6 +209,41 @@ class EditApplicationTests(unittest.TestCase):
             return data
         with patch.object(_WindowsFiles,'read',read),self.assertRaises(WorkCancelled):self.preview()
         self.assertFalse(self.manager.previews);self.assertFalse(list(self.target.parent.glob('.aurora-original-*')))
+    def test_ancestor_walk_history_change_prevents_preview_target_read(self):
+        self.generate()
+        original=_WindowsFiles.open_directory_lease;changed=[]
+        main=threading.get_ident()
+        def opening(api,path):
+            if threading.get_ident()!=main and not changed:
+                changed.append(True)
+                self.h.save_context(dict(instructions='changed',references=[]),
+                    expected_version=self.h.context()['version'],request_id='during-preview')
+            return original(api,path)
+        with patch.object(_WindowsFiles,'open_directory_lease',opening), \
+                patch.object(_WindowsFiles,'read',side_effect=AssertionError('unexpected file read')) as read:
+            with self.assertRaisesRegex(ChatCatalogBlocked,'History changed'):self.preview()
+        self.assertTrue(changed);read.assert_not_called()
+        self.assertFalse(self.manager.previews)
+        self.assertEqual(self.status()['status'],'not_attempted')
+
+    def test_history_change_in_writer_parent_walk_blocks_target_before_backup(self):
+        self.generate();p=self.preview()
+        original=_WindowsWriter.open;changed=[]
+        def opening(api,path,directory):
+            if directory and not changed:
+                changed.append(True)
+                self.h.save_context(dict(instructions='external change',references=[]),
+                    expected_version=self.h.context()['version'],request_id='after-approval')
+            return original(api,path,directory)
+        with patch.object(_WindowsWriter,'open',opening), \
+                patch.object(_WindowsWriter,'open_target',side_effect=AssertionError('unexpected target access')) as target:
+            result=self.apply(p)
+        self.assertTrue(changed);target.assert_not_called()
+        self.assertEqual(result['status'],'uncertain')
+        self.assertTrue(self.apply(p)['duplicate_suppressed'])
+        self.assertEqual(self.target.read_bytes(),b'Keep BLUE.')
+        self.assertFalse(list(self.target.parent.glob('.aurora-original-*')))
+
     def test_chat_intent_ack_loss_fences_target_before_any_write(self):
         self.generate();p=self.preview();append=self.h._store.append
         def lost(*a,**kw):

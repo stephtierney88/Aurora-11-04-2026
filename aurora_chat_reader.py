@@ -233,7 +233,7 @@ class ChatReaderSession:
             self.deadline=clock()+self.policy['limits']['deadline_seconds']
             claim._reader_session_started=True
             version=claim.owner._recovery.version(claim.entry_id,row)
-            history.record_input(claim.entry_id,version)
+            history.record_input(claim.entry_id,version,_reader_claim=claim)
             self.head=history._load()['head_hash']
 
     def _ready(self):

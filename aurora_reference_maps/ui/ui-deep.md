@@ -14,3 +14,7 @@ Start at the [lite map](ui-lite.md) or use the [UI symbol index](ui-symbol-index
 | Manage reminders | Advanced settings → Support Aurora | Local opt-out and snooze. An explicit profile click opens the browser. |
 
 Open workspace and Legacy stacked layout share underlying controls. The panel can observe a previous state while a request is in flight. Use the matching receipt to evaluate completion. See [human setup](../../README_FOR_HUMANS.md) for first launch and [upgrade instructions](../../UPGRADING.md) for archive compatibility.
+
+## Cinder Live Ink
+
+[Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)

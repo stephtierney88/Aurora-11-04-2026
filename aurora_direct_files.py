@@ -46,6 +46,44 @@ def checked_directory_identity(value):
 
 
 @dataclass(frozen=True)
+class ScopedChecks:
+    """Host callbacks. Ordinary calls always perform the full association check.
+
+    Only traversal strictly ABOVE a selected root may use the ancestor probe.
+    It still checks cancellation, permissions, deadline and current service.
+    Each root and all source, mutation and output boundaries use full checks.
+    Neither hook is supplied by an input, a proposal or a persisted request.
+    """
+    current: object = field(repr=False)
+    ancestor: object = field(repr=False)
+
+    def __post_init__(self):
+        if not callable(self.current) or not callable(self.ancestor):
+            raise TypeError('Trusted owner and ancestor checks required.')
+
+    def __call__(self):
+        return self.current()
+
+
+def chain_checks(local, association):
+    """Keep local service/route checks on both paths. Release their locks first."""
+    def with_local(probe):
+        def check():
+            if local() is not None or probe() is not None:raise ValueError('Invalid scoped association check.')
+        return check
+    if type(association) is ScopedChecks:
+        return ScopedChecks(with_local(association.current),with_local(association.ancestor))
+    return with_local(association)
+
+
+def directory_probe(check, path, workspace):
+    """Plain callbacks retain their original per-component behavior."""
+    if type(check) is ScopedChecks and workspace is not None and path in workspace.parents:
+        return check.ancestor
+    return check
+
+
+@dataclass(frozen=True)
 class DirectReadGuard:
     """Trusted in-process hook only; never part of a model request or direct schema."""
     workspace_volume: int
@@ -72,18 +110,24 @@ class RetainedDirectory:
 
 @contextmanager
 def retain_direct_directory(path, *, expected_identity=None, check=lambda:None):
-    """Retain ordinary local NTFS ancestor/root handles; never create or list files."""
+    """Retain ordinary local NTFS ancestor/root handles without listing contents.
+
+    A trusted caller may provide a cheaper cancellation and ownership probe for
+    *ancestor metadata only*. Always run the full check at entry and at the
+    selected root in every walk, including revalidation and release. Existing
+    callers still get their full callback for every component by default.
+    """
     root=_root(str(path));expected=checked_directory_identity(expected_identity) if expected_identity is not None else None
     if not callable(check):raise TypeError('Trusted cancellation/owner check required.')
-    def guard():
-        if check() is not None:raise DirectReadError('invalid_owner_check')
+    def guard(node=root):
+        if directory_probe(check,node,root)() is not None:raise DirectReadError('invalid_owner_check')
     guard();api=_WindowsFiles();api.local_volume(root.anchor)
     active=True
     try:
         with ExitStack() as owned:
             nodes=[]
             for current in (*reversed(root.parents),root):
-                guard();handle=api.open_directory_lease(current);owned.callback(api.close,handle)
+                guard(current);handle=api.open_directory_lease(current);owned.callback(api.close,handle)
                 info=api.inspect(handle,current,True)
                 if nodes and info['volume']!=nodes[0][2]['volume']:raise DirectReadError('volume_changed')
                 nodes.append((handle,current,info))
@@ -92,7 +136,7 @@ def retain_direct_directory(path, *, expected_identity=None, check=lambda:None):
             def verify():
                 if not active:raise DirectReadError('directory_lease_closed')
                 for handle,current,info in nodes:
-                    guard();now=api.inspect(handle,current,True)
+                    guard(current);now=api.inspect(handle,current,True)
                     if any(now[k]!=info[k] for k in ('volume','file_id','attributes')):raise DirectReadError('directory_identity_changed')
             verify()
             yield RetainedDirectory(identity['volume_serial'],identity['file_id'],verify)
@@ -230,8 +274,11 @@ def _read_direct_file(plan, *, current_binding, check, expected_workspace_identi
         raise ValueError('Supply trusted current-binding and cancellation checks.')
     deadline = time.monotonic() + binding['limits']['timeout_seconds']
 
-    def guard():
-        if check() is not None:
+    workspace=Path(binding['workspace_root']) if expected is not None else None
+
+    def guard(node=None):
+        probe=check if node is None else directory_probe(check,node,workspace)
+        if probe() is not None:
             raise DirectReadError('invalid_owner_check')
         if _canonical(parse_direct_binding(current_binding())) != _canonical(binding):
             raise DirectReadError('owner_or_policy_changed')
@@ -247,7 +294,7 @@ def _read_direct_file(plan, *, current_binding, check, expected_workspace_identi
     with ExitStack() as owned:
         nodes = []
         for path in (*reversed(target.parents), target):
-            guard()
+            guard(path)
             directory = path != target
             handle = api.open(path, directory)
             owned.callback(api.close, handle)
@@ -261,7 +308,7 @@ def _read_direct_file(plan, *, current_binding, check, expected_workspace_identi
 
         def verify_nodes():
             for handle, path, directory, initial in nodes:
-                guard()
+                guard(path)
                 observed = api.inspect(handle, path, directory)
                 # Directory timestamps/size may change for unrelated siblings.
                 fields = ('volume', 'file_id', 'attributes') if directory else initial.keys()

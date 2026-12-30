@@ -16,6 +16,12 @@ non-publishing verification. Curated lite/deep maps live in
 `aurora_reference_maps`; reference packs are authored in `docs/reference-packs`.
 Installed skill references are optional exports, not generator inputs.
 
+Version 1.2 reads the runtime syntax tree once per generation. The mapper and
+catalog use that same tree. A changed runtime digest during extraction stops
+publication. Named-definition discovery visits statement containers including
+exception handlers and match cases. The separate per-scope call walk and
+independent coverage audit still examine expression bodies.
+
 Run the driver from the checkout being maintained. The root PowerShell wrapper
 honors `AURORA_PYTHON`; `-Force` regenerates, `-Check` compares staged output without
 publishing or changing generated-file timestamps, and `-SyncSkills` explicitly

@@ -227,6 +227,23 @@ except OSError:print(json.dumps(dict(decision='lease_blocked')))
         with self.assertRaises(ValueError):self.owner()
         self.assertEqual((self.legacy/'original.txt').read_text(),'Untouched legacy history/settings')
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows junction coverage')
+    def test_junction_history_slot_refused_without_touching_target(self):
+        import _winapi
+        owner = self.owner()
+        row = owner.create('A',request_id='a')['chat']
+        owner.close()
+        slot = Path(row['metadata']['slots']['history']['path'])
+        slot.rmdir()
+        _winapi.CreateJunction(str(self.legacy),str(slot))
+        try:
+            with self.assertRaises(ValueError):
+                self.owner()
+            self.assertEqual((self.legacy/'original.txt').read_text(),'Untouched legacy history/settings')
+            self.assertEqual([entry.name for entry in self.legacy.iterdir()],['original.txt'])
+        finally:
+            slot.rmdir()
+
     def test_abrupt_interruption_retains_partial_slots_without_replay(self):
         import psutil
         barrier=self.base/'child-prepared'
@@ -273,6 +290,33 @@ with ChatCatalog(sys.argv[1],legacy_root=sys.argv[2]) as owner:owner.create('Int
         with self.assertRaises(FileNotFoundError):owner.create('A',request_id='a',check=remove_after_publication)
         self.assertEqual(len(read_jsonl_from(self.journal())[0]),1)
         owner.close();self.assertEqual(self.owner().list_chats()['entries'][0]['status'],'uncertain')
+
+    def test_partial_slots_without_metadata_must_still_be_ordinary_directories(self):
+        owner=self.owner()
+        with patch.object(owner._journal,'record_terminal',side_effect=OSError('interrupted')):
+            with self.assertRaises(OSError):owner.create('A',request_id='partial')
+        owner.close()
+        marker,=self.root.glob('chat-*/'+catalog.CHAT_MARKER)
+        marker.unlink()
+        slot=marker.parent/'queue';slot.rmdir();slot.write_bytes(b'unchanged')
+        from aurora_execution_history import HistoryError
+        with self.assertRaises(HistoryError):self.owner()
+        self.assertEqual(slot.read_bytes(),b'unchanged')
+        slot.unlink();recovered=self.owner()
+        self.assertEqual(recovered.create('A',request_id='partial')['decision'],'duplicate_uncertain')
+        self.assertFalse(slot.exists())
+
+    def test_listing_one_chat_still_checks_every_other_slot(self):
+        owner=self.owner();owner.create('A',request_id='a')
+        second=owner.create('B',request_id='b')['chat']
+        directory=Path(second['metadata']['slots']['artifacts']['path'])
+        self.assertEqual(directory.parent.parent,self.root)
+        held=self.base/'held'
+        directory.rename(held);directory.mkdir()
+        with self.assertRaisesRegex(catalog.ChatCatalogBlocked,'slot ownership'):
+            owner.list_chats(limit=1)
+        self.assertTrue(held.is_dir());self.assertTrue(directory.is_dir())
+        with self.assertRaisesRegex(catalog.ChatCatalogBlocked,'faulted'):owner.list_chats()
 
     def test_registry_marker_failure_does_not_adopt_or_erase_partial_root(self):
         with patch.object(catalog,'_publish_new',side_effect=OSError('marker publication failed')):

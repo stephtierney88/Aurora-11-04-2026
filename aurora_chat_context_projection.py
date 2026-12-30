@@ -3,6 +3,7 @@ from copy import deepcopy
 import hashlib
 
 from aurora_chat_context import context_messages,selected_context
+from aurora_chat_context_sharing import reference_lineage
 from aurora_execution_history import canonical
 from aurora_input_recovery import identity_key
 
@@ -38,7 +39,8 @@ def project_context(history,state,*,context_reference=None,value=None,collect_ro
                 references=[reference(event)],messages=messages[:1],indexes=[0],label='Instructions');at=1
         for index,ref in enumerate(cfg['references']):
             row('reference',[event['event_id'],index],state='included',reason='selected_snapshot_member',
-                references=[reference(event)],messages=messages[at:at+1],indexes=[at],label=ref['label'],reference_index=index);at+=1
+                references=[reference(event)],messages=messages[at:at+1],indexes=[at],label=ref['label'],reference_index=index,
+                **(reference_lineage(event,index) if collect_rows else {}));at+=1
     confirmed=history.catalog.open_inputs(history.chat_id).confirmed_response_turns(state)
     for event in state['events']:
         p=event['payload'];kind=event['kind']

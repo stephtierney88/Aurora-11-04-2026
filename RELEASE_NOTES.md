@@ -1,8 +1,17 @@
-# Aurora 2 · Preview 388 · December 26, 2026
+# Aurora 2 · Preview 441 · December 30, 2026
 
-This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.26-r388`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
+This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.30-r441`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
 
-## What changed since Preview 84
+[Try Riverlight offline](assets/little_buddy/Riverlight.html) or start with the [Windows companion guide](README_LITTLE_BUDDY.md). It explains the small install, optional renderer, sample mesh and AI connections.
+
+## New since Preview 388
+
+- Open [Cinder](launch_cinder.cmd) for local desktop explanations, or use the Little Buddy controller in Panel options. Use the [field guide](for_skydiver.md) for the exact command spelling. Speech and visual offers share the existing ownership and dismissal controls.
+- Edit individual drawings, follow a mark or 3D part, combine a flight with a caption, and save a selection or lesson in [Scenes](docs/notes/aurora_buddy_reusable_scenes.md). An operator can [pick a window or native child](docs/notes/aurora_buddy_window_tracking.md). Screen coordinates remain the default.
+- Compare nested and tilted rotation in [Orbit Lab](docs/notes/aurora_buddy_rotation_lab.md). Reassigning the older drive still resets its phase. The new rotation controls preserve pose when changing rates.
+- Give a temporary reviewer selected copies, inspect its result, and explicitly choose which passage to return to its parent. Check project and conversation context before sending. Keep uncertain requests under review.
+
+## Earlier capabilities since Preview 84
 
 - Open **Chats** to keep drafts, saved context, history, queue entries and route choices by conversation. Check the effective Subscription or API route before sending. A new request can use the shared sequential model slot once it is free.
 - Inspect the context shelf before sending. Review available sources, draft and queued versions, and recorded evidence. Description and Summary views can link back to bounded originals. Request inclusion is a separate choice.
@@ -14,9 +23,9 @@ This Windows developer preview brings independent Chats, context inspection, and
 
 ## Operating boundaries
 
-The catalogue contains 445 runtime and 19 desktop bindings. The panel exposes 27 views and 76 registered settings. Existing legacy controls and command aliases remain available. Use [the operator guide](README_FOR_AI.md) for discovery and [the human guide](README_FOR_HUMANS.md) for setup.
+The catalogue contains 447 runtime and 19 desktop bindings. The panel exposes 27 views and 76 registered settings. Existing legacy controls and command aliases remain available. Use [the operator guide](README_FOR_AI.md) for discovery and [the human guide](README_FOR_HUMANS.md) for setup.
 
-Checks covered isolated installation, guarded synthetic runtime and panel workflows, duplicate handling, archive recovery, and snapshot integrity. Test inputs and providers were synthetic. Live provider endurance, broad display scaling and desktop calibration remain separate checks. Temporary child reviewers and concurrent agent workspaces are planned in the [roadmap](docs/notes/aurora_runtime_roadmap.md).
+This preview includes bounded offline checks of replay, motion, cancellation, recovery and duplicate handling. The Windows geometry check used owned windows with simulated foreground and drop selection. Test real focus and display scaling on your setup. A window pin follows the client area. Scrolling within it can change the subject. No input shield, provider session or recording starts with a pick. See the [roadmap](docs/notes/aurora_runtime_roadmap.md).
 
 ## Release verification
 

@@ -1,5 +1,7 @@
 # AI operator and setup guide
 
+[Little Buddy for Windows](README_LITTLE_BUDDY.md) covers fresh setup, offline checks and the distinct attached and Aurora delivery routes.
+
 Read README.md, README_FOR_HUMANS.md, AGENTS.md, UPGRADING.md and RELEASE_NOTES.md first. This Windows preview intentionally retains a broad command/settings arsenal. Preserve aliases, legacy modes, saved configurations and Advanced access. Introduce behavior through explicit profiles/toggles rather than silently replacing it.
 
 ## Setup with the human
@@ -14,6 +16,12 @@ Check the selected Chat, effective route and context before queueing. Use the co
 
 Start with the [module index](aurora_reference_maps/runtime/skeleton-navigation.md), choose a family and use the bounded symbol pages before opening a full skeleton.
 
+## Little Buddy and interactive teaching
+
+For a first lesson, try Medium reasoning, one short caption and one gesture at a time. Check the effective screenshot and model-turn settings separately. [Pacing and usage](docs/notes/aurora_buddy_live_settings.md) compares modes and explains when to request a new observation.
+
+Read [the field guide](for_skydiver.md) for Live Ink. The numbered local command stream, visual offers, and the reviewer's supervised model request are separate operations. A bar command does not call a model. A new command ID represents a new decision. Retry the same ID and content across uncertain delivery. Acknowledge target loss and ask for a fresh pick before binding to new content. Start with [the local scene format](docs/notes/aurora_buddy_reusable_scenes.md) and [window controls](docs/notes/aurora_buddy_window_tracking.md).
+
 ## Find code and commands
 
 | Reference | Purpose |
@@ -26,7 +34,7 @@ Start with the [module index](aurora_reference_maps/runtime/skeleton-navigation.
 | `aurora_command_contracts.py` | Reviewed admission/receipt contracts; these cover a subset of bindings. |
 | `aurora2_init.txt` | Current startup instruction text. Inspect effective prompt diagnostics to confirm delivery. |
 
-Current inventory: **464 command bindings, 256 reviewed descriptions, 76 settings, 27 views**. Discover exact command signatures instead of guessing punctuation. Multiple independent commands can be batched within configured bounds; stop at uncertainty or a new visual decision. A fresh screenshot requires a subsequent inference call, even when presented as continuation of the same visible task. Check receipts, effective settings and observation freshness before further input. Waiting needs a condition and deadline; blocked commands need explicit recovery, not blind repetition.
+Current inventory: **466 command bindings, 258 reviewed descriptions, 76 settings, 27 views**. Discover exact command signatures instead of guessing punctuation. Multiple independent commands can be batched within configured bounds; stop at uncertainty or a new visual decision. A fresh screenshot requires a subsequent inference call, even when presented as continuation of the same visible task. Check receipts, effective settings and observation freshness before further input. Waiting needs a condition and deadline; blocked commands need explicit recovery, not blind repetition.
 
 Immediate/Next/horizon goals are planning context, not automatic executable queues. Old and fuller profiles remain selectable. Priority and importance describe separate concepts. Retained operator objectives preserve task intent; editable assistant plans do not become operator instructions. Respect source roles and cancellation.
 

@@ -14,7 +14,7 @@ from aurora_agent_manifest import _root, _overlap
 from aurora_direct_commands import DirectCommands, _read_contract
 from aurora_direct_contract import _canonical, _parse, parse_direct_binding, CORRELATION
 from aurora_direct_session import _output_page
-from aurora_direct_files import checked_directory_identity, retain_direct_directory, DirectReadGuard
+from aurora_direct_files import checked_directory_identity, retain_direct_directory, DirectReadGuard, chain_checks
 from aurora_execution_history import ordinary
 from aurora_worker_admission import identifier
 from aurora_worker_admission_owner import WorkerAdmissionOwner, validate_worker_journal
@@ -162,8 +162,9 @@ class RuntimeDirectTools:
         return run_scoped_edit(self,raw,token,**kwargs)
 
     def _run(self, raw, token, service_control, *, scope=None):
-        def scoped_check():
+        def service_check():
             token.check()
+            if cancel.is_set():raise ValueError('Scoped read owner cancelled.')
             with self.lock:
                 if (os.getpid()!=self.pid or self.closed or self.service_id!=scope['service_id']
                         or hashlib.sha256(_canonical(self.binding)).hexdigest()!=scope['binding_sha256']):
@@ -172,8 +173,8 @@ class RuntimeDirectTools:
                     if (not self.owner.summary()['accepting'] or
                             self.commands.routes.binding(self.binding['agent_id'])!=self.binding):
                         raise ValueError('Selected direct owner or binding is no longer current.')
-            # No runtime/route lock is held while the trusted association is checked.
-            if scope['check']() is not None:raise ValueError('Invalid current-association check.')
+        # No runtime/route lock is held while the trusted association is checked.
+        if scope is not None:scoped_check=chain_checks(service_check,scope['check'])
 
         @contextmanager
         def scoped_roots():

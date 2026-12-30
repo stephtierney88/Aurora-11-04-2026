@@ -63,15 +63,23 @@ class ChatCatalog:
     operation; it does not close agents, accounts, processes or another runtime.
     This bookkeeping does not isolate hostile/noncooperating filesystem writers.
     """
-    def __init__(self, root, *, legacy_root, reserved_roots=(), allow_settings=False):
+    def __init__(self, root, *, legacy_root, reserved_roots=(), allow_settings=False, allow_workers=None):
         self._lock = threading.RLock()
         self._closed = False
         self._faulted = False
         self._gate = None
         self._inputs = {}
         self._histories = {}
+        self._workers = {}
+        self._managed = {}
+        self._worker_permit = None
+        self._worker_control = None
         if type(allow_settings) is not bool:raise TypeError('allow_settings must be Boolean.')
         self.allow_settings = allow_settings
+        if allow_workers is None:allow_workers = allow_settings
+        if type(allow_workers) is not bool or (allow_workers and not allow_settings):
+            raise ValueError('Temporary reviewers require enabled Chat settings and a Boolean capability.')
+        self.allow_workers = allow_workers
         if type(reserved_roots) not in (list, tuple) or len(reserved_roots) > 30:
             raise ValueError('Supply at most 30 explicit reserved roots.')
         _, self.root = _inspect_root(_root(str(root)), lambda: None, children=False)
@@ -124,6 +132,7 @@ class ChatCatalog:
         if not os.path.lexists(path):return {}
         if ordinary(path).st_size > MAX_JOURNAL_BYTES:raise ChatCatalogBlocked('Catalog journal capacity exceeded.')
         rows = {}
+        counts = {}
         consumed = 0
         with path.open('rb') as stream:
             while line := stream.readline(MAX_RECORD_BYTES + 1):
@@ -148,14 +157,34 @@ class ChatCatalog:
                         if type(value.get('message_id')) is not str or not ID.fullmatch(value['message_id']):
                             raise ChatCatalogBlocked('Settings admission needs an exact target Chat.')
                         bound = MAX_SETTINGS_WRITES
+                    elif command == 'SAVE_PROJECT_SHELF':
+                        from aurora_chat_project_shelves import MAX_WRITES, validate_admission
+                        validate_admission(self,value)
+                        # Keep a separate withdrawal for every admitted publication.
+                        bound = MAX_WRITES * 2
                     elif command == 'CREATE_CHAT_STORAGE':bound = MAX_CHATS
+                    elif isinstance(command, str) and command.startswith('CHAT_REVIEWER_'):
+                        from aurora_chat_worker_records import validate_admission
+                        validate_admission(self, value)
+                        bound = MAX_CHATS
                     else:raise ChatCatalogBlocked('Unknown Chat mutation.')
-                    count = sum(r['admission']['command_name'] == command for r in rows.values())
+                    count = counts.get(command, 0)
                     if request in rows or count >= bound or value.get('disposition') != 'admitted':
                         raise ChatCatalogBlocked('Repeated, foreign or excessive catalog admission.')
+                    counts[command] = count + 1
                     rows[request] = dict(admission=value, receipt=None)
                 elif value.get('event') == 'mutation_terminal':
                     row = rows.get(request);receipt = value.get('receipt')
+                    if row and row['admission']['command_name'].startswith('CHAT_REVIEWER_'):
+                        from aurora_chat_worker_records import validate_terminal
+                        validate_terminal(self, value, row)
+                        row['receipt'] = receipt
+                        continue
+                    if row and row['admission']['command_name'] == 'SAVE_PROJECT_SHELF':
+                        from aurora_chat_project_shelves import validate_terminal
+                        validate_terminal(self,value,row)
+                        row['receipt'] = receipt
+                        continue
                     if row and row['admission']['command_name'] == 'SAVE_CHAT_SETTINGS':
                         from aurora_chat_settings import validate_settings_receipt
                         validate_settings_receipt(value, row, self._marker['catalog_id'])
@@ -183,7 +212,11 @@ class ChatCatalog:
         value = _read(path / CHAT_MARKER)
         required = {'schema','catalog_id','chat_id','title','revision','created_at','request_id',
                     'command_digest','root','directory_id','slots'}
-        if (set(value) != required or value['schema'] != CHAT_SCHEMA
+        schema = CHAT_SCHEMA
+        if 'worker_id' in value:
+            schema = 'aurora.chat-storage.managed.v1'
+            required.add('worker_id')
+        if (set(value) != required or value['schema'] != schema
                 or value['catalog_id'] != self._marker['catalog_id'] or value['chat_id'] != path.name
                 or value['request_id'] != request or value['command_digest'] != row['admission']['command_digest']
                 or value['root'] != str(path) or value['directory_id'] != _file_id(path)
@@ -204,21 +237,31 @@ class ChatCatalog:
 
     def _load(self):
         all_rows = self._journal_rows()
-        rows = {k:v for k,v in all_rows.items() if v['admission']['command_name'] == 'CREATE_CHAT_STORAGE'}
+        rows = [(self._chat_id(k), k, v) for k,v in all_rows.items()
+                if v['admission']['command_name'] == 'CREATE_CHAT_STORAGE']
         allowed = {CATALOG_MARKER, 'recording.guard', control_plane_paths(self.root)['mutation_log'].name}
-        allowed.update(self._chat_id(request) for request in rows)
-        if _entries(self.root, MAX_CHATS + 3) - allowed:
+        allowed.update(chat_id for chat_id, _, _ in rows)
+        present = _entries(self.root, MAX_CHATS + 3)
+        if present - allowed:
             raise ChatCatalogBlocked('Unowned catalog contents; preserve and inspect.')
         result = {}
-        for request, row in rows.items():
-            chat_id = self._chat_id(request);path = self.root / chat_id;metadata = None
-            if os.path.lexists(path):
+        for chat_id, request, row in rows:
+            path = self.root / chat_id
+            metadata = None
+            if chat_id in present:
                 ordinary(path, directory=True)
-                if _entries(path, len(SLOTS) + 1) - {CHAT_MARKER,*SLOTS}:
+                children = _entries(path, len(SLOTS) + 1)
+                if children - {CHAT_MARKER,*SLOTS}:
                     raise ChatCatalogBlocked('Unexpected Chat root contents.')
-                for name in SLOTS:
-                    if os.path.lexists(path / name):ordinary(path / name,directory=True)
-                if os.path.lexists(path / CHAT_MARKER):metadata = self._metadata(path, request, row)
+                if CHAT_MARKER in children:
+                    # _metadata obtains fresh ordinary, no-reparse identities for
+                    # the directory and every slot, including partial admissions.
+                    metadata = self._metadata(path, request, row)
+                else:
+                    # An interrupted allocation may have no marker yet. No receipt
+                    # can substitute for the checks on its remaining directories.
+                    for name in children:
+                        ordinary(path / name, directory=True)
             if row['receipt'] is not None and metadata is None:
                 raise ChatCatalogBlocked('Completed Chat storage is missing; no recreation attempted.')
             result[chat_id] = dict(chat_id=chat_id, catalog_id=self._marker['catalog_id'],
@@ -229,7 +272,38 @@ class ChatCatalog:
                 target = result.get(row['admission']['message_id'])
                 if target is None or target['status'] != 'created':
                     raise ChatCatalogBlocked('Settings target has no confirmed Chat allocation.')
+        if any(r['admission']['command_name'].startswith('CHAT_REVIEWER_') for r in all_rows.values()):
+            from aurora_chat_worker_records import load_workers
+            self._workers, self._managed = load_workers(self, all_rows, result)
+        elif self._managed or any('worker_id' in (row['metadata'] or {}) for row in result.values()):
+            raise ChatCatalogBlocked('Managed child declaration is missing. No ordinary Chat conversion.')
+        self._project_writes = sum(r['admission']['command_name']=='SAVE_PROJECT_SHELF'
+                                   for r in all_rows.values())
+        self._projects = {}
+        self._project_publications = 0
+        self._project_versions = {}
+        if self._project_writes:
+            from aurora_chat_project_shelves import replay
+            self._projects = replay(self,result,all_rows)
         return result
+
+    def _authorize_chat(self, chat_id, operation, permit=None):
+        """Call under the catalog lock after refresh. Grants are consumed exactly once."""
+        if chat_id not in self._managed:
+            if permit is not None:
+                raise ChatCatalogBlocked('A reviewer permit cannot target an ordinary Chat.')
+            return
+        if (permit is None or self._worker_permit is not permit or
+                permit[:3] != (chat_id, operation, threading.get_ident())):
+            raise ChatCatalogBlocked('This Chat belongs to a temporary reviewer. Use its parent controls.')
+        self._worker_permit = None
+        permit[3]()
+
+    def require_ordinary(self, chat_id):
+        """Keep generic dispatch, mutable settings and workspace tools out of managed Chats."""
+        with self._lock:
+            self._refresh()
+            self._authorize_chat(chat_id, 'ordinary')
 
     @property
     def settings(self):
@@ -238,7 +312,7 @@ class ChatCatalog:
         from aurora_chat_settings import ChatSettings
         return ChatSettings(self)
 
-    def open_inputs(self, chat_id):
+    def open_inputs(self, chat_id, *, _permit=None):
         """Explicit scoped input/recovery owner; never starts inference or imports history."""
         with self._lock:
             self._refresh()
@@ -246,7 +320,7 @@ class ChatCatalog:
             existing = self._inputs.get(chat_id)
             if existing is not None and not existing.closed:return existing
             from aurora_chat_inputs import ChatInputs
-            channel = ChatInputs(self, chat_id)
+            channel = ChatInputs(self, chat_id, _permit=_permit)
             self._inputs[chat_id] = channel
             return channel
 
@@ -260,14 +334,14 @@ class ChatCatalog:
             self._faulted = True
             raise
 
-    def open_history(self, chat_id):
+    def open_history(self, chat_id, *, _permit=None, _existing_only=False):
         """Explicit scoped originals/turn-evidence owner; never restores live context."""
         with self._lock:
             self._refresh()
             existing = self._histories.get(chat_id)
             if existing is not None and not existing.closed:return existing
             from aurora_chat_history import ChatHistory
-            history = ChatHistory(self, chat_id)
+            history = ChatHistory(self, chat_id, _permit=_permit, _existing_only=_existing_only)
             self._histories[chat_id] = history
             return history
 
@@ -292,7 +366,7 @@ class ChatCatalog:
             if chat_id not in self._rows:raise KeyError(chat_id)
             return deepcopy(self._rows[chat_id])
 
-    def create(self, title, *, request_id, check=lambda: None):
+    def create(self, title, *, request_id, check=lambda: None, _permit=None):
         """Prepare empty owned slots once. Same-ID failures never replay creation."""
         title = _title(title);request_id = _request_id(request_id)
         def guarded_check():
@@ -302,7 +376,10 @@ class ChatCatalog:
             self._validate_root()
         with self._lock:
             self._refresh();guarded_check()
-            if len(self._rows) >= MAX_CHATS and self._journal.inspect_entry(client_id=CLIENT_ID,request_id=request_id) is None:
+            chat_id = self._chat_id(request_id)
+            self._authorize_chat(chat_id, 'create', _permit)
+            if (chat_id not in self._managed and len(self._rows.keys() | self._managed.keys()) >= MAX_CHATS
+                    and self._journal.inspect_entry(client_id=CLIENT_ID,request_id=request_id) is None):
                 raise ChatCatalogBlocked('Catalog is full; no identity or evidence is evicted.')
             try:
                 decision = self._journal.reserve(self._intent(title),client_id=CLIENT_ID,
@@ -318,6 +395,8 @@ class ChatCatalog:
                 metadata = dict(schema=CHAT_SCHEMA,catalog_id=self._marker['catalog_id'],chat_id=chat_id,
                     title=title,revision=1,created_at=utc_now(),request_id=request_id,command_digest=decision['command_digest'],
                     root=str(path),directory_id=directory_id,slots=slots)
+                if chat_id in self._managed:
+                    metadata.update(schema='aurora.chat-storage.managed.v1', worker_id=self._managed[chat_id])
                 guarded_check()
                 if directory_id != _file_id(path) or any(slots[n]['directory_id'] != _file_id(path/n) for n in SLOTS):
                     raise ChatCatalogBlocked('Prepared Chat storage changed before publication.')
@@ -340,6 +419,10 @@ class ChatCatalog:
 
     def close(self):
         with self._lock:
+            if self._worker_control is not None and self._worker_control._creating:
+                raise ChatCatalogBlocked('Wait for reviewer preparation to finish before closing its catalog.')
+            if self._worker_control is not None and (self._worker_control.active is not None or self._worker_control.draining()):
+                raise ChatCatalogBlocked('Stop the active reviewer and wait for its receipt before closing.')
             for history in self._histories.values():history.close()
             self._histories.clear()
             for channel in self._inputs.values():channel.close()

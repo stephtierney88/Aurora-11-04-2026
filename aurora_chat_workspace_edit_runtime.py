@@ -33,7 +33,7 @@ def prepare_workspace_edit_selection(runtime,catalog,chat_id,*,sources,policy,re
         write_dispatched=False,replay_attempted=False)
 
 
-def enqueue_workspace_edit(runtime,catalog,chat_id,value,*,check):
+def enqueue_workspace_edit(runtime,catalog,chat_id,value,*,check,work_token=None):
     from aurora_chat_workspace_policy import checked_workspace_selection
     from aurora_chat_settings import ChatSettingsPlan
     from aurora_execution_history import canonical
@@ -41,7 +41,7 @@ def enqueue_workspace_edit(runtime,catalog,chat_id,value,*,check):
     selected=checked_edit_selection(value['edit_selection'],workspace)
     check_workspace_association(runtime,catalog,_selected_service(runtime),workspace)
     return channel.enqueue(value['text'],identity=value['identity'],plan=ChatSettingsPlan(canonical(value['plan'])),
-        context=value['context_reference'],workspace_selection=workspace,workspace_edit_selection=selected,check=check)
+        context=value['context_reference'],workspace_selection=workspace,workspace_edit_selection=selected,check=check,work_token=work_token)
 
 
 def inspect_workspace_edit(catalog,chat_id,entry_id,version):

@@ -20,3 +20,7 @@ Use the [generated call tree](runtime-generated-call-tree.md) for static call hi
 ## Interruption and recovery
 
 Stop and cancel target current owners. An acknowledged cancellation can still leave evidence to reconcile if an effect already started. Check the terminal status before retrying. For archived duplicate identities, preserve linked files and follow the [restart instructions](../../UPGRADING.md).
+
+## Cinder Live Ink
+
+[Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)

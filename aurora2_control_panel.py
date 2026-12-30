@@ -119,6 +119,7 @@ CONTROL_PANEL_SETTINGS_SUCCESS_STATUSES = {
 
 MODELS = [
     "gpt-6.1-sol",
+    "gpt-6.3-astra",
     "gpt-6.1-terra",
     "gpt-6-astra",
     "gpt-6-sol",
@@ -972,7 +973,7 @@ The default surface is compact. Use Chat / Commands / Memory / Episodic / Images
 - Current Model Status shows the active text/vision/reasoning models, effort defaults, verbosity, next-turn plan, and cadence heuristics.
 - Stateful preset profiles remain metadata. The separate Transport setting selects Chat Completions or opt-in Astra Responses.
 - Stateful profile buttons send SET_STATEFUL_MODEL_PRESET(...); those preview profiles do not select Transport.
-- SET_MODEL_TRANSPORT(responses) requires API-key auth and gpt-6-astra for every active model role. It does not enable Live mode.
+- SET_MODEL_TRANSPORT(responses) requires API-key auth and a consistent Astra model (gpt-6-astra or gpt-6.3-astra). Reset the retained session before switching models. It does not enable Live mode.
 - RESET_RESPONSES_SESSION() clears local continuation IDs between requests; no remote-history deletion or request replay occurs.
 - Efforts are model-specific. Astra supports low/medium/high/xhigh/max; Model Status shows each profile's supported set.
 - Verbosity is supported for GPT-5 and Astra; transport maps the appropriate request field.
@@ -2484,10 +2485,60 @@ class AuroraControlPanel(tk.Tk):
         menu.add_command(label="Runtime details", command=self.open_banner_dialog)
         menu.add_command(label="Advanced settings", command=self.toggle_settings_pane)
         menu.add_command(label="Avatar preview… (local only)", command=self.open_avatar_preview)
+        menu.add_command(label="Interaction lab… (local only)", command=self.open_interaction_lab)
+        menu.add_command(label="Little Buddy…", command=self.open_little_buddy)
+        menu.add_command(label="Markup and characters…", command=self.open_markup)
+        menu.add_command(label="Hide markup now", command=self.hide_markup)
         menu.add_command(label="Maximize / restore window", command=self.toggle_maximized)
         menu.add_separator()
         menu.add_command(label="Reset to preview defaults…", command=lambda: self.switchboard.open_defaults())
         self.header_options_button.configure(menu=menu)
+
+    def open_little_buddy(self):
+        """Share the standalone controller and keep every feed opt-in."""
+        from aurora_buddy_panel import BuddyWindow
+        buddy = getattr(self, "_little_buddy", None)
+        if buddy is None or buddy.closed:
+            try:
+                buddy = self._little_buddy = BuddyWindow(self)
+            except (OSError, ValueError) as exc:
+                from tkinter import messagebox
+                messagebox.showinfo("Little Buddy", str(exc), parent=self)
+                return None
+        else:
+            buddy.deiconify()
+            buddy.lift()
+        return buddy
+
+    def open_markup(self):
+        """Open an inert local pad. Showing a desktop layer is a separate action."""
+        from aurora_avatar_markup_panel import MarkupWindow
+        panel = getattr(self, "_markup_window", None)
+        if panel is None or panel.closed:
+            panel = self._markup_window = MarkupWindow(self)
+        else:
+            panel.deiconify()
+            panel.lift()
+        return panel
+
+    def hide_markup(self):
+        buddy = getattr(self, "_little_buddy", None)
+        if buddy is not None and not buddy.closed:
+            buddy.hide()
+        panel = getattr(self, "_markup_window", None)
+        if panel is not None and not panel.closed:
+            panel.hide()
+
+    def open_interaction_lab(self):
+        """Open or reveal a single offline practice scene without starting a runtime."""
+        from aurora_avatar_scene_panel import InteractionLab
+        lab = getattr(self, '_interaction_lab', None)
+        if lab is None or lab.closed:
+            lab = self._interaction_lab = InteractionLab(self)
+        else:
+            lab.deiconify()
+            lab.lift()
+        return lab
 
     def open_avatar_preview(self):
         """Opt-in local presentation experiment; it starts no runtime or model."""
@@ -8016,6 +8067,9 @@ class AuroraControlPanel(tk.Tk):
                     if not isinstance(candidate, dict):
                         raise ValueError("Runtime snapshot must be a JSON object")
                     self.state_cache = decorate_state_processes(candidate)
+                    markup = getattr(self, "_markup_window", None)
+                    if markup is not None and not markup.closed:
+                        markup.receive(self.state_cache.get("visual_cues"))
                     signature = candidate_signature
                     state_loaded = True
             elif not self.state_cache:
@@ -8068,6 +8122,12 @@ class AuroraControlPanel(tk.Tk):
             return
         self._closing = True
         if getattr(self, 'support_panel', None) is not None:self.support_panel.close()
+        if getattr(self, '_little_buddy', None) is not None:
+            self._little_buddy.close()
+        if getattr(self, '_markup_window', None) is not None:
+            self._markup_window.close()
+        if getattr(self, '_interaction_lab', None) is not None:
+            self._interaction_lab.close()
         if getattr(self, '_avatar_preview', None) is not None:
             self._avatar_preview.close()
         self._close_episodic_receipts()

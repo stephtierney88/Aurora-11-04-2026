@@ -1,4 +1,4 @@
-# Optional offline private-browser worker lab; not required for legacy Aurora.
+# Optional offline private-browser lab and Little Buddy DOM practice.
 # Install with the same Python that launches Aurora, then:
 # python -m playwright install chromium --only-shell
 playwright==1.65.0

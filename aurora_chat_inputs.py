@@ -1,4 +1,4 @@
-"""Chat-bound admission/recovery over InputRecovery; no model dispatch or history.
+"""Chat-bound admission/recovery over InputRecovery. No model dispatch or history writes.
 
 The canonical recovery text binds scope, identities, original text and preferences.
 Explicit v2 inputs also bind an immutable saved context reference; v1 is unchanged.
@@ -21,9 +21,10 @@ from aurora_control_plane import normalize_identifier
 from aurora_execution_history import canonical, ordinary
 from aurora_input_recovery import InputRecovery, identity_key, is_digest
 from aurora_message_routes import message_route_intent, ROUTE_MODES
-from aurora_chat_context import context_reference
+from aurora_chat_context import context_reference, selected_context
 from aurora_chat_reader_policy import reader_task, checked_reader_task, reader_attempt
 from aurora_chat_workspace_policy import workspace_task, checked_workspace_task, workspace_attempt
+from aurora_runtime_work import WorkToken
 
 INPUT_SCHEMA = 'aurora.chat-input.v1'
 CONTEXT_INPUT_SCHEMA = 'aurora.chat-input.v2'
@@ -115,6 +116,68 @@ def decode_input(text, scope):
     return value
 
 
+def validate_stored_input(row, scope):
+    """Check identity, plan and frozen route for both inspection and acquisition."""
+    value=decode_input(row['text'],scope)
+    if value['message']['identity'] != row['original_identity'] or row['identity']['client_id'] != row['original_identity']['client_id']:
+        raise ValueError('Scoped recovery identity differs from its original input.')
+    checked_identity(row['identity'])
+    if row.get('route_intent') != message_route_intent(value['plan']['route']['mode']):
+        raise ValueError('Recovery route differs from its frozen Chat plan.')
+    return value
+
+
+def recorded_attempts(state):
+    """Index verified transcript evidence once per observation or admission check."""
+    attempts={}
+    for turn_id,turn in state.get('turns',{}).items():
+        anchor,last=turn['anchor'],turn['last']
+        attempts.setdefault(anchor['entry_id'],[]).append((anchor,last['phase'],last['request_started'],turn_id))
+    for name in ('reader_lifecycle','workspace_lifecycle'):
+        for life in state.get(name,{}).values():
+            binding=life['binding']
+            outcome=life['terminal']['payload']['outcome'] if life['terminal'] else None
+            attempts.setdefault(binding['entry_id'],[]).append((binding,outcome,bool(life['submitted']),None))
+    return attempts
+
+
+def delivery_disagreement(state, attempts, entry, row):
+    """A restored queue cannot erase an original, later attempt or successful terminal."""
+    original=state.get('inputs',{}).get(entry)
+    if original and canonical(original['payload']['input']).decode()!=row['text']:
+        return 'different_original'
+    observed=attempts.get(entry,())
+    if any(binding['attempt']>row['attempt'] for binding,_,_,_ in observed):return 'later_attempt'
+    spent=None
+    for binding,outcome,started,turn_id in observed:
+        current=binding['attempt']==row['attempt']
+        if outcome in ('accepted','proposed') and (not current or row['phase']!='responded'):
+            return 'completed_attempt'
+        # Ordinary delivery writes history before mirroring the terminal to
+        # recovery. An exact submitted attempt may therefore be uncertain even
+        # with an answer on disk. A deliberate later attempt supersedes it.
+        if not current:continue
+        if binding['identity']!=row['identity']:return 'different_attempt_identity'
+        if outcome=='responded' and row['phase']!='responded':
+            if (row['request_started'] and row['turn_id']==turn_id
+                    and row['phase'] in ('submitted','uncertain','cancelled','failed')):
+                return 'response_unacknowledged'
+            return 'completed_attempt'
+        if started and not row['request_started'] and (outcome not in ('cancelled','failed')
+                or row['phase'] in ('held','queued','not_sent')):
+            spent='submission_gap'
+        elif row['phase'] in ('held','queued'):
+            spent='attempt_already_recorded'
+    return spent
+
+
+def _check_token(token):
+    """Use only the caller's pinned generation at the last pre-publication check."""
+    if token is not None:
+        if not isinstance(token,WorkToken):raise TypeError('Expected the originating work token.')
+        token.check()
+
+
 class ChatInputs:
     """One catalog-owned local queue; reopening restores evidence as held, not work.
 
@@ -122,7 +185,7 @@ class ChatInputs:
     version authority; this service never calls a provider. Closing drops volatile
     queue order and releases the owned lease; it does not erase durable input.
     """
-    def __init__(self, catalog, chat_id):
+    def __init__(self, catalog, chat_id, *, _permit=None):
         from aurora_chat_catalog import ChatCatalog
         if not isinstance(catalog,ChatCatalog) or not catalog.allow_settings:
             raise TypeError('Use a ChatCatalog with settings plans enabled.')
@@ -136,6 +199,8 @@ class ChatInputs:
             self.scope=dict(catalog_id=row['catalog_id'],chat_id=chat_id)
             self.root=Path(row['metadata']['slots']['queue']['path'])
             self.path=self.root/'chat-input-recovery.json'
+            if chat_id in catalog._managed and not (self.path.exists() and self.path.with_suffix('.lock').exists()):
+                catalog._authorize_chat(chat_id, 'init_queue', _permit)
             for path in (self.path,self.path.with_suffix('.lock')):
                 if os.path.lexists(path):ordinary(path)
             try:
@@ -147,23 +212,42 @@ class ChatInputs:
                 raise
 
     def _validate_row(self, row):
-        value=decode_input(row['text'],self.scope)
-        if value['message']['identity'] != row['original_identity'] or row['identity']['client_id'] != row['original_identity']['client_id']:
-            raise ValueError('Scoped recovery identity differs from its original input.')
-        checked_identity(row['identity'])
-        if row.get('route_intent') != message_route_intent(value['plan']['route']['mode']):
-            raise ValueError('Recovery route differs from its frozen Chat plan.')
+        validate_stored_input(row,self.scope)
 
     def _ensure(self):
         if self.closed or self.faulted:raise ChatCatalogBlocked('Chat input owner is closed/faulted; reopen to inspect.')
         self.catalog._refresh()
+        self._check_lease()
+
+    def _check_lease(self):
         if _file_id(self.path.with_suffix('.lock'),directory=False)!=self._guard_id:
             raise ChatCatalogBlocked('Chat input lease changed.')
         if os.path.lexists(self.path):ordinary(self.path)
         self._recovery.require_open()
+        if self.chat_id in self.catalog._managed and self._recovery.rows:
+            # A managed task may never roll back to an earlier dispatchable envelope.
+            from aurora_input_recovery import decode_recovery_document, MAX_BYTES, SCHEMA
+            with self.path.open('rb') as stream:
+                saved = decode_recovery_document(stream.read(MAX_BYTES + 1))
+            expected = dict(schema_version=SCHEMA, binding_id=self._recovery.binding_id, rows=self._recovery.rows)
+            if canonical(saved) != canonical(expected):
+                raise ChatCatalogBlocked('Reviewer recovery evidence changed outside its owner.')
 
     def _row(self, entry_id, version=None):
-        self._ensure();row=self._recovery.rows.get(entry_id)
+        self._ensure()
+        return self._lookup(entry_id,version)
+
+    def _row_after_history(self, history, entry_id, version):
+        """Immediately after this Chat's verified read, still under its catalog lock."""
+        if (self.closed or self.faulted or history.closed or history.faulted
+                or history.catalog is not self.catalog or history.scope!=self.scope
+                or self.catalog._inputs.get(self.chat_id) is not self):
+            raise ChatCatalogBlocked('Workspace history and input owners differ or closed.')
+        self._check_lease()
+        return self._lookup(entry_id,version)
+
+    def _lookup(self, entry_id, version):
+        row=self._recovery.rows.get(entry_id)
         if row is None:raise KeyError(entry_id)
         if version is not None and self._recovery.version(entry_id,row)!=version:
             raise ValueError('Input changed or owner restarted; inspect again.')
@@ -227,11 +311,13 @@ class ChatInputs:
                         accepted.add(turn_id)
                 return accepted
 
-    def enqueue(self, text, *, identity, plan, context=None, reader_policy=None, workspace_selection=None, workspace_edit_selection=None, check=lambda:None):
+    def enqueue(self, text, *, identity, plan, context=None, reader_policy=None, workspace_selection=None, workspace_edit_selection=None, check=lambda:None, _permit=None, work_token=None):
         if type(plan) is not ChatSettingsPlan:raise TypeError('Use a frozen ChatSettingsPlan.')
         if reader_policy is not None and workspace_selection is not None:raise ValueError('Choose one explicit reader profile; profiles are not merged.')
         if workspace_edit_selection is not None and workspace_selection is None:raise ValueError('Edit requires an exact workspace read selection.')
         identity=checked_identity(identity);view=checked_plan(plan.to_dict(),self.scope)
+        from aurora_chat_settings import validate_new_effort
+        validate_new_effort(view['effective'])
         if canonical(view) != plan._encoded:raise ValueError('Plan encoding is not canonical.')
         value=dict(schema=INPUT_SCHEMA,scope=deepcopy(self.scope),message=dict(identity=identity,text=text),
                    plan=view,plan_sha256=plan.sha256)
@@ -248,16 +334,28 @@ class ChatInputs:
         key=identity_key(identity);route=message_route_intent(view['route']['mode'])
         with self.catalog._lock:
             self._ensure()
+            self.catalog._authorize_chat(self.chat_id, 'enqueue', _permit)
             duplicate=key in self._recovery.rows or key in self._recovery.tombstones
             if not duplicate:
-                def verify_plan():
+                def verify_plan(*,admitting=False):
                     inherited=view['inherited_snapshot']
                     current=self.catalog.settings.plan(self.chat_id,
                         inherited_values=inherited['values'] if inherited['version'] is not None else None,
                         inherited_version=inherited['version'],request_overrides=view['request_overrides'])
                     if current._encoded!=plan._encoded:raise ValueError('Chat preferences changed; prepare a fresh input plan.')
-                    if context is not None:self.catalog.open_history(self.chat_id).read_context(value['context_reference'])
-                verify_plan();check();self._ensure();verify_plan()
+                    if admitting and self.chat_id not in self.catalog._managed:
+                        # An incomplete restore can drop a row or a compact receipt.
+                        # A retained original still reserves its exact input identity.
+                        from aurora_chat_history import existing_history_state
+                        _,state=existing_history_state(self.catalog,self.chat_id)
+                        if state and key in state['inputs'] and key not in self._recovery.rows and key not in self._recovery.tombstones:
+                            raise ChatCatalogBlocked('Input original retained without its queue receipt. Inspect the original. No readmission.')
+                        if context is not None:
+                            if not state:raise ValueError('Selected Chat context is unavailable.')
+                            selected_context(state,value['context_reference'])
+                    elif context is not None:self.catalog.open_history(self.chat_id).read_context(value['context_reference'])
+                verify_plan();check();self._ensure();verify_plan(admitting=True)
+            _check_token(work_token)
             if duplicate:
                 admitted=self._recovery.admit(wire,identity,route_intent=route)
             else:
@@ -314,7 +412,22 @@ class ChatInputs:
             if 'workspace_edit_task' not in value:raise ValueError('Explicit edit input required.')
             return workspace_attempt(self.scope,value,row,self._recovery.epoch)
 
-    def claim(self, entry_id, version, *, reader_binding=None, workspace_binding=None, workspace_edit_binding=None):
+    def _guard_repeat(self,entry_id,version,*,retry=False,allow_uncertain=False):
+        """Refuse rollback before changing the queue. Managed reviewers own a stricter journal."""
+        if self.chat_id in self.catalog._managed:return
+        from aurora_chat_history import existing_history_state
+        _,state=existing_history_state(self.catalog,self.chat_id)
+        row=self._row(entry_id,version)
+        if state is None:return
+        issue=delivery_disagreement(state,recorded_attempts(state),entry_id,row)
+        if not issue:return
+        if retry and issue=='attempt_already_recorded':return
+        if retry and issue in ('submission_gap','response_unacknowledged'):
+            if allow_uncertain:return
+            raise ValueError('Prior submission evidence requires explicit allow_uncertain. Inspect the original first.')
+        raise ChatCatalogBlocked('Queue and Chat history disagree ('+issue+'). Inspect the original. No repeat delivery.')
+
+    def claim(self, entry_id, version, *, reader_binding=None, workspace_binding=None, workspace_edit_binding=None, _permit=None, work_token=None):
         """Consume only the exact current FIFO head after durable claim publication."""
         if not is_digest(version):raise ValueError('Exact observed recovery entry version required.')
         with self.catalog._lock:
@@ -332,6 +445,9 @@ class ChatInputs:
                 raise ValueError('Exact reader attempt binding required; plain claims cannot consume reader tasks.')
             if self._active_claim is not None or not self._pending or self._pending[0]!=entry_id or row['phase']!='queued':
                 raise ChatCatalogBlocked('Select the queued FIFO head with no active Chat claim.')
+            self.catalog._authorize_chat(self.chat_id, 'claim', _permit)
+            self._guard_repeat(entry_id,version)
+            _check_token(work_token)
             claim=ChatInputClaim(self,entry_id,deepcopy(row['identity']),row['attempt'],reader_binding=expected,workspace_binding=selected_workspace)
             try:
                 accepted=self._recovery.claim([claim.identity])
@@ -344,16 +460,21 @@ class ChatInputs:
             self._pending.popleft();self._active_claim=claim
             return claim
 
-    def cancel(self, entry_id, version):return self._act(entry_id,version,retry=False,allow_uncertain=False)
+    def cancel(self, entry_id, version, *, work_token=None):
+        return self._act(entry_id,version,retry=False,allow_uncertain=False,work_token=work_token)
 
-    def retry(self, entry_id, version, *, allow_uncertain=False):
-        return self._act(entry_id,version,retry=True,allow_uncertain=allow_uncertain)
+    def retry(self, entry_id, version, *, allow_uncertain=False, work_token=None):
+        return self._act(entry_id,version,retry=True,allow_uncertain=allow_uncertain,work_token=work_token)
 
-    def _act(self, entry_id, version, *, retry, allow_uncertain):
+    def _act(self, entry_id, version, *, retry, allow_uncertain, _permit=None, work_token=None):
         if not is_digest(version):raise ValueError('Exact observed recovery entry version required.')
         if type(allow_uncertain) is not bool:raise ValueError('Uncertain retry acknowledgement must be Boolean.')
         with self.catalog._lock:
-            self._row(entry_id,version)
+            row=self._row(entry_id,version)
+            self.catalog._authorize_chat(self.chat_id, 'requeue' if retry else 'cancel', _permit)
+            if retry and row['phase'] in ('held','uncertain','cancelled','failed','not_sent'):
+                self._guard_repeat(entry_id,version,retry=True,allow_uncertain=allow_uncertain)
+            _check_token(work_token)
             try:
                 row=self._recovery.act(entry_id,version,retry=retry,allow_uncertain=allow_uncertain,route_intent_supported=True)
                 self._pending=deque(k for k in self._pending if k!=entry_id)
@@ -387,20 +508,24 @@ class ChatInputClaim:
     def workspace_binding(self):
         return json.loads(self._workspace_binding)
 
-    def check(self):
+    def check(self, *, expected_version=None):
         with self.owner.catalog._lock:
-            row=self.owner._row(self.entry_id)
-            if (self.closed or self.owner._active_claim is not self or row['identity']!=self.identity
-                    or row['attempt']!=self.attempt):
-                raise ChatCatalogBlocked('Chat claim expired or changed.')
-            value=decode_input(row['text'],self.owner.scope)
-            if self.workspace_edit!=('workspace_edit_task' in value) or self._workspace_edit_task!=canonical(value.get('workspace_edit_task')):
-                raise ChatCatalogBlocked('Claim edit selection/profile changed.')
-            expected=(reader_attempt(self.owner.scope,value,row,self.owner._recovery.epoch) if 'reader_task' in value else None)
-            if canonical(expected)!=self._reader_binding:raise ChatCatalogBlocked('Reader claim scope/owner changed.')
-            expected_workspace=(workspace_attempt(self.owner.scope,value,row,self.owner._recovery.epoch) if 'workspace_task' in value else None)
-            if canonical(expected_workspace)!=self._workspace_binding:raise ChatCatalogBlocked('Workspace claim scope/owner changed.')
+            row=self.owner._row(self.entry_id,expected_version)
+            self._validate_claim(row)
             return row
+
+    def _validate_claim(self, row):
+        """Validate an exact, version-checked row under this claim owner's lock."""
+        if (self.closed or self.owner._active_claim is not self or row['identity']!=self.identity
+                or row['attempt']!=self.attempt):
+            raise ChatCatalogBlocked('Chat claim expired or changed.')
+        value=decode_input(row['text'],self.owner.scope)
+        if self.workspace_edit!=('workspace_edit_task' in value) or self._workspace_edit_task!=canonical(value.get('workspace_edit_task')):
+            raise ChatCatalogBlocked('Claim edit selection/profile changed.')
+        expected=(reader_attempt(self.owner.scope,value,row,self.owner._recovery.epoch) if 'reader_task' in value else None)
+        if canonical(expected)!=self._reader_binding:raise ChatCatalogBlocked('Reader claim scope/owner changed.')
+        expected_workspace=(workspace_attempt(self.owner.scope,value,row,self.owner._recovery.epoch) if 'workspace_task' in value else None)
+        if canonical(expected_workspace)!=self._workspace_binding:raise ChatCatalogBlocked('Workspace claim scope/owner changed.')
 
     def delivery(self, references, phase, turn_id, sequence, request_started):
         with self.owner.catalog._lock:

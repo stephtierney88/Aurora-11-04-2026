@@ -1,576 +1,576 @@
 # Aurora 2 Runtime Generated Call Tree
 
-## `execute_command_entry` `L35670`
+## `execute_command_entry` `L35677`
 
 - Domain: Command Intake / Dispatch
 - Summary: Preserve request identity and full results on queued and urgent paths.
 - Internal calls:
-  - `handle_commands` `L37814`
-    - `display_message` `L46484`
-    - `execute_desktop_command` `L38400`
-    - `execute_registered_setting_command` `L1809`
-    - `execute_runtime_lock_command` `L1874`
-    - `get_last_command_value` `L27463`
-    - `get_last_key_value` `L27454`
-    - `is_agent_running` `L27436`
-    - `prepare_command_batch` `L6227`
-    - `request_screenshot_capture_command` `L41823`
-    - `set_last_command_value` `L27467`
+  - `handle_commands` `L37823`
+    - `display_message` `L46514`
+    - `execute_desktop_command` `L38409`
+    - `execute_registered_setting_command` `L1810`
+    - `execute_runtime_lock_command` `L1875`
+    - `get_last_command_value` `L27470`
+    - `get_last_key_value` `L27461`
+    - `is_agent_running` `L27443`
+    - `prepare_command_batch` `L6230`
+    - `request_screenshot_capture_command` `L41832`
+    - `set_last_command_value` `L27474`
 
-## `cancel_active_work_command` `L45337`
+## `cancel_active_work_command` `L45367`
 
 - Domain: Command Intake / Dispatch
 - Summary: No docstring summary.
 - Internal calls:
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `cancel_capture_requests` `L7384`
-    - `clear_turn_scheduler_command_result_pending` `L7511`
-    - `mirror_capture_service_state` `L7362`
-  - `cancel_command_inputs` `L38262`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `cancel_capture_requests` `L7387`
+    - `clear_turn_scheduler_command_result_pending` `L7514`
+    - `mirror_capture_service_state` `L7365`
+  - `cancel_command_inputs` `L38271`
 
-## `persist_runtime_capture` `L47894`
+## `persist_runtime_capture` `L47930`
 
 - Domain: Other
 - Summary: Publish one artifact and its exact acquisition identity, then acknowledge.
 - Internal calls:
-  - `build_image_context_capture_reason` `L3537`
-    - `normalize_text_content` `L3050`
-  - `compute_image_fingerprint` `L3444`
-  - `get_image_context_sidecar_path` `L3483`
-    - `_image_context_image_id_from_path` `L3476`
-  - `mirror_capture_service_state` `L7362`
-    - `set_runtime_value` `L6544`
-  - `register_turn_scheduler_capture` `L7523`
-    - `compute_image_fingerprint` `L3444`
-    - `normalize_text_content` `L3050`
-    - `set_runtime_value` `L6544`
-  - `remember_screenshot_persist_result` `L30040`
-    - `get_unchanged_screenshot_persist_interval` `L30013`
-    - `normalize_text_content` `L3050`
-    - `set_runtime_value` `L6544`
-  - `set_image_timestamp_value` `L27481`
-  - `set_runtime_value` `L6544`
-  - `write_image_context_sidecar` `L3557`
-    - `_image_context_image_id_from_path` `L3476`
-    - `append_runtime_feedback` `L6733`
-    - `build_image_context_capture_reason` `L3537`
-    - `get_image_context_sidecar_path` `L3483`
-    - `normalize_text_content` `L3050`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
+  - `build_image_context_capture_reason` `L3538`
+    - `normalize_text_content` `L3051`
+  - `compute_image_fingerprint` `L3445`
+  - `get_image_context_sidecar_path` `L3484`
+    - `_image_context_image_id_from_path` `L3477`
+  - `mirror_capture_service_state` `L7365`
+    - `set_runtime_value` `L6547`
+  - `register_turn_scheduler_capture` `L7526`
+    - `compute_image_fingerprint` `L3445`
+    - `normalize_text_content` `L3051`
+    - `set_runtime_value` `L6547`
+  - `remember_screenshot_persist_result` `L30047`
+    - `get_unchanged_screenshot_persist_interval` `L30020`
+    - `normalize_text_content` `L3051`
+    - `set_runtime_value` `L6547`
+  - `set_image_timestamp_value` `L27488`
+  - `set_runtime_value` `L6547`
+  - `write_image_context_sidecar` `L3558`
+    - `_image_context_image_id_from_path` `L3477`
+    - `append_runtime_feedback` `L6736`
+    - `build_image_context_capture_reason` `L3538`
+    - `get_image_context_sidecar_path` `L3484`
+    - `normalize_text_content` `L3051`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
 
-## `drain_runtime_command_results` `L48003`
+## `drain_runtime_command_results` `L48039`
 
 - Domain: Command Intake / Dispatch
 - Summary: No docstring summary.
 - Internal calls:
-  - `ingest_command_result` `L36316`
-    - `append_command_drip_item` `L33895`
-    - `append_recent_action_intent` `L33785`
-    - `append_recent_executed_action` `L34535`
-    - `append_runtime_feedback` `L6733`
-    - `build_command_drip_item` `L33866`
-    - `display_message` `L46484`
-    - `get_last_command_value` `L27463`
-    - `get_last_key_value` `L27454`
-    - `normalize_text_content` `L3050`
-    - `record_mutation_terminal_result` `L25837`
-    - `sanitize_sensitive_command_text` `L2514`
-    - `sanitize_sensitive_payload` `L2532`
-    - `set_last_command_value` `L27467`
-    - `set_last_key_value` `L27458`
-    - `set_runtime_value` `L6544`
-    - `summarize_command_batch` `L30377`
-    - `summarize_runtime_text` `L3174`
-    - `write_command_execution_log` `L25684`
-  - `publish_batch_observation` `L7490`
-    - `get_demand_capture_settle_seconds` `L7335`
-    - `mark_turn_scheduler_command_result_pending` `L7466`
-    - `set_runtime_value` `L6544`
-  - `should_request_turn_after_command_result` `L7548`
-    - `normalize_text_content` `L3050`
-    - `split_commands_preserving_parentheses` `L37792`
-  - `update_pinned_information` `L37154`
-    - `build_completed_goal_projection` `L3142`
-    - `build_journal_projection` `L3066`
-    - `construct_hierarchical_tasks_text` `L36958`
-    - `get_chat_history_store` `L26956`
-    - `normalize_memory_item` `L33183`
-    - `project_apriority_entries` `L34342`
-    - `project_horizon_entries` `L3110`
-    - `publish_chat_history` `L26990`
-  - `write_control_panel_state_snapshot` `L25646`
-    - `_write_control_panel_json` `L25634`
-    - `append_runtime_feedback` `L6733`
-    - `build_control_panel_state_snapshot` `L25611`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
+  - `ingest_command_result` `L36323`
+    - `append_command_drip_item` `L33902`
+    - `append_recent_action_intent` `L33792`
+    - `append_recent_executed_action` `L34542`
+    - `append_runtime_feedback` `L6736`
+    - `build_command_drip_item` `L33873`
+    - `display_message` `L46514`
+    - `get_last_command_value` `L27470`
+    - `get_last_key_value` `L27461`
+    - `normalize_text_content` `L3051`
+    - `record_mutation_terminal_result` `L25844`
+    - `sanitize_sensitive_command_text` `L2515`
+    - `sanitize_sensitive_payload` `L2533`
+    - `set_last_command_value` `L27474`
+    - `set_last_key_value` `L27465`
+    - `set_runtime_value` `L6547`
+    - `summarize_command_batch` `L30384`
+    - `summarize_runtime_text` `L3175`
+    - `write_command_execution_log` `L25691`
+  - `publish_batch_observation` `L7493`
+    - `get_demand_capture_settle_seconds` `L7338`
+    - `mark_turn_scheduler_command_result_pending` `L7469`
+    - `set_runtime_value` `L6547`
+  - `should_request_turn_after_command_result` `L7551`
+    - `normalize_text_content` `L3051`
+    - `split_commands_preserving_parentheses` `L37801`
+  - `update_pinned_information` `L37161`
+    - `build_completed_goal_projection` `L3143`
+    - `build_journal_projection` `L3067`
+    - `construct_hierarchical_tasks_text` `L36965`
+    - `get_chat_history_store` `L26963`
+    - `normalize_memory_item` `L33190`
+    - `project_apriority_entries` `L34349`
+    - `project_horizon_entries` `L3111`
+    - `publish_chat_history` `L26997`
+  - `write_control_panel_state_snapshot` `L25653`
+    - `_write_control_panel_json` `L25641`
+    - `append_runtime_feedback` `L6736`
+    - `build_control_panel_state_snapshot` `L25614`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
 
-## `drain_runtime_processed_capture` `L47951`
+## `drain_runtime_processed_capture` `L47987`
 
 - Domain: Worker Lifecycle / Shutdown
 - Summary: No docstring summary.
 - Internal calls:
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `compute_image_object_fingerprint` `L3462`
-  - `drain_queue_latest` `L26262`
-  - `mirror_capture_service_state` `L7362`
-    - `set_runtime_value` `L6544`
-  - `persist_runtime_capture` `L47894`
-    - `build_image_context_capture_reason` `L3537`
-    - `compute_image_fingerprint` `L3444`
-    - `get_image_context_sidecar_path` `L3483`
-    - `mirror_capture_service_state` `L7362`
-    - `register_turn_scheduler_capture` `L7523`
-    - `remember_screenshot_persist_result` `L30040`
-    - `set_image_timestamp_value` `L27481`
-    - `set_runtime_value` `L6544`
-    - `write_image_context_sidecar` `L3557`
-  - `remember_screenshot_persist_result` `L30040`
-    - `get_unchanged_screenshot_persist_interval` `L30013`
-    - `normalize_text_content` `L3050`
-    - `set_runtime_value` `L6544`
-  - `should_persist_processed_screenshot` `L30020`
-    - `get_unchanged_screenshot_persist_interval` `L30013`
-    - `normalize_text_content` `L3050`
-  - `store_image` `L33004`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `compute_image_object_fingerprint` `L3463`
+  - `drain_queue_latest` `L26269`
+  - `mirror_capture_service_state` `L7365`
+    - `set_runtime_value` `L6547`
+  - `persist_runtime_capture` `L47930`
+    - `build_image_context_capture_reason` `L3538`
+    - `compute_image_fingerprint` `L3445`
+    - `get_image_context_sidecar_path` `L3484`
+    - `mirror_capture_service_state` `L7365`
+    - `register_turn_scheduler_capture` `L7526`
+    - `remember_screenshot_persist_result` `L30047`
+    - `set_image_timestamp_value` `L27488`
+    - `set_runtime_value` `L6547`
+    - `write_image_context_sidecar` `L3558`
+  - `remember_screenshot_persist_result` `L30047`
+    - `get_unchanged_screenshot_persist_interval` `L30020`
+    - `normalize_text_content` `L3051`
+    - `set_runtime_value` `L6547`
+  - `should_persist_processed_screenshot` `L30027`
+    - `get_unchanged_screenshot_persist_interval` `L30020`
+    - `normalize_text_content` `L3051`
+  - `store_image` `L33011`
 
-## `service_runtime_control_during_model_wait` `L2670`
+## `service_runtime_control_during_model_wait` `L2671`
 
 - Domain: Startup / Config / Modes
 - Summary: Service ingress/receipts without recursively scheduling another model turn.
 - Internal calls:
-  - `drain_runtime_command_results` `L48003`
-    - `ingest_command_result` `L36316`
-    - `publish_batch_observation` `L7490`
-    - `should_request_turn_after_command_result` `L7548`
-    - `update_pinned_information` `L37154`
-    - `write_control_panel_state_snapshot` `L25646`
-  - `drain_runtime_processed_capture` `L47951`
-    - `append_runtime_feedback` `L6733`
-    - `compute_image_object_fingerprint` `L3462`
-    - `drain_queue_latest` `L26262`
-    - `mirror_capture_service_state` `L7362`
-    - `persist_runtime_capture` `L47894`
-    - `remember_screenshot_persist_result` `L30040`
-    - `should_persist_processed_screenshot` `L30020`
-    - `store_image` `L33004`
-  - `poll_external_reply_bridges` `L26237`
-    - `ingest_external_drop_file` `L25889`
-    - `poll_external_inbox_messages` `L25919`
-  - `write_control_panel_state_snapshot` `L25646`
-    - `_write_control_panel_json` `L25634`
-    - `append_runtime_feedback` `L6733`
-    - `build_control_panel_state_snapshot` `L25611`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
+  - `drain_runtime_command_results` `L48039`
+    - `ingest_command_result` `L36323`
+    - `publish_batch_observation` `L7493`
+    - `should_request_turn_after_command_result` `L7551`
+    - `update_pinned_information` `L37161`
+    - `write_control_panel_state_snapshot` `L25653`
+  - `drain_runtime_processed_capture` `L47987`
+    - `append_runtime_feedback` `L6736`
+    - `compute_image_object_fingerprint` `L3463`
+    - `drain_queue_latest` `L26269`
+    - `mirror_capture_service_state` `L7365`
+    - `persist_runtime_capture` `L47930`
+    - `remember_screenshot_persist_result` `L30047`
+    - `should_persist_processed_screenshot` `L30027`
+    - `store_image` `L33011`
+  - `poll_external_reply_bridges` `L26244`
+    - `ingest_external_drop_file` `L25896`
+    - `poll_external_inbox_messages` `L25926`
+  - `write_control_panel_state_snapshot` `L25653`
+    - `_write_control_panel_json` `L25641`
+    - `append_runtime_feedback` `L6736`
+    - `build_control_panel_state_snapshot` `L25614`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
 
-## `post_openai_model_request` `L2700`
+## `post_openai_model_request` `L2701`
 
 - Domain: Startup / Config / Modes
 - Summary: No docstring summary.
 - Internal calls:
-  - `current_turn_auth_mode` `L2681`
-  - `update_auth_runtime_state` `L2553`
-    - `normalize_auth_mode` `L1664`
-    - `normalize_text_content` `L3050`
-  - `validate_message_route_permission` `L2687`
-    - `is_operator_authorized` `L2415`
-    - `require_runtime_setting_unlocked` `L1715`
-  - `write_chat_history_log` `L25710`
-    - `safe_print` `L30073`
-    - `sanitize_sensitive_record` `L2546`
+  - `current_turn_auth_mode` `L2682`
+  - `update_auth_runtime_state` `L2554`
+    - `normalize_auth_mode` `L1665`
+    - `normalize_text_content` `L3051`
+  - `validate_message_route_permission` `L2688`
+    - `is_operator_authorized` `L2416`
+    - `require_runtime_setting_unlocked` `L1716`
+  - `write_chat_history_log` `L25717`
+    - `safe_print` `L30080`
+    - `sanitize_sensitive_record` `L2547`
 
-## `main` `L48023`
+## `main` `L48059`
 
 - Domain: Worker Lifecycle / Shutdown
 - Summary: No docstring summary.
 - Internal calls:
-  - `Context` `L47360`
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `drain_runtime_command_results` `L48003`
-    - `ingest_command_result` `L36316`
-    - `publish_batch_observation` `L7490`
-    - `should_request_turn_after_command_result` `L7548`
-    - `update_pinned_information` `L37154`
-    - `write_control_panel_state_snapshot` `L25646`
-  - `drain_runtime_processed_capture` `L47951`
-    - `append_runtime_feedback` `L6733`
-    - `compute_image_object_fingerprint` `L3462`
-    - `drain_queue_latest` `L26262`
-    - `mirror_capture_service_state` `L7362`
-    - `persist_runtime_capture` `L47894`
-    - `remember_screenshot_persist_result` `L30040`
-    - `should_persist_processed_screenshot` `L30020`
-    - `store_image` `L33004`
-  - `enqueue_or_execute_command` `L35687`
-    - `execute_command_entry` `L35670`
-    - `ingest_command_result` `L36316`
-    - `is_urgent_control_command` `L35659`
-    - `prepare_command_batch` `L6227`
-    - `publish_batch_observation` `L7490`
-  - `ensure_episodic_memory_store` `L6749`
-  - `ensure_external_bridge_files` `L25732`
-  - `get_input_queue_store` `L27358`
-  - `get_input_recovery` `L27362`
-  - `ingest_command_result` `L36316`
-    - `append_command_drip_item` `L33895`
-    - `append_recent_action_intent` `L33785`
-    - `append_recent_executed_action` `L34535`
-    - `append_runtime_feedback` `L6733`
-    - `build_command_drip_item` `L33866`
-    - `display_message` `L46484`
-    - `get_last_command_value` `L27463`
-    - `get_last_key_value` `L27454`
-    - `normalize_text_content` `L3050`
-    - `record_mutation_terminal_result` `L25837`
-    - `sanitize_sensitive_command_text` `L2514`
-    - `sanitize_sensitive_payload` `L2532`
-    - `set_last_command_value` `L27467`
-    - `set_last_key_value` `L27458`
-    - `set_runtime_value` `L6544`
-    - `summarize_command_batch` `L30377`
-    - `summarize_runtime_text` `L3174`
-    - `write_command_execution_log` `L25684`
-  - `initialize_application` `L30126`
-    - `append_runtime_feedback` `L6733`
-    - `initialize_application.<locals>.read_text_file` `L30129`
-    - `initiate_and_handoff` `L30194`
-    - `send_prompt_to_chatgpt` `L32117`
-    - `set_runtime_value` `L6544`
-    - `update_chat_history` `L32845`
-  - `initialize_episodic_memory_runtime_state` `L6937`
-    - `_apply_episodic_snapshot_runtime_record` `L6919`
-    - `_get_episodic_embedding_cache_entry_count` `L6842`
-    - `set_runtime_value` `L6544`
-  - `initialize_game_profile_runtime_state` `L6741`
-    - `set_runtime_value` `L6544`
-  - `initialize_overlay` `L31018`
-    - `build_frame_overlay` `L31005`
-  - `initialize_smoke_test_state` `L35214`
-  - `initialize_turn_scheduler_runtime_state` `L7186`
-    - `refresh_turn_scheduler_profile_state` `L7175`
-    - `set_runtime_value` `L6544`
-  - `is_agent_running` `L27436`
-  - `is_command` `L37512`
-    - `is_known_command` `L37747`
-  - `launch_control_panel` `L41200`
-    - `append_runtime_feedback` `L6733`
-    - `get_control_panel_process_status` `L1644`
-    - `write_pid_file` `L1625`
-  - `load_external_bridge_state` `L25740`
-    - `create_default_external_bridge_state` `L2976`
-    - `ensure_external_bridge_files` `L25732`
-  - `load_font` `L29861`
-  - `maybe_run_due_inference_turn` `L31819`
-    - `evaluate_turn_scheduler` `L7741`
-    - `get_input_queue_store` `L27358`
-    - `handle_queued_input` `L31708`
-    - `normalize_text_content` `L3050`
-    - `set_runtime_value` `L6544`
-  - `maybe_run_smoke_test_step` `L35230`
-    - `append_runtime_feedback` `L6733`
-    - `approve_pending_command` `L45517`
-    - `build_smoke_test_model_command_script` `L35002`
-    - `classify_smoke_test_screen_state` `L35154`
-    - `get_active_game_profile_label` `L6685`
-    - `get_latest_runtime_screenshot_path` `L35064`
-    - `get_pending_command_store` `L26996`
-    - `get_point_xy` `L30362`
-    - `get_window_client_center` `L26373`
-    - `locate_emulator_focus_point` `L35081`
-    - `merge_recent_context_items` `L34131`
-    - `route_assistant_commands` `L36020`
-    - `set_agent_running` `L27440`
-    - `set_runtime_value` `L6544`
-    - `write_command_execution_log` `L25684`
-  - `maybe_write_periodic_episodic_snapshot` `L28217`
-    - `append_episodic_snapshot` `L28163`
-  - `mirror_capture_service_state` `L7362`
-    - `set_runtime_value` `L6544`
-  - `monitor_and_restart_processes` `L47406`
-    - `safe_print` `L30073`
-    - `set_runtime_value` `L6544`
-    - `start_process` `L47333`
-  - `normalize_action_mode` `L6133`
-    - `normalize_memory_item` `L33183`
-  - `poll_external_reply_bridges` `L26237`
-    - `ingest_external_drop_file` `L25889`
-    - `poll_external_inbox_messages` `L25919`
-  - `release_windows_single_instance_mutex` `L1591`
-  - `remove_pid_file` `L1631`
-    - `read_pid_file` `L1617`
-  - `safe_print` `L30073`
-  - `set_agent_running` `L27440`
-    - `cancel_capture_requests` `L7384`
-    - `cancel_command_inputs` `L38262`
-  - `set_execution_mode` `L41265`
-    - `append_runtime_feedback` `L6733`
-    - `require_runtime_setting_unlocked` `L1715`
-  - `set_runtime_value` `L6544`
-  - `start_process` `L47333`
-    - `start_process.<locals>.ThreadWorker` `L47337`
-  - `summarize_runtime_text` `L3174`
-    - `normalize_text_content` `L3050`
-  - `terminate_launched_control_panel` `L41230`
-    - `remove_pid_file` `L1631`
-  - `tick_execution_recording` `L29952`
-  - `update_pinned_information` `L37154`
-    - `build_completed_goal_projection` `L3142`
-    - `build_journal_projection` `L3066`
-    - `construct_hierarchical_tasks_text` `L36958`
-    - `get_chat_history_store` `L26956`
-    - `normalize_memory_item` `L33183`
-    - `project_apriority_entries` `L34342`
-    - `project_horizon_entries` `L3110`
-    - `publish_chat_history` `L26990`
-  - `write_control_panel_state_snapshot` `L25646`
-    - `_write_control_panel_json` `L25634`
-    - `append_runtime_feedback` `L6733`
-    - `build_control_panel_state_snapshot` `L25611`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
-  - `write_pid_file` `L1625`
+  - `Context` `L47396`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `drain_runtime_command_results` `L48039`
+    - `ingest_command_result` `L36323`
+    - `publish_batch_observation` `L7493`
+    - `should_request_turn_after_command_result` `L7551`
+    - `update_pinned_information` `L37161`
+    - `write_control_panel_state_snapshot` `L25653`
+  - `drain_runtime_processed_capture` `L47987`
+    - `append_runtime_feedback` `L6736`
+    - `compute_image_object_fingerprint` `L3463`
+    - `drain_queue_latest` `L26269`
+    - `mirror_capture_service_state` `L7365`
+    - `persist_runtime_capture` `L47930`
+    - `remember_screenshot_persist_result` `L30047`
+    - `should_persist_processed_screenshot` `L30027`
+    - `store_image` `L33011`
+  - `enqueue_or_execute_command` `L35694`
+    - `execute_command_entry` `L35677`
+    - `ingest_command_result` `L36323`
+    - `is_urgent_control_command` `L35666`
+    - `prepare_command_batch` `L6230`
+    - `publish_batch_observation` `L7493`
+  - `ensure_episodic_memory_store` `L6752`
+  - `ensure_external_bridge_files` `L25739`
+  - `get_input_queue_store` `L27365`
+  - `get_input_recovery` `L27369`
+  - `ingest_command_result` `L36323`
+    - `append_command_drip_item` `L33902`
+    - `append_recent_action_intent` `L33792`
+    - `append_recent_executed_action` `L34542`
+    - `append_runtime_feedback` `L6736`
+    - `build_command_drip_item` `L33873`
+    - `display_message` `L46514`
+    - `get_last_command_value` `L27470`
+    - `get_last_key_value` `L27461`
+    - `normalize_text_content` `L3051`
+    - `record_mutation_terminal_result` `L25844`
+    - `sanitize_sensitive_command_text` `L2515`
+    - `sanitize_sensitive_payload` `L2533`
+    - `set_last_command_value` `L27474`
+    - `set_last_key_value` `L27465`
+    - `set_runtime_value` `L6547`
+    - `summarize_command_batch` `L30384`
+    - `summarize_runtime_text` `L3175`
+    - `write_command_execution_log` `L25691`
+  - `initialize_application` `L30133`
+    - `append_runtime_feedback` `L6736`
+    - `initialize_application.<locals>.read_text_file` `L30136`
+    - `initiate_and_handoff` `L30201`
+    - `send_prompt_to_chatgpt` `L32124`
+    - `set_runtime_value` `L6547`
+    - `update_chat_history` `L32852`
+  - `initialize_episodic_memory_runtime_state` `L6940`
+    - `_apply_episodic_snapshot_runtime_record` `L6922`
+    - `_get_episodic_embedding_cache_entry_count` `L6845`
+    - `set_runtime_value` `L6547`
+  - `initialize_game_profile_runtime_state` `L6744`
+    - `set_runtime_value` `L6547`
+  - `initialize_overlay` `L31025`
+    - `build_frame_overlay` `L31012`
+  - `initialize_smoke_test_state` `L35221`
+  - `initialize_turn_scheduler_runtime_state` `L7189`
+    - `refresh_turn_scheduler_profile_state` `L7178`
+    - `set_runtime_value` `L6547`
+  - `is_agent_running` `L27443`
+  - `is_command` `L37519`
+    - `is_known_command` `L37756`
+  - `launch_control_panel` `L41209`
+    - `append_runtime_feedback` `L6736`
+    - `get_control_panel_process_status` `L1645`
+    - `write_pid_file` `L1626`
+  - `load_external_bridge_state` `L25747`
+    - `create_default_external_bridge_state` `L2977`
+    - `ensure_external_bridge_files` `L25739`
+  - `load_font` `L29868`
+  - `maybe_run_due_inference_turn` `L31826`
+    - `evaluate_turn_scheduler` `L7744`
+    - `get_input_queue_store` `L27365`
+    - `handle_queued_input` `L31715`
+    - `normalize_text_content` `L3051`
+    - `set_runtime_value` `L6547`
+  - `maybe_run_smoke_test_step` `L35237`
+    - `append_runtime_feedback` `L6736`
+    - `approve_pending_command` `L45547`
+    - `build_smoke_test_model_command_script` `L35009`
+    - `classify_smoke_test_screen_state` `L35161`
+    - `get_active_game_profile_label` `L6688`
+    - `get_latest_runtime_screenshot_path` `L35071`
+    - `get_pending_command_store` `L27003`
+    - `get_point_xy` `L30369`
+    - `get_window_client_center` `L26380`
+    - `locate_emulator_focus_point` `L35088`
+    - `merge_recent_context_items` `L34138`
+    - `route_assistant_commands` `L36027`
+    - `set_agent_running` `L27447`
+    - `set_runtime_value` `L6547`
+    - `write_command_execution_log` `L25691`
+  - `maybe_write_periodic_episodic_snapshot` `L28224`
+    - `append_episodic_snapshot` `L28170`
+  - `mirror_capture_service_state` `L7365`
+    - `set_runtime_value` `L6547`
+  - `monitor_and_restart_processes` `L47442`
+    - `safe_print` `L30080`
+    - `set_runtime_value` `L6547`
+    - `start_process` `L47369`
+  - `normalize_action_mode` `L6136`
+    - `normalize_memory_item` `L33190`
+  - `poll_external_reply_bridges` `L26244`
+    - `ingest_external_drop_file` `L25896`
+    - `poll_external_inbox_messages` `L25926`
+  - `release_windows_single_instance_mutex` `L1592`
+  - `remove_pid_file` `L1632`
+    - `read_pid_file` `L1618`
+  - `safe_print` `L30080`
+  - `set_agent_running` `L27447`
+    - `cancel_capture_requests` `L7387`
+    - `cancel_command_inputs` `L38271`
+  - `set_execution_mode` `L41274`
+    - `append_runtime_feedback` `L6736`
+    - `require_runtime_setting_unlocked` `L1716`
+  - `set_runtime_value` `L6547`
+  - `start_process` `L47369`
+    - `start_process.<locals>.ThreadWorker` `L47373`
+  - `summarize_runtime_text` `L3175`
+    - `normalize_text_content` `L3051`
+  - `terminate_launched_control_panel` `L41239`
+    - `remove_pid_file` `L1632`
+  - `tick_execution_recording` `L29959`
+  - `update_pinned_information` `L37161`
+    - `build_completed_goal_projection` `L3143`
+    - `build_journal_projection` `L3067`
+    - `construct_hierarchical_tasks_text` `L36965`
+    - `get_chat_history_store` `L26963`
+    - `normalize_memory_item` `L33190`
+    - `project_apriority_entries` `L34349`
+    - `project_horizon_entries` `L3111`
+    - `publish_chat_history` `L26997`
+  - `write_control_panel_state_snapshot` `L25653`
+    - `_write_control_panel_json` `L25641`
+    - `append_runtime_feedback` `L6736`
+    - `build_control_panel_state_snapshot` `L25614`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
+  - `write_pid_file` `L1626`
 
-## `handle_commands` `L37814`
+## `handle_commands` `L37823`
 
 - Domain: Command Intake / Dispatch
 - Summary: No docstring summary.
 - Internal calls:
-  - `display_message` `L46484`
-    - `print_console_safe` `L46473`
-  - `execute_desktop_command` `L38400`
-    - `desktop_command_arguments` `L38158`
-    - `display_message` `L46484`
-  - `execute_registered_setting_command` `L1809`
-    - `display_message` `L46484`
-    - `observe_registered_setting` `L1802`
-  - `execute_runtime_lock_command` `L1874`
-    - `build_registered_settings_runtime_state` `L1722`
-  - `get_last_command_value` `L27463`
-  - `get_last_key_value` `L27454`
-  - `is_agent_running` `L27436`
-  - `prepare_command_batch` `L6227`
-    - `desktop_command_arguments` `L38158`
-    - `expand_structured_memory_command` `L6494`
-    - `is_unprefixed_gameboy_command` `L6382`
-    - `is_unprefixed_pyag_command` `L6394`
-    - `normalize_action_mode` `L6133`
-    - `parse_command_signature` `L6484`
-    - `resolve_desktop_action_context` `L38130`
-  - `request_screenshot_capture_command` `L41823`
-    - `build_queue_next_action_runtime_cue` `L41957`
-    - `build_turn_scheduler_summary` `L7207`
-    - `display_message` `L46484`
-    - `get_demand_capture_settle_seconds` `L7335`
-    - `mark_turn_scheduler_command_result_pending` `L7466`
-    - `normalize_text_content` `L3050`
-    - `request_demand_capture` `L7421`
-  - `set_last_command_value` `L27467`
+  - `display_message` `L46514`
+    - `print_console_safe` `L46503`
+  - `execute_desktop_command` `L38409`
+    - `desktop_command_arguments` `L38167`
+    - `display_message` `L46514`
+  - `execute_registered_setting_command` `L1810`
+    - `display_message` `L46514`
+    - `observe_registered_setting` `L1803`
+  - `execute_runtime_lock_command` `L1875`
+    - `build_registered_settings_runtime_state` `L1723`
+  - `get_last_command_value` `L27470`
+  - `get_last_key_value` `L27461`
+  - `is_agent_running` `L27443`
+  - `prepare_command_batch` `L6230`
+    - `desktop_command_arguments` `L38167`
+    - `expand_structured_memory_command` `L6497`
+    - `is_unprefixed_gameboy_command` `L6385`
+    - `is_unprefixed_pyag_command` `L6397`
+    - `normalize_action_mode` `L6136`
+    - `parse_command_signature` `L6487`
+    - `resolve_desktop_action_context` `L38139`
+  - `request_screenshot_capture_command` `L41832`
+    - `build_queue_next_action_runtime_cue` `L41966`
+    - `build_turn_scheduler_summary` `L7210`
+    - `display_message` `L46514`
+    - `get_demand_capture_settle_seconds` `L7338`
+    - `mark_turn_scheduler_command_result_pending` `L7469`
+    - `normalize_text_content` `L3051`
+    - `request_demand_capture` `L7424`
+  - `set_last_command_value` `L27474`
 
-## `poll_external_inbox_messages` `L25919`
+## `poll_external_inbox_messages` `L25926`
 
 - Domain: External Operator Bridge
 - Summary: Allow control reentry without rereading work or durably skipping unfinished input.
 - Internal calls:
-  - `_poll_external_inbox_batch` `L25944`
-    - `append_runtime_feedback` `L6733`
-    - `can_dispatch_external_raw_command` `L6283`
-    - `enqueue_or_execute_command` `L35687`
-    - `ensure_external_bridge_files` `L25732`
-    - `get_command_name_key` `L6176`
-    - `get_mutation_admission_journal` `L25794`
-    - `is_external_mutation_command` `L25817`
-    - `normalize_text_content` `L3050`
-    - `prepare_command_batch` `L6227`
-    - `queue_recoverable_input` `L27400`
-    - `record_mutation_terminal_result` `L25837`
-    - `sanitize_sensitive_command_text` `L2514`
-    - `summarize_runtime_text` `L3174`
-    - `touch_last_interaction` `L27449`
-    - `write_command_execution_log` `L25684`
-    - `write_external_bridge_log` `L25774`
-    - `write_mutation_decision_command_receipt` `L25827`
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `save_external_bridge_state` `L25758`
-    - `ensure_external_bridge_files` `L25732`
+  - `_poll_external_inbox_batch` `L25951`
+    - `append_runtime_feedback` `L6736`
+    - `can_dispatch_external_raw_command` `L6286`
+    - `enqueue_or_execute_command` `L35694`
+    - `ensure_external_bridge_files` `L25739`
+    - `get_command_name_key` `L6179`
+    - `get_mutation_admission_journal` `L25801`
+    - `is_external_mutation_command` `L25824`
+    - `normalize_text_content` `L3051`
+    - `prepare_command_batch` `L6230`
+    - `queue_recoverable_input` `L27407`
+    - `record_mutation_terminal_result` `L25844`
+    - `sanitize_sensitive_command_text` `L2515`
+    - `summarize_runtime_text` `L3175`
+    - `touch_last_interaction` `L27456`
+    - `write_command_execution_log` `L25691`
+    - `write_external_bridge_log` `L25781`
+    - `write_mutation_decision_command_receipt` `L25834`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `save_external_bridge_state` `L25765`
+    - `ensure_external_bridge_files` `L25739`
 
-## `poll_external_reply_bridges` `L26237`
+## `poll_external_reply_bridges` `L26244`
 
 - Domain: External Operator Bridge
 - Summary: No docstring summary.
 - Internal calls:
-  - `ingest_external_drop_file` `L25889`
-    - `append_external_message_record` `L25848`
-    - `ensure_external_bridge_files` `L25732`
-    - `normalize_text_content` `L3050`
-    - `save_external_bridge_state` `L25758`
-    - `write_external_bridge_log` `L25774`
-  - `poll_external_inbox_messages` `L25919`
-    - `_poll_external_inbox_batch` `L25944`
-    - `append_runtime_feedback` `L6733`
-    - `save_external_bridge_state` `L25758`
+  - `ingest_external_drop_file` `L25896`
+    - `append_external_message_record` `L25855`
+    - `ensure_external_bridge_files` `L25739`
+    - `normalize_text_content` `L3051`
+    - `save_external_bridge_state` `L25765`
+    - `write_external_bridge_log` `L25781`
+  - `poll_external_inbox_messages` `L25926`
+    - `_poll_external_inbox_batch` `L25951`
+    - `append_runtime_feedback` `L6736`
+    - `save_external_bridge_state` `L25765`
 
-## `write_control_panel_state_snapshot` `L25646`
+## `write_control_panel_state_snapshot` `L25653`
 
 - Domain: UI Export Boundary
 - Summary: No docstring summary.
 - Internal calls:
-  - `_write_control_panel_json` `L25634`
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `build_control_panel_state_snapshot` `L25611`
-    - `_build_control_panel_state_snapshot_unlocked` `L25116`
-    - `get_input_queue_store` `L27358`
-    - `get_input_recovery_readiness` `L27382`
-  - `set_runtime_value` `L6544`
-  - `summarize_runtime_text` `L3174`
-    - `normalize_text_content` `L3050`
+  - `_write_control_panel_json` `L25641`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `build_control_panel_state_snapshot` `L25614`
+    - `_build_control_panel_state_snapshot_unlocked` `L25119`
+    - `get_input_queue_store` `L27365`
+    - `get_input_recovery_readiness` `L27389`
+  - `set_runtime_value` `L6547`
+  - `summarize_runtime_text` `L3175`
+    - `normalize_text_content` `L3051`
 
-## `monitor_and_restart_processes` `L47406`
+## `monitor_and_restart_processes` `L47442`
 
 - Domain: Worker Lifecycle / Shutdown
 - Summary: No docstring summary.
 - Internal calls:
-  - `safe_print` `L30073`
-  - `set_runtime_value` `L6544`
-  - `start_process` `L47333`
-    - `start_process.<locals>.ThreadWorker` `L47337`
+  - `safe_print` `L30080`
+  - `set_runtime_value` `L6547`
+  - `start_process` `L47369`
+    - `start_process.<locals>.ThreadWorker` `L47373`
 
-## `handle_queued_input` `L31708`
+## `handle_queued_input` `L31715`
 
 - Domain: Screenshot / Vision / Gameplay
 - Summary: No docstring summary.
 - Internal calls:
-  - `get_input_queue_store` `L27358`
-  - `get_input_recovery` `L27362`
-  - `send_prompt_to_chatgpt` `L32117`
-    - `_build_history_context_read_state` `L8541`
-    - `append_runtime_feedback` `L6733`
-    - `build_agent_state_snapshot` `L27714`
-    - `build_base_system_prompt` `L29664`
-    - `build_prompt_inclusion_effects` `L9846`
-    - `build_prompt_inclusion_payload_messages` `L9926`
-    - `build_recent_history_messages` `L29608`
-    - `build_task_continuation_snapshot` `L29970`
-    - `build_visual_user_prompt` `L29798`
-    - `compute_image_fingerprint` `L3444`
-    - `current_turn_auth_mode` `L2681`
-    - `display_message` `L46484`
-    - `encode_image_to_base64` `L31025`
-    - `ensure_default_pinned_message` `L29601`
-    - `get_chat_history_store` `L26956`
-    - `get_recent_prompt_history` `L29590`
-    - `increment_inference_counter` `L27486`
-    - `infer_turn_model_controls` `L8326`
-    - `maybe_build_episodic_planning_context` `L29404`
-    - `normalize_auth_mode` `L1664`
-    - `normalize_memory_item` `L33183`
-    - `normalize_text_content` `L3050`
-    - `post_openai_turn_request` `L2778`
-    - `process_assistant_response` `L36822`
-    - `record_task_model_request` `L31976`
-    - `safe_print` `L30073`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
-    - `update_chat_history` `L32845`
-    - `uses_max_completion_tokens` `L3982`
-    - `validate_provider_recovery_delivery` `L7719`
-    - `write_chat_history_log` `L25710`
-    - `write_command_execution_log` `L25684`
-  - `stop_provider_recovery` `L7610`
-    - `mirror_capture_service_state` `L7362`
+  - `get_input_queue_store` `L27365`
+  - `get_input_recovery` `L27369`
+  - `send_prompt_to_chatgpt` `L32124`
+    - `_build_history_context_read_state` `L8544`
+    - `append_runtime_feedback` `L6736`
+    - `build_agent_state_snapshot` `L27721`
+    - `build_base_system_prompt` `L29671`
+    - `build_prompt_inclusion_effects` `L9849`
+    - `build_prompt_inclusion_payload_messages` `L9929`
+    - `build_recent_history_messages` `L29615`
+    - `build_task_continuation_snapshot` `L29977`
+    - `build_visual_user_prompt` `L29805`
+    - `compute_image_fingerprint` `L3445`
+    - `current_turn_auth_mode` `L2682`
+    - `display_message` `L46514`
+    - `encode_image_to_base64` `L31032`
+    - `ensure_default_pinned_message` `L29608`
+    - `get_chat_history_store` `L26963`
+    - `get_recent_prompt_history` `L29597`
+    - `increment_inference_counter` `L27493`
+    - `infer_turn_model_controls` `L8329`
+    - `maybe_build_episodic_planning_context` `L29411`
+    - `normalize_auth_mode` `L1665`
+    - `normalize_memory_item` `L33190`
+    - `normalize_text_content` `L3051`
+    - `post_openai_turn_request` `L2779`
+    - `process_assistant_response` `L36829`
+    - `record_task_model_request` `L31983`
+    - `safe_print` `L30080`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
+    - `update_chat_history` `L32852`
+    - `uses_max_completion_tokens` `L3983`
+    - `validate_provider_recovery_delivery` `L7722`
+    - `write_chat_history_log` `L25717`
+    - `write_command_execution_log` `L25691`
+  - `stop_provider_recovery` `L7613`
+    - `mirror_capture_service_state` `L7365`
 
-## `maybe_run_smoke_test_step` `L35230`
+## `maybe_run_smoke_test_step` `L35237`
 
 - Domain: Other
 - Summary: No docstring summary.
 - Internal calls:
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `approve_pending_command` `L45517`
-    - `execute_pending_approval` `L27090`
-  - `build_smoke_test_model_command_script` `L35002`
-    - `get_active_game_profile_label` `L6685`
-    - `get_point_xy` `L30362`
-    - `get_smoke_test_cycle_key` `L35056`
-    - `normalize_memory_item` `L33183`
-  - `classify_smoke_test_screen_state` `L35154`
-    - `encode_image_to_base64` `L31025`
-    - `get_active_game_profile_label` `L6685`
-    - `normalize_text_content` `L3050`
-    - `post_openai_chat_completions` `L2774`
-    - `summarize_runtime_text` `L3174`
-    - `supports_temperature_override` `L4062`
-    - `uses_max_completion_tokens` `L3982`
-  - `get_active_game_profile_label` `L6685`
-    - `get_active_game_profile` `L6681`
-  - `get_latest_runtime_screenshot_path` `L35064`
-    - `normalize_text_content` `L3050`
-  - `get_pending_command_store` `L26996`
-  - `get_point_xy` `L30362`
-    - `coerce_optional_int` `L30341`
-  - `get_window_client_center` `L26373`
-    - `find_window_handle_by_title` `L26350`
-    - `normalize_text_content` `L3050`
-  - `locate_emulator_focus_point` `L35081`
-    - `encode_image_to_base64` `L31025`
-    - `normalize_text_content` `L3050`
-    - `post_openai_chat_completions` `L2774`
-    - `summarize_runtime_text` `L3174`
-    - `supports_temperature_override` `L4062`
-    - `uses_max_completion_tokens` `L3982`
-  - `merge_recent_context_items` `L34131`
-    - `normalize_memory_item` `L33183`
-  - `route_assistant_commands` `L36020`
-    - `append_command_drip_item` `L33895`
-    - `append_command_drip_note` `L33905`
-    - `append_recent_action_intent` `L33785`
-    - `append_recent_command_proposal` `L33803`
-    - `append_runtime_feedback` `L6733`
-    - `build_command_drip_item` `L33866`
-    - `build_semantic_command_identity` `L34597`
-    - `classify_assistant_command` `L34582`
-    - `display_message` `L46484`
-    - `enqueue_or_execute_command` `L35687`
-    - `evaluate_assistant_command_policy` `L35493`
-    - `evaluate_pending_command_policy` `L27008`
-    - `extract_command_arguments` `L6426`
-    - `get_command_name` `L34558`
-    - `get_pending_command_store` `L26996`
-    - `infer_operating_context` `L27616`
-    - `infer_pending_queue_directive` `L27149`
-    - `is_non_action_command_text` `L34181`
-    - `normalize_memory_item` `L33183`
-    - `prepare_command_batch` `L6227`
-    - `queue_pending_model_command` `L35797`
-    - `route_assistant_commands.<locals>.finish_route` `L36025`
-    - `sanitize_sensitive_command_text` `L2514`
-    - `set_runtime_value` `L6544`
-    - `summarize_runtime_text` `L3174`
-    - `supersede_conflicting_pending_entries` `L34721`
-  - `set_agent_running` `L27440`
-    - `cancel_capture_requests` `L7384`
-    - `cancel_command_inputs` `L38262`
-  - `set_runtime_value` `L6544`
-  - `write_command_execution_log` `L25684`
-    - `safe_print` `L30073`
-    - `sanitize_sensitive_record` `L2546`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `approve_pending_command` `L45547`
+    - `execute_pending_approval` `L27097`
+  - `build_smoke_test_model_command_script` `L35009`
+    - `get_active_game_profile_label` `L6688`
+    - `get_point_xy` `L30369`
+    - `get_smoke_test_cycle_key` `L35063`
+    - `normalize_memory_item` `L33190`
+  - `classify_smoke_test_screen_state` `L35161`
+    - `encode_image_to_base64` `L31032`
+    - `get_active_game_profile_label` `L6688`
+    - `normalize_text_content` `L3051`
+    - `post_openai_chat_completions` `L2775`
+    - `summarize_runtime_text` `L3175`
+    - `supports_temperature_override` `L4063`
+    - `uses_max_completion_tokens` `L3983`
+  - `get_active_game_profile_label` `L6688`
+    - `get_active_game_profile` `L6684`
+  - `get_latest_runtime_screenshot_path` `L35071`
+    - `normalize_text_content` `L3051`
+  - `get_pending_command_store` `L27003`
+  - `get_point_xy` `L30369`
+    - `coerce_optional_int` `L30348`
+  - `get_window_client_center` `L26380`
+    - `find_window_handle_by_title` `L26357`
+    - `normalize_text_content` `L3051`
+  - `locate_emulator_focus_point` `L35088`
+    - `encode_image_to_base64` `L31032`
+    - `normalize_text_content` `L3051`
+    - `post_openai_chat_completions` `L2775`
+    - `summarize_runtime_text` `L3175`
+    - `supports_temperature_override` `L4063`
+    - `uses_max_completion_tokens` `L3983`
+  - `merge_recent_context_items` `L34138`
+    - `normalize_memory_item` `L33190`
+  - `route_assistant_commands` `L36027`
+    - `append_command_drip_item` `L33902`
+    - `append_command_drip_note` `L33912`
+    - `append_recent_action_intent` `L33792`
+    - `append_recent_command_proposal` `L33810`
+    - `append_runtime_feedback` `L6736`
+    - `build_command_drip_item` `L33873`
+    - `build_semantic_command_identity` `L34604`
+    - `classify_assistant_command` `L34589`
+    - `display_message` `L46514`
+    - `enqueue_or_execute_command` `L35694`
+    - `evaluate_assistant_command_policy` `L35500`
+    - `evaluate_pending_command_policy` `L27015`
+    - `extract_command_arguments` `L6429`
+    - `get_command_name` `L34565`
+    - `get_pending_command_store` `L27003`
+    - `infer_operating_context` `L27623`
+    - `infer_pending_queue_directive` `L27156`
+    - `is_non_action_command_text` `L34188`
+    - `normalize_memory_item` `L33190`
+    - `prepare_command_batch` `L6230`
+    - `queue_pending_model_command` `L35804`
+    - `route_assistant_commands.<locals>.finish_route` `L36032`
+    - `sanitize_sensitive_command_text` `L2515`
+    - `set_runtime_value` `L6547`
+    - `summarize_runtime_text` `L3175`
+    - `supersede_conflicting_pending_entries` `L34728`
+  - `set_agent_running` `L27447`
+    - `cancel_capture_requests` `L7387`
+    - `cancel_command_inputs` `L38271`
+  - `set_runtime_value` `L6547`
+  - `write_command_execution_log` `L25691`
+    - `safe_print` `L30080`
+    - `sanitize_sensitive_record` `L2547`
 
-## `shutdown_runtime_command` `L45327`
+## `shutdown_runtime_command` `L45357`
 
 - Domain: Command Intake / Dispatch
 - Summary: No docstring summary.
 - Internal calls:
-  - `append_runtime_feedback` `L6733`
-    - `summarize_runtime_text` `L3174`
-  - `display_message` `L46484`
-    - `print_console_safe` `L46473`
-  - `set_agent_running` `L27440`
-    - `cancel_capture_requests` `L7384`
-    - `cancel_command_inputs` `L38262`
+  - `append_runtime_feedback` `L6736`
+    - `summarize_runtime_text` `L3175`
+  - `display_message` `L46514`
+    - `print_console_safe` `L46503`
+  - `set_agent_running` `L27447`
+    - `cancel_capture_requests` `L7387`
+    - `cancel_command_inputs` `L38271`
 

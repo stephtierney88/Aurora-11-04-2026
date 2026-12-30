@@ -18,7 +18,8 @@ from aurora_execution_history import canonical
 from aurora_input_recovery import identity_key, is_digest
 from aurora_message_routes import message_route_intent
 from aurora_provider_failures import failure_snapshot
-from aurora_chat_context import normalize_context, context_version, context_view, selected_context
+from aurora_chat_context import (normalize_context, context_version, checked_context_version,
+    context_view, selected_context)
 from aurora_transcript_store import TranscriptStore, digest, verify_event
 
 SCHEMA = 'aurora.chat-history.v1'
@@ -46,6 +47,16 @@ def event_identity(scope, kind, key):
     return 'h-' + digest([scope,kind,key])
 
 
+def context_revision_payload(scope, before, config, request_id, reference_copy=None):
+    """Build the exact next immutable revision for size review and publication."""
+    revision=before['revision']+1
+    payload=dict(schema=SCHEMA,scope=deepcopy(scope),request_id=request_id,
+        expected_version=before['version'],revision=revision,
+        version=context_version(scope,revision,config),config=config)
+    if reference_copy is not None:payload['reference_copy']=deepcopy(reference_copy)
+    return payload
+
+
 def delivery_evidence(value):
     if (type(value) is not dict or set(value) not in (DELIVERY_FIELDS,DELIVERY_FIELDS|{'provider_failure'})
             or type(value['delivery_schema']) is not int or value['delivery_schema'] != 1
@@ -62,9 +73,26 @@ def delivery_evidence(value):
     return deepcopy(value)
 
 
+def existing_history_state(catalog,chat_id):
+    """One locked observation of an ordinary Chat. Never initialize missing history."""
+    with catalog._lock:
+        catalog.require_ordinary(chat_id)
+        row=catalog._rows.get(chat_id)
+        if not catalog.allow_settings or not row or row['status']!='created':
+            raise ChatCatalogBlocked('Choose a confirmed ordinary Chat in this catalog.')
+        root=Path(row['metadata']['slots']['history']['path'])
+        scope=dict(catalog_id=row['catalog_id'],chat_id=chat_id)
+        if not os.path.lexists(root/MARKER):
+            existing=catalog._histories.get(chat_id)
+            if (existing is not None and not existing.closed) or any(root.iterdir()):
+                raise ChatCatalogBlocked('Incomplete history ownership. Inspect existing evidence.')
+            return scope,None
+        return scope,catalog.open_history(chat_id,_existing_only=True)._load()
+
+
 class ChatHistory:
     """One catalog-owned, bounded immutable transcript; no live history owner switch."""
-    def __init__(self, catalog, chat_id):
+    def __init__(self, catalog, chat_id, *, _permit=None, _existing_only=False):
         from aurora_chat_catalog import ChatCatalog
         if not isinstance(catalog,ChatCatalog) or not catalog.allow_settings:
             raise TypeError('Use a ChatCatalog with scoped settings/input enabled.')
@@ -80,9 +108,11 @@ class ChatHistory:
             header=dict(schema=SCHEMA,scope=self.scope,coverage='explicit_records_only')
             try:
                 if not os.path.lexists(self.marker):
+                    if _existing_only:raise ChatCatalogBlocked('History marker changed during inspection.')
+                    catalog._authorize_chat(chat_id, 'init_history', _permit)
                     if any(os.path.lexists(Path(str(self._store.path)+suffix)) for suffix in ('','-wal','-shm','-journal')):
                         raise ChatCatalogBlocked('History initialization is unconfirmed; preserve existing files.')
-                    self._store.append(chat_id,'chat_history_scope',header,event_id=event_identity(self.scope,'scope',''))
+                    self._store.append(chat_id,'chat_history_scope',header,event_id=event_identity(self.scope,'scope',''),expected_head='')
                     self._marker=dict(schema=SCHEMA,scope=self.scope,database_id=_file_id(self._store.path,directory=False))
                     _publish_new(self.marker,self._marker)
                 else:self._marker=_read(self.marker)
@@ -118,15 +148,20 @@ class ChatHistory:
             state['inputs'][key]=event
         elif kind=='chat_context_revision':
             from aurora_chat_catalog import _request_id
-            if set(p)!={'schema','scope','request_id','expected_version','revision','version','config'}:
+            fields={'schema','scope','request_id','expected_version','revision','version','config'}
+            if set(p) not in (fields,fields|{'reference_copy'}):
                 raise ValueError('Invalid context revision fields.')
-            config=normalize_context(p['config']);key=_request_id(p['request_id']);operation=key
-            before=context_view(scope,state['context_latest'])
+            key=_request_id(p['request_id']);operation=key
+            previous=state['context_latest']
+            before=previous['payload'] if previous else context_view(scope)
             if (type(p['revision']) is not int or p['revision']!=before['revision']+1
                     or p['expected_version']!=before['version']
-                    or p['version']!=context_version(scope,p['revision'],config)
+                    or p['version']!=checked_context_version(scope,p['revision'],p['config'])
                     or key in state['context_requests']):
                 raise ValueError('Context revision has stale lineage or repeated identity.')
+            if 'reference_copy' in p:
+                from aurora_chat_context_sharing import validate_copy_record
+                validate_copy_record(scope,before['config'],p,catalog=self.catalog)
             state['context_latest']=event;state['contexts'][event['event_id']]=event
             state['context_requests'][key]=event
         elif kind in ('chat_turn_delivery','chat_response_original'):
@@ -198,24 +233,57 @@ class ChatHistory:
             raise ValueError('History event identity differs from its content binding.')
         state['events'].append(event)
 
-    def _load(self):
-        self._ensure();state=dict(events=[],inputs={},turns={},responses={},attempts={},contexts={},context_latest=None,context_requests={})
+    def _read_chain(self, state=None, *, absent_event_id=None):
+        """Verify every row in one fresh transaction. Only a full load builds state."""
+        self._ensure()
         with self._store.connection() as db:
             db.execute('BEGIN')
-            total,size=db.execute('SELECT count(*),coalesce(sum(length(payload)),0) FROM events').fetchone()
+            # UTF-8 databases can count stored bytes directly. Preserve the text
+            # preflight for other encodings and enforce UTF-8 bytes on every row.
+            if db.execute('PRAGMA encoding').fetchone()[0]=='UTF-8':
+                total,size=db.execute('SELECT count(*),coalesce(sum(length(CAST(payload AS BLOB))),0) FROM events').fetchone()
+            else:
+                total,size=db.execute('SELECT count(*),coalesce(sum(length(payload)),0) FROM events').fetchone()
             if not 1<=total<=MAX_EVENTS or size>MAX_BYTES:raise ValueError('Scoped history is missing or exceeds its verification bound.')
             previous='';used=0
-            for stored in db.execute('SELECT * FROM events ORDER BY seq'):
+            # The existing primary key spans (conversation_id,seq). Keep the
+            # unfiltered scan so even a single foreign row still blocks use.
+            for sequence,stored in enumerate(db.execute('SELECT * FROM events ORDER BY conversation_id,seq'),1):
                 event=dict(stored)
                 if event['conversation_id']!=self.chat_id:raise ValueError('Foreign conversation in Chat history.')
                 used+=len(event['payload'].encode('utf-8'))
                 if used>MAX_BYTES:raise ValueError('Scoped history byte bound exceeded.')
                 event['payload']=json.loads(event['payload'])
-                previous=verify_event(event,len(state['events'])+1,previous)
-                self._apply(state,event)
-        if state['events'][0]['kind']!='chat_history_scope':raise ValueError('History scope header missing.')
-        state['bytes']=used;state['head_hash']=previous
+                previous=verify_event(event,sequence,previous)
+                if sequence==1 and event['kind']!='chat_history_scope':raise ValueError('History scope header missing.')
+                if state is not None:
+                    self._apply(state,event)
+                elif type(event['payload']) is not dict or event['payload'].get('scope')!=self.scope:
+                    raise ValueError('Foreign history scope.')
+                if absent_event_id is not None and event['event_id']==absent_event_id:
+                    raise ChatCatalogBlocked('Workspace turn already terminal.')
+        return previous,used
+
+    def _load(self):
+        state=dict(events=[],inputs={},turns={},responses={},attempts={},contexts={},context_latest=None,context_requests={})
+        state['head_hash'],state['bytes']=self._read_chain(state)
+        self._verified_head=state['head_hash']
         return state
+
+    def _matches_head(self, expected, *, absent_event_id=None):
+        """Guard an already verified snapshot under the catalog lock, never load from it.
+
+        Only the last fully reduced digest stays on this owner. Check the marker,
+        database identity, bounds, payloads, headers and links again on every poll.
+        No caller-supplied digest can establish a new trusted head. A state consumer
+        (including publication and readback) always uses _load.
+        """
+        if expected!=self._verified_head:
+            state=self._load()
+            return (state['head_hash']==expected and
+                    all(e['event_id']!=absent_event_id for e in state['events']))
+        head,_=self._read_chain(absent_event_id=absent_event_id)
+        return head==expected
 
     def _receipt(self, event, *, duplicate=False):
         payload=event['payload']
@@ -270,19 +338,32 @@ class ChatHistory:
             raise ValueError('History capacity reached; no originals or duplicate evidence evicted.')
         candidate=dict(kind=kind,payload=payload,event_id=event_id,operation_id=operation)
         self._apply(state,candidate)
+        if self.chat_id in self.catalog._managed and kind.startswith('chat_reader_'):
+            control = self.catalog._worker_control
+            run = control.active if control else None
+            # Calls/results bind through the validated response/call in _apply.
+            if not run or not run.owns(self, payload.get('binding')):
+                raise ChatCatalogBlocked('Only the current reviewer attempt may publish child evidence.')
+            if kind != 'chat_reader_terminal' or payload['outcome'] == 'accepted':
+                run.check()
         try:
-            self._store.append(self.chat_id,kind,payload,event_id=event_id,operation_id=operation)
+            saved=self._store.append(self.chat_id,kind,payload,event_id=event_id,operation_id=operation,
+                                     expected_head=state['head_hash'])
             observed=self._load()['events'][-1]
-            if observed['event_id']!=event_id or observed['payload']!=payload:raise ValueError('History write readback differs.')
-            return self._receipt(observed)
+            if (observed['event_id']!=event_id or observed['payload']!=payload
+                    or observed['previous_hash']!=state['head_hash']):
+                raise ValueError('History write readback differs.')
+            return self._receipt(observed,duplicate=bool(saved.get('duplicate')))
         except BaseException:
             self.faulted=True;raise
 
-    def _append(self, kind, payload, key, operation, *, check=None):
+    def _append(self, kind, payload, key, operation, *, check=None, expected_head=None):
         with self.catalog._lock:
             state=self._load()
             if check is not None:
                 check();state=self._load()
+            if expected_head is not None and state['head_hash']!=expected_head:
+                raise ChatCatalogBlocked('Chat history changed before delivery publication.')
             return self._publish_event(state,kind,payload,key,operation)
 
     def _capture(self, entry_id, version):
@@ -292,9 +373,14 @@ class ChatHistory:
             identity=deepcopy(row['identity']),attempt=row['attempt'])
         return channel,value,anchor
 
-    def record_input(self, entry_id, version, *, check=None):
+    def record_input(self, entry_id, version, *, check=None, _reader_claim=None):
         with self.catalog._lock:
-            self._ensure();_,value,_=self._capture(entry_id,version)
+            self._ensure();channel,value,_=self._capture(entry_id,version)
+            if self.chat_id in self.catalog._managed:
+                if (_reader_claim is None or _reader_claim is not channel._active_claim
+                        or _reader_claim.entry_id != entry_id or not _reader_claim.reader_binding):
+                    raise ChatCatalogBlocked('A managed original requires the active reviewer claim.')
+                _reader_claim.check()
             payload=dict(schema=SCHEMA,scope=deepcopy(self.scope),entry_id=entry_id,input=value)
             return self._append('chat_input_original',payload,entry_id,entry_id,check=check)
 
@@ -307,16 +393,17 @@ class ChatHistory:
             if channel._row(entry_id,version)['phase']!='queued' or entry_id not in channel._pending:
                 raise ValueError('Only an explicitly queued current attempt can acquire a delivery writer.')
             self.record_input(entry_id,version)
-        def write(event, **fields):
+        def write(event, *, _expected_head=None, **fields):
             if event!='message_model_delivery':raise ValueError('Unsupported delivery event.')
             identity={k:fields.pop(k,None) for k in ('client_id','request_id','message_id')}
             if identity!=anchor['identity']:raise ValueError('Delivery writer identity changed.')
             evidence=delivery_evidence(fields)
             payload=dict(schema=SCHEMA,scope=deepcopy(self.scope),**deepcopy(anchor),evidence=evidence)
-            return self._append('chat_turn_delivery',payload,[evidence['inference_request_id'],evidence['sequence']],evidence['inference_request_id'])
+            return self._append('chat_turn_delivery',payload,[evidence['inference_request_id'],evidence['sequence']],
+                                evidence['inference_request_id'],expected_head=_expected_head)
         return write
 
-    def record_response(self, content, origin, *, check=None):
+    def record_response(self, content, origin, *, check=None, _expected_head=None):
         """Record one exact text response; command results/completion remain separate."""
         origin=validate_response_origin(origin);turn=origin['inference_request_id']
         if type(content) is not str or not content or len(content)>MAX_TEXT:raise ValueError('Nonempty bounded response text required.')
@@ -328,6 +415,8 @@ class ChatHistory:
             payload=dict(schema=SCHEMA,scope=deepcopy(self.scope),**deepcopy(prior['anchor']),row=row)
             if check is not None:
                 check();state=self._load()
+            if _expected_head is not None and state['head_hash']!=_expected_head:
+                raise ChatCatalogBlocked('Chat history changed before response publication.')
             return self._publish_event(state,'chat_response_original',payload,turn,turn)
 
     def inspect(self, *, after=0, limit=30):
@@ -381,36 +470,43 @@ class ChatHistory:
             prior=self._load()['context_requests'].get(request_id)
             status='not_recorded';receipt=None;view=None
             if prior:
-                if prior['payload']['config']!=config or prior['payload']['expected_version']!=expected_version:
+                if ('reference_copy' in prior['payload'] or prior['payload']['config']!=config
+                        or prior['payload']['expected_version']!=expected_version):
                     status='different_intent'
                 else:
                     status='confirmed';receipt=self._receipt(prior);view=context_view(self.scope,prior)
             return dict(scope=deepcopy(self.scope),request_id=request_id,expected_version=expected_version,
                 save_status=status,receipt=receipt,context=view,read_only=True,runtime_activation=False)
 
-    def save_context(self, config, *, expected_version, request_id, check=None):
+    def save_context(self, config, *, expected_version, request_id, check=None, _permit=None):
         """CAS append in the existing transcript; exact duplicates never reapply."""
         from aurora_chat_catalog import _request_id
         config=normalize_context(config);request_id=_request_id(request_id)
         if not is_digest(expected_version):raise ValueError('Exact current context version required.')
         with self.catalog._lock:
             state=self._load()
+            self.catalog._authorize_chat(self.chat_id, 'context', _permit)
             if check is not None:check();state=self._load()
-            prior=state['context_requests'].get(request_id)
-            if prior:
-                if prior['payload']['config']!=config or prior['payload']['expected_version']!=expected_version:
-                    raise ValueError('Context request ID reused with different intent.')
-                return dict(receipt=self._receipt(prior,duplicate=True),context=context_view(self.scope,prior))
-            before=context_view(self.scope,state['context_latest'])
-            if before['version']!=expected_version:raise ValueError('Context changed; inspect before saving.')
-            revision=before['revision']+1
-            payload=dict(schema=SCHEMA,scope=deepcopy(self.scope),request_id=request_id,
-                expected_version=expected_version,revision=revision,
-                version=context_version(self.scope,revision,config),config=config)
-            receipt=self._publish_event(state,'chat_context_revision',payload,request_id,request_id)
-            # _publish_event already verified the exact appended payload/hash.
-            event=dict(payload=payload,event_id=receipt['event_id'],event_hash=receipt['event_hash'])
-            return dict(receipt=receipt,context=context_view(self.scope,event))
+            return self._save_context_revision(state,config,expected_version=expected_version,request_id=request_id)
+
+    def _save_context_revision(self,state,config,*,expected_version,request_id,reference_copy=None):
+        """One publication boundary for ordinary saves and reviewed reference copies.
+
+        Call under this catalog lock immediately after scope and intent checks.
+        """
+        prior=state['context_requests'].get(request_id)
+        if prior:
+            if (prior['payload'].get('reference_copy')!=reference_copy
+                    or prior['payload']['config']!=config or prior['payload']['expected_version']!=expected_version):
+                raise ValueError('Context request ID reused with different intent.')
+            return dict(receipt=self._receipt(prior,duplicate=True),context=context_view(self.scope,prior))
+        before=context_view(self.scope,state['context_latest'])
+        if before['version']!=expected_version:raise ValueError('Context changed; inspect before saving.')
+        payload=context_revision_payload(self.scope,before,config,request_id,reference_copy)
+        receipt=self._publish_event(state,'chat_context_revision',payload,request_id,request_id)
+        # _publish_event already verified the exact appended payload/hash.
+        event=dict(payload=payload,event_id=receipt['event_id'],event_hash=receipt['event_hash'])
+        return dict(receipt=receipt,context=context_view(self.scope,event))
 
     def responses_owner(self):
         """One transient provider owner for this history; originals never restore it."""

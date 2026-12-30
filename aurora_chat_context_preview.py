@@ -9,6 +9,7 @@ import re
 
 from aurora_chat_catalog import ChatCatalogBlocked
 from aurora_chat_context import context_reference,context_view,selected_context
+from aurora_chat_context_sharing import reference_lineage
 from aurora_chat_context_projection import project_context,metadata_row,reference
 from aurora_chat_inputs import checked_identity,checked_plan,decode_input,INPUT_SCHEMA,CONTEXT_INPUT_SCHEMA
 from aurora_chat_runtime import _request,RequestPreparationBlocked
@@ -82,7 +83,8 @@ def _available_rows(history,state,ref):
                 references=refs,label='Saved instructions',messages=[dict(role='system',content=cfg['instructions'])]))
         for index,item in enumerate(cfg['references']):
             rows.append(metadata_row(history.scope,'available_reference',[view['version'],index],state='available',reason='saved_not_selected',
-                references=refs,label=item['label'],reference_index=index,messages=[dict(role='user',content=item['text'])]))
+                references=refs,label=item['label'],reference_index=index,messages=[dict(role='user',content=item['text'])],
+                **reference_lineage(latest,index)))
     return rows
 
 

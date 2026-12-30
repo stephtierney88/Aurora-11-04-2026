@@ -2,420 +2,424 @@
 
 ## Command Sink / Actions
 
-- `build_queue_next_action_cue` [function] `L1318`: No docstring summary.
-- `format_queue_bridge_monitor_summary` [function] `L1397`: No docstring summary.
-- `AuroraControlPanel._queue_runtime_orb_click` [method (AuroraControlPanel)] `L2394`: No docstring summary.
-- `AuroraControlPanel._apply_header_layout` [method (AuroraControlPanel)] `L2505`: Presentation preference only; keep the full header and every control reachable.
-- `AuroraControlPanel._apply_settings_mode` [method (AuroraControlPanel)] `L2810`: No docstring summary.
-- `AuroraControlPanel.send_raw` [method (AuroraControlPanel)] `L5543`: No docstring summary.
-- `AuroraControlPanel.confirm_and_send_raw` [method (AuroraControlPanel)] `L6028`: No docstring summary.
-- `AuroraControlPanel.apply_chat_head_window_settings` [method (AuroraControlPanel)] `L6252`: No docstring summary.
-- `AuroraControlPanel.apply_episodic_memory_settings` [method (AuroraControlPanel)] `L6557`: No docstring summary.
-- `AuroraControlPanel.apply_operator_security_requirement` [method (AuroraControlPanel)] `L6982`: No docstring summary.
-- `AuroraControlPanel.apply_passcode_command_visibility` [method (AuroraControlPanel)] `L6985`: No docstring summary.
-- `AuroraControlPanel.clear_operator_passcode` [method (AuroraControlPanel)] `L7005`: No docstring summary.
-- `AuroraControlPanel.apply_turn_scheduler_profile_to_controls` [method (AuroraControlPanel)] `L7102`: No docstring summary.
-- `AuroraControlPanel.apply_model_preset` [method (AuroraControlPanel)] `L7134`: No docstring summary.
-- `AuroraControlPanel.apply_overlay_preset` [method (AuroraControlPanel)] `L7181`: No docstring summary.
-- `AuroraControlPanel.apply_operator_profile` [method (AuroraControlPanel)] `L7200`: No docstring summary.
-- `AuroraControlPanel.apply_advanced_settings` [method (AuroraControlPanel)] `L7465`: No docstring summary.
-- `AuroraControlPanel.apply_chat_head_settings` [method (AuroraControlPanel)] `L7474`: No docstring summary.
-- `AuroraControlPanel.apply_additional_settings` [method (AuroraControlPanel)] `L7493`: No docstring summary.
-- `AuroraControlPanel.apply_settings` [method (AuroraControlPanel)] `L7505`: No docstring summary.
-- `AuroraControlPanel.queue_next_inference_plan` [method (AuroraControlPanel)] `L7529`: No docstring summary.
-- `AuroraControlPanel.apply_runtime_locks` [method (AuroraControlPanel)] `L7558`: No docstring summary.
-- `AuroraControlPanel.reload_observed_settings` [method (AuroraControlPanel)] `L8062`: No docstring summary.
+- `build_queue_next_action_cue` [function] `L1319`: No docstring summary.
+- `format_queue_bridge_monitor_summary` [function] `L1398`: No docstring summary.
+- `AuroraControlPanel._queue_runtime_orb_click` [method (AuroraControlPanel)] `L2395`: No docstring summary.
+- `AuroraControlPanel._apply_header_layout` [method (AuroraControlPanel)] `L2556`: Presentation preference only; keep the full header and every control reachable.
+- `AuroraControlPanel._apply_settings_mode` [method (AuroraControlPanel)] `L2861`: No docstring summary.
+- `AuroraControlPanel.send_raw` [method (AuroraControlPanel)] `L5594`: No docstring summary.
+- `AuroraControlPanel.confirm_and_send_raw` [method (AuroraControlPanel)] `L6079`: No docstring summary.
+- `AuroraControlPanel.apply_chat_head_window_settings` [method (AuroraControlPanel)] `L6303`: No docstring summary.
+- `AuroraControlPanel.apply_episodic_memory_settings` [method (AuroraControlPanel)] `L6608`: No docstring summary.
+- `AuroraControlPanel.apply_operator_security_requirement` [method (AuroraControlPanel)] `L7033`: No docstring summary.
+- `AuroraControlPanel.apply_passcode_command_visibility` [method (AuroraControlPanel)] `L7036`: No docstring summary.
+- `AuroraControlPanel.clear_operator_passcode` [method (AuroraControlPanel)] `L7056`: No docstring summary.
+- `AuroraControlPanel.apply_turn_scheduler_profile_to_controls` [method (AuroraControlPanel)] `L7153`: No docstring summary.
+- `AuroraControlPanel.apply_model_preset` [method (AuroraControlPanel)] `L7185`: No docstring summary.
+- `AuroraControlPanel.apply_overlay_preset` [method (AuroraControlPanel)] `L7232`: No docstring summary.
+- `AuroraControlPanel.apply_operator_profile` [method (AuroraControlPanel)] `L7251`: No docstring summary.
+- `AuroraControlPanel.apply_advanced_settings` [method (AuroraControlPanel)] `L7516`: No docstring summary.
+- `AuroraControlPanel.apply_chat_head_settings` [method (AuroraControlPanel)] `L7525`: No docstring summary.
+- `AuroraControlPanel.apply_additional_settings` [method (AuroraControlPanel)] `L7544`: No docstring summary.
+- `AuroraControlPanel.apply_settings` [method (AuroraControlPanel)] `L7556`: No docstring summary.
+- `AuroraControlPanel.queue_next_inference_plan` [method (AuroraControlPanel)] `L7580`: No docstring summary.
+- `AuroraControlPanel.apply_runtime_locks` [method (AuroraControlPanel)] `L7609`: No docstring summary.
+- `AuroraControlPanel.reload_observed_settings` [method (AuroraControlPanel)] `L8116`: No docstring summary.
 
 ## Dialogs / Popouts
 
-- `AuroraControlPanel.open_conversation_popout` [method (AuroraControlPanel)] `L4626`: No docstring summary.
-- `AuroraControlPanel._is_dashboard_popout_open` [method (AuroraControlPanel)] `L5356`: No docstring summary.
-- `AuroraControlPanel.toggle_dashboard_popout` [method (AuroraControlPanel)] `L5362`: No docstring summary.
-- `AuroraControlPanel.open_dashboard_popout` [method (AuroraControlPanel)] `L5368`: No docstring summary.
-- `AuroraControlPanel.close_dashboard_popout` [method (AuroraControlPanel)] `L5436`: No docstring summary.
-- `AuroraControlPanel._open_settings_text_dialog` [method (AuroraControlPanel)] `L5928`: No docstring summary.
-- `AuroraControlPanel.open_banner_dialog` [method (AuroraControlPanel)] `L7082`: No docstring summary.
-- `AuroraControlPanel.add_model_dialog` [method (AuroraControlPanel)] `L7411`: No docstring summary.
-- `AuroraControlPanel.remove_selected_model_dialog` [method (AuroraControlPanel)] `L7436`: No docstring summary.
+- `AuroraControlPanel.open_conversation_popout` [method (AuroraControlPanel)] `L4677`: No docstring summary.
+- `AuroraControlPanel._is_dashboard_popout_open` [method (AuroraControlPanel)] `L5407`: No docstring summary.
+- `AuroraControlPanel.toggle_dashboard_popout` [method (AuroraControlPanel)] `L5413`: No docstring summary.
+- `AuroraControlPanel.open_dashboard_popout` [method (AuroraControlPanel)] `L5419`: No docstring summary.
+- `AuroraControlPanel.close_dashboard_popout` [method (AuroraControlPanel)] `L5487`: No docstring summary.
+- `AuroraControlPanel._open_settings_text_dialog` [method (AuroraControlPanel)] `L5979`: No docstring summary.
+- `AuroraControlPanel.open_banner_dialog` [method (AuroraControlPanel)] `L7133`: No docstring summary.
+- `AuroraControlPanel.add_model_dialog` [method (AuroraControlPanel)] `L7462`: No docstring summary.
+- `AuroraControlPanel.remove_selected_model_dialog` [method (AuroraControlPanel)] `L7487`: No docstring summary.
 
 ## Image Memory Viewer
 
-- `AuroraControlPanel._build_image_memory_tab` [method (AuroraControlPanel)] `L5298`: No docstring summary.
-- `AuroraControlPanel.set_image_memory_index` [method (AuroraControlPanel)] `L7882`: No docstring summary.
-- `AuroraControlPanel.step_image_memory` [method (AuroraControlPanel)] `L7907`: No docstring summary.
-- `AuroraControlPanel.jump_to_latest_image_memory` [method (AuroraControlPanel)] `L7913`: No docstring summary.
-- `AuroraControlPanel.invalidate_image_memory_preview` [method (AuroraControlPanel)] `L9531`: No docstring summary.
-- `AuroraControlPanel._is_image_memory_popout_open` [method (AuroraControlPanel)] `L9541`: No docstring summary.
-- `AuroraControlPanel.refresh_image_memory_list` [method (AuroraControlPanel)] `L9582`: No docstring summary.
-- `AuroraControlPanel.open_image_memory_popout` [method (AuroraControlPanel)] `L9799`: No docstring summary.
-- `AuroraControlPanel.close_image_memory_popout` [method (AuroraControlPanel)] `L9845`: No docstring summary.
-- `AuroraControlPanel.set_image_memory_popout_mode` [method (AuroraControlPanel)] `L9858`: No docstring summary.
-- `AuroraControlPanel.toggle_image_memory_popout_mode` [method (AuroraControlPanel)] `L9862`: No docstring summary.
-- `AuroraControlPanel.refresh_image_memory_popout` [method (AuroraControlPanel)] `L9865`: No docstring summary.
-- `AuroraControlPanel.render_image_memory` [method (AuroraControlPanel)] `L9900`: No docstring summary.
-- `AuroraControlPanel.render_image_memory_thumbnail_strip` [method (AuroraControlPanel)] `L9992`: No docstring summary.
-- `AuroraControlPanel.on_image_memory_preview_click` [method (AuroraControlPanel)] `L14763`: No docstring summary.
+- `AuroraControlPanel._build_image_memory_tab` [method (AuroraControlPanel)] `L5349`: No docstring summary.
+- `AuroraControlPanel.set_image_memory_index` [method (AuroraControlPanel)] `L7933`: No docstring summary.
+- `AuroraControlPanel.step_image_memory` [method (AuroraControlPanel)] `L7958`: No docstring summary.
+- `AuroraControlPanel.jump_to_latest_image_memory` [method (AuroraControlPanel)] `L7964`: No docstring summary.
+- `AuroraControlPanel.invalidate_image_memory_preview` [method (AuroraControlPanel)] `L9591`: No docstring summary.
+- `AuroraControlPanel._is_image_memory_popout_open` [method (AuroraControlPanel)] `L9601`: No docstring summary.
+- `AuroraControlPanel.refresh_image_memory_list` [method (AuroraControlPanel)] `L9642`: No docstring summary.
+- `AuroraControlPanel.open_image_memory_popout` [method (AuroraControlPanel)] `L9859`: No docstring summary.
+- `AuroraControlPanel.close_image_memory_popout` [method (AuroraControlPanel)] `L9905`: No docstring summary.
+- `AuroraControlPanel.set_image_memory_popout_mode` [method (AuroraControlPanel)] `L9918`: No docstring summary.
+- `AuroraControlPanel.toggle_image_memory_popout_mode` [method (AuroraControlPanel)] `L9922`: No docstring summary.
+- `AuroraControlPanel.refresh_image_memory_popout` [method (AuroraControlPanel)] `L9925`: No docstring summary.
+- `AuroraControlPanel.render_image_memory` [method (AuroraControlPanel)] `L9960`: No docstring summary.
+- `AuroraControlPanel.render_image_memory_thumbnail_strip` [method (AuroraControlPanel)] `L10052`: No docstring summary.
+- `AuroraControlPanel.on_image_memory_preview_click` [method (AuroraControlPanel)] `L14823`: No docstring summary.
 
 ## Layout / Tabs
 
-- `AuroraControlPanel._build_styles` [method (AuroraControlPanel)] `L2288`: No docstring summary.
-- `AuroraControlPanel._build_runtime_status_strip` [method (AuroraControlPanel)] `L2448`: No docstring summary.
-- `AuroraControlPanel._build_ui` [method (AuroraControlPanel)] `L2528`: No docstring summary.
-- `AuroraControlPanel._build_sidebar_runtime_details` [method (AuroraControlPanel)] `L2690`: No docstring summary.
-- `AuroraControlPanel._build_quick_controls` [method (AuroraControlPanel)] `L2707`: No docstring summary.
-- `AuroraControlPanel._build_settings_card` [method (AuroraControlPanel)] `L2887`: No docstring summary.
-- `AuroraControlPanel._build_feedback_card` [method (AuroraControlPanel)] `L3766`: No docstring summary.
-- `AuroraControlPanel._build_overview_tab` [method (AuroraControlPanel)] `L3787`: No docstring summary.
-- `AuroraControlPanel._build_overview_tab.<locals>.add_summary_card` [function (AuroraControlPanel._build_overview_tab.<locals>)] `L3795`: No docstring summary.
-- `AuroraControlPanel._build_dashboard_tab` [method (AuroraControlPanel)] `L3824`: No docstring summary.
-- `AuroraControlPanel._layout_dashboard_cards` [method (AuroraControlPanel)] `L3974`: No docstring summary.
-- `AuroraControlPanel._build_memory_tab` [method (AuroraControlPanel)] `L4042`: No docstring summary.
-- `AuroraControlPanel._build_episodic_tab` [method (AuroraControlPanel)] `L4057`: No docstring summary.
-- `AuroraControlPanel._build_episodic_stacked_tab` [method (AuroraControlPanel)] `L4178`: No docstring summary.
-- `AuroraControlPanel._build_command_drip_tab` [method (AuroraControlPanel)] `L4452`: No docstring summary.
-- `AuroraControlPanel._build_chat_tab` [method (AuroraControlPanel)] `L4472`: No docstring summary.
-- `AuroraControlPanel._build_conversation_tab` [method (AuroraControlPanel)] `L4484`: No docstring summary.
-- `AuroraControlPanel.inspect_conversation_card` [method (AuroraControlPanel)] `L4552`: No docstring summary.
-- `AuroraControlPanel._build_switchboard_tab` [method (AuroraControlPanel)] `L4717`: No docstring summary.
-- `AuroraControlPanel._build_command_tab` [method (AuroraControlPanel)] `L4722`: No docstring summary.
-- `AuroraControlPanel._build_prompt_ledger_tab` [method (AuroraControlPanel)] `L4734`: No docstring summary.
-- `AuroraControlPanel._build_agents_tab` [method (AuroraControlPanel)] `L4821`: No docstring summary.
-- `AuroraControlPanel._build_history_context_tab` [method (AuroraControlPanel)] `L4952`: No docstring summary.
-- `AuroraControlPanel._build_portal_intake_tab` [method (AuroraControlPanel)] `L4981`: No docstring summary.
-- `AuroraControlPanel._build_visual_context_tab` [method (AuroraControlPanel)] `L5007`: No docstring summary.
-- `AuroraControlPanel._build_image_context_index_tab` [method (AuroraControlPanel)] `L5028`: No docstring summary.
-- `AuroraControlPanel._build_live_harness_tab` [method (AuroraControlPanel)] `L5057`: No docstring summary.
-- `AuroraControlPanel._build_responses_shadow_tab` [method (AuroraControlPanel)] `L5091`: No docstring summary.
-- `AuroraControlPanel._build_context_files_tab` [method (AuroraControlPanel)] `L5133`: No docstring summary.
-- `AuroraControlPanel._build_settings_safety_tab` [method (AuroraControlPanel)] `L5154`: No docstring summary.
-- `AuroraControlPanel._build_help_tab` [method (AuroraControlPanel)] `L5336`: No docstring summary.
-- `AuroraControlPanel._build_raw_tab` [method (AuroraControlPanel)] `L5347`: No docstring summary.
-- `AuroraControlPanel._build_additional_settings_commands` [method (AuroraControlPanel)] `L5580`: No docstring summary.
-- `AuroraControlPanel._build_advanced_context_commands` [method (AuroraControlPanel)] `L5606`: No docstring summary.
-- `AuroraControlPanel._build_chat_head_history_text` [method (AuroraControlPanel)] `L6114`: No docstring summary.
-- `AuroraControlPanel._build_episodic_memory_commands` [method (AuroraControlPanel)] `L6544`: No docstring summary.
-- `AuroraControlPanel._build_episodic_search_filters` [method (AuroraControlPanel)] `L6586`: No docstring summary.
-- `AuroraControlPanel._build_episodic_visual_search` [method (AuroraControlPanel)] `L6635`: No docstring summary.
-- `AuroraControlPanel.build_episodic_tab_planning_status` [method (AuroraControlPanel)] `L9242`: No docstring summary.
-- `AuroraControlPanel.show_tab` [method (AuroraControlPanel)] `L14662`: No docstring summary.
-- `AuroraControlPanel.show_help_tab` [method (AuroraControlPanel)] `L14698`: No docstring summary.
-- `AuroraControlPanel.show_episodic_tab` [method (AuroraControlPanel)] `L14705`: No docstring summary.
-- `AuroraControlPanel._get_active_tab_name` [method (AuroraControlPanel)] `L14753`: No docstring summary.
+- `AuroraControlPanel._build_styles` [method (AuroraControlPanel)] `L2289`: No docstring summary.
+- `AuroraControlPanel._build_runtime_status_strip` [method (AuroraControlPanel)] `L2449`: No docstring summary.
+- `AuroraControlPanel._build_ui` [method (AuroraControlPanel)] `L2579`: No docstring summary.
+- `AuroraControlPanel._build_sidebar_runtime_details` [method (AuroraControlPanel)] `L2741`: No docstring summary.
+- `AuroraControlPanel._build_quick_controls` [method (AuroraControlPanel)] `L2758`: No docstring summary.
+- `AuroraControlPanel._build_settings_card` [method (AuroraControlPanel)] `L2938`: No docstring summary.
+- `AuroraControlPanel._build_feedback_card` [method (AuroraControlPanel)] `L3817`: No docstring summary.
+- `AuroraControlPanel._build_overview_tab` [method (AuroraControlPanel)] `L3838`: No docstring summary.
+- `AuroraControlPanel._build_overview_tab.<locals>.add_summary_card` [function (AuroraControlPanel._build_overview_tab.<locals>)] `L3846`: No docstring summary.
+- `AuroraControlPanel._build_dashboard_tab` [method (AuroraControlPanel)] `L3875`: No docstring summary.
+- `AuroraControlPanel._layout_dashboard_cards` [method (AuroraControlPanel)] `L4025`: No docstring summary.
+- `AuroraControlPanel._build_memory_tab` [method (AuroraControlPanel)] `L4093`: No docstring summary.
+- `AuroraControlPanel._build_episodic_tab` [method (AuroraControlPanel)] `L4108`: No docstring summary.
+- `AuroraControlPanel._build_episodic_stacked_tab` [method (AuroraControlPanel)] `L4229`: No docstring summary.
+- `AuroraControlPanel._build_command_drip_tab` [method (AuroraControlPanel)] `L4503`: No docstring summary.
+- `AuroraControlPanel._build_chat_tab` [method (AuroraControlPanel)] `L4523`: No docstring summary.
+- `AuroraControlPanel._build_conversation_tab` [method (AuroraControlPanel)] `L4535`: No docstring summary.
+- `AuroraControlPanel.inspect_conversation_card` [method (AuroraControlPanel)] `L4603`: No docstring summary.
+- `AuroraControlPanel._build_switchboard_tab` [method (AuroraControlPanel)] `L4768`: No docstring summary.
+- `AuroraControlPanel._build_command_tab` [method (AuroraControlPanel)] `L4773`: No docstring summary.
+- `AuroraControlPanel._build_prompt_ledger_tab` [method (AuroraControlPanel)] `L4785`: No docstring summary.
+- `AuroraControlPanel._build_agents_tab` [method (AuroraControlPanel)] `L4872`: No docstring summary.
+- `AuroraControlPanel._build_history_context_tab` [method (AuroraControlPanel)] `L5003`: No docstring summary.
+- `AuroraControlPanel._build_portal_intake_tab` [method (AuroraControlPanel)] `L5032`: No docstring summary.
+- `AuroraControlPanel._build_visual_context_tab` [method (AuroraControlPanel)] `L5058`: No docstring summary.
+- `AuroraControlPanel._build_image_context_index_tab` [method (AuroraControlPanel)] `L5079`: No docstring summary.
+- `AuroraControlPanel._build_live_harness_tab` [method (AuroraControlPanel)] `L5108`: No docstring summary.
+- `AuroraControlPanel._build_responses_shadow_tab` [method (AuroraControlPanel)] `L5142`: No docstring summary.
+- `AuroraControlPanel._build_context_files_tab` [method (AuroraControlPanel)] `L5184`: No docstring summary.
+- `AuroraControlPanel._build_settings_safety_tab` [method (AuroraControlPanel)] `L5205`: No docstring summary.
+- `AuroraControlPanel._build_help_tab` [method (AuroraControlPanel)] `L5387`: No docstring summary.
+- `AuroraControlPanel._build_raw_tab` [method (AuroraControlPanel)] `L5398`: No docstring summary.
+- `AuroraControlPanel._build_additional_settings_commands` [method (AuroraControlPanel)] `L5631`: No docstring summary.
+- `AuroraControlPanel._build_advanced_context_commands` [method (AuroraControlPanel)] `L5657`: No docstring summary.
+- `AuroraControlPanel._build_chat_head_history_text` [method (AuroraControlPanel)] `L6165`: No docstring summary.
+- `AuroraControlPanel._build_episodic_memory_commands` [method (AuroraControlPanel)] `L6595`: No docstring summary.
+- `AuroraControlPanel._build_episodic_search_filters` [method (AuroraControlPanel)] `L6637`: No docstring summary.
+- `AuroraControlPanel._build_episodic_visual_search` [method (AuroraControlPanel)] `L6686`: No docstring summary.
+- `AuroraControlPanel.build_episodic_tab_planning_status` [method (AuroraControlPanel)] `L9302`: No docstring summary.
+- `AuroraControlPanel.show_tab` [method (AuroraControlPanel)] `L14722`: No docstring summary.
+- `AuroraControlPanel.show_help_tab` [method (AuroraControlPanel)] `L14758`: No docstring summary.
+- `AuroraControlPanel.show_episodic_tab` [method (AuroraControlPanel)] `L14765`: No docstring summary.
+- `AuroraControlPanel._get_active_tab_name` [method (AuroraControlPanel)] `L14813`: No docstring summary.
 
 ## Other
 
-- `short` [function] `L1272`: No docstring summary.
-- `format_source_mix` [function] `L1277`: No docstring summary.
-- `has_effective_next_inference_plan` [function] `L1297`: No docstring summary.
-- `format_monitor_summary` [function] `L1357`: No docstring summary.
-- `format_gameplay_monitor_summary` [function] `L1368`: No docstring summary.
-- `format_mutation_admission_summary` [function] `L1417`: No docstring summary.
-- `format_age_seconds` [function] `L1431`: No docstring summary.
-- `format_timestamp_age_text` [function] `L1483`: No docstring summary.
-- `format_file_age_text` [function] `L1491`: No docstring summary.
-- `format_price_value` [function] `L1504`: No docstring summary.
-- `format_model_pricing_compact` [function] `L1513`: No docstring summary.
-- `read_json` [function] `L1524`: No docstring summary.
-- `acquire_windows_single_instance_mutex` [function] `L1531`: No docstring summary.
-- `release_windows_single_instance_mutex` [function] `L1543`: No docstring summary.
-- `is_windows_pid_running` [function] `L1549`: No docstring summary.
-- `read_pid_file` [function] `L1569`: No docstring summary.
-- `write_pid_file` [function] `L1576`: No docstring summary.
-- `remove_pid_file` [function] `L1581`: No docstring summary.
-- `show_duplicate_instance_notice` [function] `L1617`: No docstring summary.
-- `format_runtime_seconds` [function] `L1627`: No docstring summary.
-- `get_runtime_activation_plan` [function] `L1641`: No docstring summary.
-- `build_runtime_mode_spec` [function] `L1670`: No docstring summary.
-- `build_runtime_model_spec` [function] `L1679`: No docstring summary.
-- `paused_runtime_options` [function] `L1702`: Explicit next-launch recipe; legacy built-in/no-Init choices remain available.
-- `launch_runtime_process` [function] `L1718`: No docstring summary.
-- `tail_lines` [function] `L1749`: No docstring summary.
-- `read_jsonl_records` [function] `L1761`: No docstring summary.
-- `read_model_catalog` [function] `L1784`: No docstring summary.
-- `build_model_choices` [function] `L1798`: No docstring summary.
-- `append_external_message` [function] `L1803`: No docstring summary.
-- `build_control_panel_registered_changes` [function] `L1818`: No docstring summary.
-- `filter_changed_control_panel_settings` [function] `L1837`: No docstring summary.
-- `_format_control_panel_setting_value` [function] `L1852`: No docstring summary.
-- `format_control_panel_settings_snapshot` [function] `L1862`: No docstring summary.
-- `format_control_panel_settings_receipt` [function] `L1891`: No docstring summary.
-- `_sort_recent_paths` [function] `L1953`: No docstring summary.
-- `AuroraControlPanel` [class] `L2076`: No docstring summary.
-- `AuroraControlPanel.__init__` [method (AuroraControlPanel)] `L2077`: No docstring summary.
-- `AuroraControlPanel._configure_initial_window_geometry` [method (AuroraControlPanel)] `L2242`: No docstring summary.
-- `AuroraControlPanel._restore_window_position` [method (AuroraControlPanel)] `L2254`: No docstring summary.
-- `AuroraControlPanel._remember_window_geometry` [method (AuroraControlPanel)] `L2269`: No docstring summary.
-- `AuroraControlPanel.toggle_maximized` [method (AuroraControlPanel)] `L2278`: No docstring summary.
-- `AuroraControlPanel._register_widget_locks` [method (AuroraControlPanel)] `L2282`: No docstring summary.
-- `AuroraControlPanel._configure_window_icon` [method (AuroraControlPanel)] `L2333`: No docstring summary.
-- `AuroraControlPanel._load_runtime_orb_assets` [method (AuroraControlPanel)] `L2337`: No docstring summary.
-- `AuroraControlPanel._stop_runtime_orb_animation` [method (AuroraControlPanel)] `L2357`: No docstring summary.
-- `AuroraControlPanel._tick_runtime_orb_animation` [method (AuroraControlPanel)] `L2364`: No docstring summary.
-- `AuroraControlPanel._start_runtime_orb_animation` [method (AuroraControlPanel)] `L2372`: No docstring summary.
-- `AuroraControlPanel._cancel_runtime_orb_click` [method (AuroraControlPanel)] `L2380`: No docstring summary.
-- `AuroraControlPanel._handle_runtime_orb_single_click` [method (AuroraControlPanel)] `L2385`: No docstring summary.
-- `AuroraControlPanel._handle_runtime_orb_double_click` [method (AuroraControlPanel)] `L2401`: No docstring summary.
-- `AuroraControlPanel.start_or_enable_runtime` [method (AuroraControlPanel)] `L2431`: Start paused from the primary button; preserve the legacy orb profile path.
-- `AuroraControlPanel.open_avatar_preview` [method (AuroraControlPanel)] `L2492`: Opt-in local presentation experiment; it starts no runtime or model.
-- `AuroraControlPanel.open_avatar_preview.<locals>.open_console` [function (AuroraControlPanel.open_avatar_preview.<locals>)] `L2497`: No docstring summary.
-- `AuroraControlPanel._new_work_page` [method (AuroraControlPanel)] `L2650`: No docstring summary.
-- `AuroraControlPanel._new_settings_section` [method (AuroraControlPanel)] `L2657`: No docstring summary.
-- `AuroraControlPanel._remember_section` [method (AuroraControlPanel)] `L2665`: No docstring summary.
-- `AuroraControlPanel._expand_all_settings` [method (AuroraControlPanel)] `L2671`: No docstring summary.
-- `AuroraControlPanel._filter_settings_sections` [method (AuroraControlPanel)] `L2676`: No docstring summary.
-- `AuroraControlPanel._build_quick_controls.<locals>.register_quick_button` [function (AuroraControlPanel._build_quick_controls.<locals>)] `L2710`: No docstring summary.
-- `AuroraControlPanel._build_quick_controls.<locals>.add_quick_group` [function (AuroraControlPanel._build_quick_controls.<locals>)] `L2713`: No docstring summary.
-- `AuroraControlPanel._on_main_mousewheel` [method (AuroraControlPanel)] `L2777`: No docstring summary.
-- `AuroraControlPanel._scroll_ancestor` [method (AuroraControlPanel)] `L2786`: No docstring summary.
-- `AuroraControlPanel._protect_unfocused_combobox_wheel` [method (AuroraControlPanel)] `L2800`: No docstring summary.
-- `AuroraControlPanel._on_combobox_mousewheel` [method (AuroraControlPanel)] `L2806`: No docstring summary.
-- `AuroraControlPanel.toggle_settings_pane` [method (AuroraControlPanel)] `L2829`: No docstring summary.
-- `AuroraControlPanel.toggle_expanded_settings` [method (AuroraControlPanel)] `L2833`: No docstring summary.
-- `AuroraControlPanel._schedule_sash_clamp` [method (AuroraControlPanel)] `L2836`: No docstring summary.
-- `AuroraControlPanel._clamp_settings_sash` [method (AuroraControlPanel)] `L2840`: No docstring summary.
-- `AuroraControlPanel._remember_sash` [method (AuroraControlPanel)] `L2854`: No docstring summary.
-- `AuroraControlPanel._navigate_from_selector` [method (AuroraControlPanel)] `L2860`: No docstring summary.
-- `AuroraControlPanel._filter_view_choices` [method (AuroraControlPanel)] `L2869`: No docstring summary.
-- `AuroraControlPanel._focus_view_selector` [method (AuroraControlPanel)] `L2875`: No docstring summary.
-- `AuroraControlPanel._build_settings_card.<locals>.add_section` [function (AuroraControlPanel._build_settings_card.<locals>)] `L2911`: No docstring summary.
-- `AuroraControlPanel._build_settings_card.<locals>.register_lock_widget` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3060`: No docstring summary.
-- `AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3063`: No docstring summary.
-- `AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3477`: No docstring summary.
-- `AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3481`: No docstring summary.
-- `AuroraControlPanel._build_dashboard_tab.<locals>.add_summary` [function (AuroraControlPanel._build_dashboard_tab.<locals>)] `L3858`: No docstring summary.
-- `AuroraControlPanel.open_execution_inspector` [method (AuroraControlPanel)] `L3923`: No docstring summary.
-- `AuroraControlPanel.show_activity_request` [method (AuroraControlPanel)] `L3927`: Inspect the shared recent-receipt view; never resend or adjudicate an effect.
-- `AuroraControlPanel._dashboard_detail_widget` [method (AuroraControlPanel)] `L3957`: No docstring summary.
-- `AuroraControlPanel._update_dashboard_wrap` [method (AuroraControlPanel)] `L3984`: No docstring summary.
-- `AuroraControlPanel._show_dashboard_receipt` [method (AuroraControlPanel)] `L3989`: No docstring summary.
-- `AuroraControlPanel.open_dashboard_receipt` [method (AuroraControlPanel)] `L3995`: No docstring summary.
-- `AuroraControlPanel._add_workflow_status_strip` [method (AuroraControlPanel)] `L4027`: No docstring summary.
-- `AuroraControlPanel._build_episodic_tab.<locals>.label` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4067`: No docstring summary.
-- `AuroraControlPanel._build_episodic_tab.<locals>.field` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4073`: No docstring summary.
-- `AuroraControlPanel._build_episodic_tab.<locals>.evidence` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4111`: No docstring summary.
-- `AuroraControlPanel.edit_conversation_policy` [method (AuroraControlPanel)] `L4563`: No docstring summary.
-- `AuroraControlPanel.edit_conversation_message` [method (AuroraControlPanel)] `L4571`: No docstring summary.
-- `AuroraControlPanel.send_conversation_message` [method (AuroraControlPanel)] `L4584`: No docstring summary.
-- `AuroraControlPanel.open_conversation_outbox` [method (AuroraControlPanel)] `L4613`: No docstring summary.
-- `AuroraControlPanel.conversation_route_context` [method (AuroraControlPanel)] `L4622`: No docstring summary.
-- `AuroraControlPanel.show_conversation_quick_start` [method (AuroraControlPanel)] `L4662`: No docstring summary.
-- `AuroraControlPanel.render_conversation` [method (AuroraControlPanel)] `L4675`: No docstring summary.
-- `AuroraControlPanel.refresh_dashboard.<locals>.observed_flag` [function (AuroraControlPanel.refresh_dashboard.<locals>)] `L5477`: No docstring summary.
-- `AuroraControlPanel.sanitize_operator_activity_command` [method (AuroraControlPanel)] `L5530`: No docstring summary.
-- `AuroraControlPanel.mark_operator_activity` [method (AuroraControlPanel)] `L5539`: No docstring summary.
-- `AuroraControlPanel._collect_registered_settings_form_values` [method (AuroraControlPanel)] `L5553`: No docstring summary.
-- `AuroraControlPanel._get_control_panel_settings_snapshot` [method (AuroraControlPanel)] `L5636`: No docstring summary.
-- `AuroraControlPanel._update_settings_transaction_surface` [method (AuroraControlPanel)] `L5684`: No docstring summary.
-- `AuroraControlPanel._submit_settings_transaction` [method (AuroraControlPanel)] `L5702`: No docstring summary.
-- `AuroraControlPanel._wait_for_settings_transaction_receipt` [method (AuroraControlPanel)] `L5811`: No docstring summary.
-- `AuroraControlPanel._drain_settings_transaction_results` [method (AuroraControlPanel)] `L5829`: No docstring summary.
-- `AuroraControlPanel._handle_settings_transaction_result` [method (AuroraControlPanel)] `L5837`: No docstring summary.
-- `AuroraControlPanel.show_settings_details` [method (AuroraControlPanel)] `L5950`: No docstring summary.
-- `AuroraControlPanel.preview_settings` [method (AuroraControlPanel)] `L5961`: No docstring summary.
-- `AuroraControlPanel.rollback_settings` [method (AuroraControlPanel)] `L5968`: No docstring summary.
-- `AuroraControlPanel.search_image_context_index` [method (AuroraControlPanel)] `L6021`: No docstring summary.
-- `AuroraControlPanel._draw_chat_head_toggle_button` [method (AuroraControlPanel)] `L6032`: No docstring summary.
-- `AuroraControlPanel._set_panel_chat_head_requested` [method (AuroraControlPanel)] `L6058`: No docstring summary.
-- `AuroraControlPanel._is_chat_head_strip_open` [method (AuroraControlPanel)] `L6068`: No docstring summary.
-- `AuroraControlPanel._is_chat_head_history_open` [method (AuroraControlPanel)] `L6071`: No docstring summary.
-- `AuroraControlPanel.toggle_chat_head_request` [method (AuroraControlPanel)] `L6074`: No docstring summary.
-- `AuroraControlPanel.request_close_chat_head` [method (AuroraControlPanel)] `L6084`: No docstring summary.
-- `AuroraControlPanel.sync_chat_head_visibility` [method (AuroraControlPanel)] `L6089`: No docstring summary.
-- `AuroraControlPanel.get_panel_chat_head_settings` [method (AuroraControlPanel)] `L6100`: No docstring summary.
-- `AuroraControlPanel._draw_chat_head_expand_button` [method (AuroraControlPanel)] `L6127`: No docstring summary.
-- `AuroraControlPanel._blend_chat_head_color` [method (AuroraControlPanel)] `L6150`: No docstring summary.
-- `AuroraControlPanel._restore_chat_head_strip_visual` [method (AuroraControlPanel)] `L6159`: No docstring summary.
-- `AuroraControlPanel._run_chat_head_send_animation_step` [method (AuroraControlPanel)] `L6171`: No docstring summary.
-- `AuroraControlPanel.start_chat_head_send_animation` [method (AuroraControlPanel)] `L6199`: No docstring summary.
-- `AuroraControlPanel.submit_chat_head_message` [method (AuroraControlPanel)] `L6219`: No docstring summary.
-- `AuroraControlPanel._position_chat_head_strip` [method (AuroraControlPanel)] `L6239`: No docstring summary.
-- `AuroraControlPanel.open_chat_head_strip` [method (AuroraControlPanel)] `L6292`: No docstring summary.
-- `AuroraControlPanel.open_chat_head_history` [method (AuroraControlPanel)] `L6379`: No docstring summary.
-- `AuroraControlPanel.toggle_chat_head_history` [method (AuroraControlPanel)] `L6451`: No docstring summary.
-- `AuroraControlPanel.close_chat_head_history` [method (AuroraControlPanel)] `L6457`: No docstring summary.
-- `AuroraControlPanel.close_chat_head_windows` [method (AuroraControlPanel)] `L6465`: No docstring summary.
-- `AuroraControlPanel.reposition_chat_head_history_window` [method (AuroraControlPanel)] `L6490`: No docstring summary.
-- `AuroraControlPanel.send_command_entry` [method (AuroraControlPanel)] `L6527`: No docstring summary.
-- `AuroraControlPanel.send_note_entry` [method (AuroraControlPanel)] `L6534`: No docstring summary.
-- `AuroraControlPanel.send_episodic_snapshot` [method (AuroraControlPanel)] `L6568`: No docstring summary.
-- `AuroraControlPanel.send_episodic_list_recent` [method (AuroraControlPanel)] `L6580`: No docstring summary.
-- `AuroraControlPanel._change_episodic_weight` [method (AuroraControlPanel)] `L6678`: No docstring summary.
-- `AuroraControlPanel._set_episodic_weight_preset` [method (AuroraControlPanel)] `L6694`: No docstring summary.
-- `AuroraControlPanel._refresh_episodic_visuals.<locals>.point` [function (AuroraControlPanel._refresh_episodic_visuals.<locals>)] `L6727`: No docstring summary.
-- `AuroraControlPanel._draw_episodic_score_results` [method (AuroraControlPanel)] `L6741`: No docstring summary.
-- `AuroraControlPanel._episodic_retrieval_segments` [method (AuroraControlPanel)] `L6777`: No docstring summary.
-- `AuroraControlPanel._update_episodic_feedback_token` [method (AuroraControlPanel)] `L6831`: No docstring summary.
-- `AuroraControlPanel.send_episodic_feedback` [method (AuroraControlPanel)] `L6836`: No docstring summary.
-- `AuroraControlPanel.send_episodic_retrieval` [method (AuroraControlPanel)] `L6840`: No docstring summary.
-- `AuroraControlPanel.send_episodic_recall_shorthand` [method (AuroraControlPanel)] `L6848`: No docstring summary.
-- `AuroraControlPanel._episodic_receipt_text` [method (AuroraControlPanel)] `L6857`: Explain the exact terminal result, never infer success from old state.
-- `AuroraControlPanel._send_episodic_tracked` [method (AuroraControlPanel)] `L6882`: One bounded observer per action type; execution remains runtime-owned.
-- `AuroraControlPanel._poll_episodic_receipts` [method (AuroraControlPanel)] `L6903`: No docstring summary.
-- `AuroraControlPanel._render_episodic_receipt_status` [method (AuroraControlPanel)] `L6916`: No docstring summary.
-- `AuroraControlPanel._close_episodic_receipts` [method (AuroraControlPanel)] `L6925`: Stop only this window's observer; never cancel or replay runtime work.
-- `AuroraControlPanel.use_displayed_retrieval_handle` [method (AuroraControlPanel)] `L6933`: No docstring summary.
-- `AuroraControlPanel.inspect_retained_retrieval` [method (AuroraControlPanel)] `L6949`: No docstring summary.
-- `AuroraControlPanel.send_episodic_promotion` [method (AuroraControlPanel)] `L6958`: No docstring summary.
-- `AuroraControlPanel.set_operator_passcode` [method (AuroraControlPanel)] `L6973`: No docstring summary.
-- `AuroraControlPanel.authorize_operator_access` [method (AuroraControlPanel)] `L6997`: No docstring summary.
-- `AuroraControlPanel._on_banner_autoscroll_toggle` [method (AuroraControlPanel)] `L7011`: No docstring summary.
-- `AuroraControlPanel._adjust_banner_offset` [method (AuroraControlPanel)] `L7016`: No docstring summary.
-- `AuroraControlPanel._set_runtime_banner_text` [method (AuroraControlPanel)] `L7024`: No docstring summary.
-- `AuroraControlPanel._render_runtime_banner` [method (AuroraControlPanel)] `L7032`: No docstring summary.
-- `AuroraControlPanel._banner_tick` [method (AuroraControlPanel)] `L7072`: No docstring summary.
-- `AuroraControlPanel.open_banner_dialog.<locals>.close_banner_window` [function (AuroraControlPanel.open_banner_dialog.<locals>)] `L7091`: No docstring summary.
-- `AuroraControlPanel.on_turn_scheduler_profile_selected` [method (AuroraControlPanel)] `L7118`: No docstring summary.
-- `AuroraControlPanel.on_turn_scheduler_leaf_changed` [method (AuroraControlPanel)] `L7127`: No docstring summary.
-- `AuroraControlPanel._run_model_catalog_cli` [method (AuroraControlPanel)] `L7381`: No docstring summary.
-- `AuroraControlPanel.send_save_handoff` [method (AuroraControlPanel)] `L7513`: No docstring summary.
-- `AuroraControlPanel.send_retrieve_handoff` [method (AuroraControlPanel)] `L7521`: No docstring summary.
-- `AuroraControlPanel._resize_thumbnail_window` [method (AuroraControlPanel)] `L7853`: No docstring summary.
-- `AuroraControlPanel._resize_memory_thumbnail_window` [method (AuroraControlPanel)] `L7867`: No docstring summary.
-- `AuroraControlPanel._sync_setting_var` [method (AuroraControlPanel)] `L8054`: No docstring summary.
-- `AuroraControlPanel.on_close` [method (AuroraControlPanel)] `L8066`: No docstring summary.
-- `AuroraControlPanel.refresh_workflow_status.<locals>.set_status` [function (AuroraControlPanel.refresh_workflow_status.<locals>)] `L8528`: No docstring summary.
-- `AuroraControlPanel.refresh_workflow_status.<locals>.format_limit` [function (AuroraControlPanel.refresh_workflow_status.<locals>)] `L8533`: No docstring summary.
-- `AuroraControlPanel.render_memory` [method (AuroraControlPanel)] `L9130`: No docstring summary.
-- `AuroraControlPanel.render_memory.<locals>.add_section` [function (AuroraControlPanel.render_memory.<locals>)] `L9136`: No docstring summary.
-- `AuroraControlPanel.build_episodic_control_status` [method (AuroraControlPanel)] `L9194`: No docstring summary.
-- `AuroraControlPanel._episodic_planning_evidence` [method (AuroraControlPanel)] `L9223`: Keep planning identity/source labels in one published group, not the scored preview.
-- `AuroraControlPanel.build_episodic_retrieval_status` [method (AuroraControlPanel)] `L9258`: No docstring summary.
-- `AuroraControlPanel.build_episodic_promotion_status` [method (AuroraControlPanel)] `L9270`: No docstring summary.
-- `AuroraControlPanel.render_episodic` [method (AuroraControlPanel)] `L9280`: No docstring summary.
-- `AuroraControlPanel.render_logs` [method (AuroraControlPanel)] `L9454`: No docstring summary.
-- `AuroraControlPanel._render_log_widget` [method (AuroraControlPanel)] `L9463`: No docstring summary.
-- `AuroraControlPanel.set_log_limit` [method (AuroraControlPanel)] `L9474`: No docstring summary.
-- `AuroraControlPanel._path_render_signature` [method (AuroraControlPanel)] `L9482`: No docstring summary.
-- `AuroraControlPanel._get_thumbnail_photo` [method (AuroraControlPanel)] `L9489`: No docstring summary.
-- `AuroraControlPanel._get_inline_preview_bounds` [method (AuroraControlPanel)] `L9512`: No docstring summary.
-- `AuroraControlPanel.render_thumbnail_strip` [method (AuroraControlPanel)] `L9659`: No docstring summary.
-- `AuroraControlPanel.highlight_active_thumbnail` [method (AuroraControlPanel)] `L9693`: No docstring summary.
-- `AuroraControlPanel.get_image_size` [method (AuroraControlPanel)] `L9945`: No docstring summary.
-- `AuroraControlPanel.find_latest_renderable_index` [method (AuroraControlPanel)] `L9954`: No docstring summary.
-- `AuroraControlPanel._get_canvas_bounds` [method (AuroraControlPanel)] `L9963`: No docstring summary.
-- `AuroraControlPanel._render_image_on_canvas` [method (AuroraControlPanel)] `L9970`: No docstring summary.
-- `AuroraControlPanel.highlight_active_memory_thumbnail` [method (AuroraControlPanel)] `L10027`: No docstring summary.
-- `AuroraControlPanel.build_model_cost_status` [method (AuroraControlPanel)] `L10037`: No docstring summary.
-- `AuroraControlPanel.build_next_turn_status` [method (AuroraControlPanel)] `L10070`: No docstring summary.
-- `AuroraControlPanel.build_advanced_context_status` [method (AuroraControlPanel)] `L10082`: No docstring summary.
-- `AuroraControlPanel.format_settings_safety_value` [method (AuroraControlPanel)] `L10123`: No docstring summary.
-- `AuroraControlPanel.format_settings_safety_item_value` [method (AuroraControlPanel)] `L10137`: No docstring summary.
-- `AuroraControlPanel.count_settings_safety_classes` [method (AuroraControlPanel)] `L10150`: No docstring summary.
-- `AuroraControlPanel.get_baseline_diff_totals` [method (AuroraControlPanel)] `L10157`: No docstring summary.
-- `AuroraControlPanel.get_baseline_diff_totals.<locals>.count_diffs` [function (AuroraControlPanel.get_baseline_diff_totals.<locals>)] `L10162`: No docstring summary.
-- `AuroraControlPanel.build_recovery_home_snapshot` [method (AuroraControlPanel)] `L10175`: No docstring summary.
-- `AuroraControlPanel.build_recovery_home_snapshot.<locals>.read_count` [function (AuroraControlPanel.build_recovery_home_snapshot.<locals>)] `L10195`: No docstring summary.
-- `AuroraControlPanel.build_recovery_home_snapshot.<locals>.add_profile` [function (AuroraControlPanel.build_recovery_home_snapshot.<locals>)] `L10239`: No docstring summary.
-- `AuroraControlPanel.build_recovery_home_text` [method (AuroraControlPanel)] `L10359`: No docstring summary.
-- `AuroraControlPanel.build_operator_risk_summary_text` [method (AuroraControlPanel)] `L10391`: No docstring summary.
-- `AuroraControlPanel.build_settings_safety_summary` [method (AuroraControlPanel)] `L10439`: No docstring summary.
-- `AuroraControlPanel.collect_recovery_diagnostics` [method (AuroraControlPanel)] `L10477`: No docstring summary.
-- `AuroraControlPanel.collect_recovery_diagnostics.<locals>.add` [function (AuroraControlPanel.collect_recovery_diagnostics.<locals>)] `L10502`: No docstring summary.
-- `AuroraControlPanel.collect_recovery_diagnostics.<locals>.to_int` [function (AuroraControlPanel.collect_recovery_diagnostics.<locals>)] `L10512`: No docstring summary.
-- `AuroraControlPanel.build_recovery_diagnostics_text` [method (AuroraControlPanel)] `L10627`: No docstring summary.
-- `AuroraControlPanel.normalize_preference_value` [method (AuroraControlPanel)] `L10637`: No docstring summary.
-- `AuroraControlPanel.flatten_preferences` [method (AuroraControlPanel)] `L10663`: No docstring summary.
-- `AuroraControlPanel.diff_preferences_against_baseline` [method (AuroraControlPanel)] `L10755`: No docstring summary.
-- `AuroraControlPanel.build_baseline_diff_text` [method (AuroraControlPanel)] `L10766`: No docstring summary.
-- `AuroraControlPanel.build_baseline_diff_text.<locals>.format_baseline` [function (AuroraControlPanel.build_baseline_diff_text.<locals>)] `L10771`: No docstring summary.
-- `AuroraControlPanel.build_settings_safety_text` [method (AuroraControlPanel)] `L10801`: No docstring summary.
-- `AuroraControlPanel.build_cadence_status_lines` [method (AuroraControlPanel)] `L10841`: No docstring summary.
-- `AuroraControlPanel.build_model_status_text` [method (AuroraControlPanel)] `L10889`: No docstring summary.
-- `AuroraControlPanel.build_model_status_text.<locals>.format_profile` [function (AuroraControlPanel.build_model_status_text.<locals>)] `L10898`: No docstring summary.
-- `AuroraControlPanel._format_next_inference` [method (AuroraControlPanel)] `L11000`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_readiness_text` [method (AuroraControlPanel)] `L11015`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_preview_text` [method (AuroraControlPanel)] `L11078`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_rehearsal_text` [method (AuroraControlPanel)] `L11141`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_activation_checklist_text` [method (AuroraControlPanel)] `L11194`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_activation_text` [method (AuroraControlPanel)] `L11252`: No docstring summary.
-- `AuroraControlPanel.build_prompt_inclusion_closure_text` [method (AuroraControlPanel)] `L11312`: No docstring summary.
-- `AuroraControlPanel.build_prompt_ledger_text` [method (AuroraControlPanel)] `L11367`: No docstring summary.
-- `AuroraControlPanel.build_agent_registry_text` [method (AuroraControlPanel)] `L11589`: No docstring summary.
-- `AuroraControlPanel.build_portal_intake_text` [method (AuroraControlPanel)] `L12058`: No docstring summary.
-- `AuroraControlPanel.build_history_context_text` [method (AuroraControlPanel)] `L12667`: No docstring summary.
-- `AuroraControlPanel.build_visual_context_text` [method (AuroraControlPanel)] `L13199`: No docstring summary.
-- `AuroraControlPanel.build_image_context_index_text` [method (AuroraControlPanel)] `L13261`: No docstring summary.
-- `AuroraControlPanel.build_live_harness_text` [method (AuroraControlPanel)] `L13412`: No docstring summary.
-- `AuroraControlPanel.build_responses_shadow_text` [method (AuroraControlPanel)] `L13553`: No docstring summary.
-- `AuroraControlPanel.build_context_files_text` [method (AuroraControlPanel)] `L13885`: No docstring summary.
-- `AuroraControlPanel.build_overview_text` [method (AuroraControlPanel)] `L13941`: No docstring summary.
-- `AuroraControlPanel._command_drip_lane_totals` [method (AuroraControlPanel)] `L14510`: No docstring summary.
-- `AuroraControlPanel._format_command_drip_summary` [method (AuroraControlPanel)] `L14542`: No docstring summary.
-- `AuroraControlPanel._summarize_command_drip_bucket` [method (AuroraControlPanel)] `L14552`: No docstring summary.
-- `AuroraControlPanel.build_command_drip_text` [method (AuroraControlPanel)] `L14561`: No docstring summary.
-- `AuroraControlPanel._write_text` [method (AuroraControlPanel)] `L14637`: No docstring summary.
-- `AuroraControlPanel.show_command_list` [method (AuroraControlPanel)] `L14713`: No docstring summary.
-- `AuroraControlPanel._bind_navigation_shortcuts` [method (AuroraControlPanel)] `L14722`: No docstring summary.
-- `AuroraControlPanel._handle_global_navigation` [method (AuroraControlPanel)] `L14729`: No docstring summary.
-- `AuroraControlPanel._focused_widget_blocks_navigation` [method (AuroraControlPanel)] `L14744`: No docstring summary.
-- `AuroraControlPanel._handle_preview_edge_navigation` [method (AuroraControlPanel)] `L14766`: No docstring summary.
-- `main` [function] `L14784`: No docstring summary.
+- `short` [function] `L1273`: No docstring summary.
+- `format_source_mix` [function] `L1278`: No docstring summary.
+- `has_effective_next_inference_plan` [function] `L1298`: No docstring summary.
+- `format_monitor_summary` [function] `L1358`: No docstring summary.
+- `format_gameplay_monitor_summary` [function] `L1369`: No docstring summary.
+- `format_mutation_admission_summary` [function] `L1418`: No docstring summary.
+- `format_age_seconds` [function] `L1432`: No docstring summary.
+- `format_timestamp_age_text` [function] `L1484`: No docstring summary.
+- `format_file_age_text` [function] `L1492`: No docstring summary.
+- `format_price_value` [function] `L1505`: No docstring summary.
+- `format_model_pricing_compact` [function] `L1514`: No docstring summary.
+- `read_json` [function] `L1525`: No docstring summary.
+- `acquire_windows_single_instance_mutex` [function] `L1532`: No docstring summary.
+- `release_windows_single_instance_mutex` [function] `L1544`: No docstring summary.
+- `is_windows_pid_running` [function] `L1550`: No docstring summary.
+- `read_pid_file` [function] `L1570`: No docstring summary.
+- `write_pid_file` [function] `L1577`: No docstring summary.
+- `remove_pid_file` [function] `L1582`: No docstring summary.
+- `show_duplicate_instance_notice` [function] `L1618`: No docstring summary.
+- `format_runtime_seconds` [function] `L1628`: No docstring summary.
+- `get_runtime_activation_plan` [function] `L1642`: No docstring summary.
+- `build_runtime_mode_spec` [function] `L1671`: No docstring summary.
+- `build_runtime_model_spec` [function] `L1680`: No docstring summary.
+- `paused_runtime_options` [function] `L1703`: Explicit next-launch recipe; legacy built-in/no-Init choices remain available.
+- `launch_runtime_process` [function] `L1719`: No docstring summary.
+- `tail_lines` [function] `L1750`: No docstring summary.
+- `read_jsonl_records` [function] `L1762`: No docstring summary.
+- `read_model_catalog` [function] `L1785`: No docstring summary.
+- `build_model_choices` [function] `L1799`: No docstring summary.
+- `append_external_message` [function] `L1804`: No docstring summary.
+- `build_control_panel_registered_changes` [function] `L1819`: No docstring summary.
+- `filter_changed_control_panel_settings` [function] `L1838`: No docstring summary.
+- `_format_control_panel_setting_value` [function] `L1853`: No docstring summary.
+- `format_control_panel_settings_snapshot` [function] `L1863`: No docstring summary.
+- `format_control_panel_settings_receipt` [function] `L1892`: No docstring summary.
+- `_sort_recent_paths` [function] `L1954`: No docstring summary.
+- `AuroraControlPanel` [class] `L2077`: No docstring summary.
+- `AuroraControlPanel.__init__` [method (AuroraControlPanel)] `L2078`: No docstring summary.
+- `AuroraControlPanel._configure_initial_window_geometry` [method (AuroraControlPanel)] `L2243`: No docstring summary.
+- `AuroraControlPanel._restore_window_position` [method (AuroraControlPanel)] `L2255`: No docstring summary.
+- `AuroraControlPanel._remember_window_geometry` [method (AuroraControlPanel)] `L2270`: No docstring summary.
+- `AuroraControlPanel.toggle_maximized` [method (AuroraControlPanel)] `L2279`: No docstring summary.
+- `AuroraControlPanel._register_widget_locks` [method (AuroraControlPanel)] `L2283`: No docstring summary.
+- `AuroraControlPanel._configure_window_icon` [method (AuroraControlPanel)] `L2334`: No docstring summary.
+- `AuroraControlPanel._load_runtime_orb_assets` [method (AuroraControlPanel)] `L2338`: No docstring summary.
+- `AuroraControlPanel._stop_runtime_orb_animation` [method (AuroraControlPanel)] `L2358`: No docstring summary.
+- `AuroraControlPanel._tick_runtime_orb_animation` [method (AuroraControlPanel)] `L2365`: No docstring summary.
+- `AuroraControlPanel._start_runtime_orb_animation` [method (AuroraControlPanel)] `L2373`: No docstring summary.
+- `AuroraControlPanel._cancel_runtime_orb_click` [method (AuroraControlPanel)] `L2381`: No docstring summary.
+- `AuroraControlPanel._handle_runtime_orb_single_click` [method (AuroraControlPanel)] `L2386`: No docstring summary.
+- `AuroraControlPanel._handle_runtime_orb_double_click` [method (AuroraControlPanel)] `L2402`: No docstring summary.
+- `AuroraControlPanel.start_or_enable_runtime` [method (AuroraControlPanel)] `L2432`: Start paused from the primary button; preserve the legacy orb profile path.
+- `AuroraControlPanel.open_little_buddy` [method (AuroraControlPanel)] `L2497`: Share the standalone controller and keep every feed opt-in.
+- `AuroraControlPanel.open_markup` [method (AuroraControlPanel)] `L2513`: Open an inert local pad. Showing a desktop layer is a separate action.
+- `AuroraControlPanel.hide_markup` [method (AuroraControlPanel)] `L2524`: No docstring summary.
+- `AuroraControlPanel.open_interaction_lab` [method (AuroraControlPanel)] `L2532`: Open or reveal a single offline practice scene without starting a runtime.
+- `AuroraControlPanel.open_avatar_preview` [method (AuroraControlPanel)] `L2543`: Opt-in local presentation experiment; it starts no runtime or model.
+- `AuroraControlPanel.open_avatar_preview.<locals>.open_console` [function (AuroraControlPanel.open_avatar_preview.<locals>)] `L2548`: No docstring summary.
+- `AuroraControlPanel._new_work_page` [method (AuroraControlPanel)] `L2701`: No docstring summary.
+- `AuroraControlPanel._new_settings_section` [method (AuroraControlPanel)] `L2708`: No docstring summary.
+- `AuroraControlPanel._remember_section` [method (AuroraControlPanel)] `L2716`: No docstring summary.
+- `AuroraControlPanel._expand_all_settings` [method (AuroraControlPanel)] `L2722`: No docstring summary.
+- `AuroraControlPanel._filter_settings_sections` [method (AuroraControlPanel)] `L2727`: No docstring summary.
+- `AuroraControlPanel._build_quick_controls.<locals>.register_quick_button` [function (AuroraControlPanel._build_quick_controls.<locals>)] `L2761`: No docstring summary.
+- `AuroraControlPanel._build_quick_controls.<locals>.add_quick_group` [function (AuroraControlPanel._build_quick_controls.<locals>)] `L2764`: No docstring summary.
+- `AuroraControlPanel._on_main_mousewheel` [method (AuroraControlPanel)] `L2828`: No docstring summary.
+- `AuroraControlPanel._scroll_ancestor` [method (AuroraControlPanel)] `L2837`: No docstring summary.
+- `AuroraControlPanel._protect_unfocused_combobox_wheel` [method (AuroraControlPanel)] `L2851`: No docstring summary.
+- `AuroraControlPanel._on_combobox_mousewheel` [method (AuroraControlPanel)] `L2857`: No docstring summary.
+- `AuroraControlPanel.toggle_settings_pane` [method (AuroraControlPanel)] `L2880`: No docstring summary.
+- `AuroraControlPanel.toggle_expanded_settings` [method (AuroraControlPanel)] `L2884`: No docstring summary.
+- `AuroraControlPanel._schedule_sash_clamp` [method (AuroraControlPanel)] `L2887`: No docstring summary.
+- `AuroraControlPanel._clamp_settings_sash` [method (AuroraControlPanel)] `L2891`: No docstring summary.
+- `AuroraControlPanel._remember_sash` [method (AuroraControlPanel)] `L2905`: No docstring summary.
+- `AuroraControlPanel._navigate_from_selector` [method (AuroraControlPanel)] `L2911`: No docstring summary.
+- `AuroraControlPanel._filter_view_choices` [method (AuroraControlPanel)] `L2920`: No docstring summary.
+- `AuroraControlPanel._focus_view_selector` [method (AuroraControlPanel)] `L2926`: No docstring summary.
+- `AuroraControlPanel._build_settings_card.<locals>.add_section` [function (AuroraControlPanel._build_settings_card.<locals>)] `L2962`: No docstring summary.
+- `AuroraControlPanel._build_settings_card.<locals>.register_lock_widget` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3111`: No docstring summary.
+- `AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3114`: No docstring summary.
+- `AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3528`: No docstring summary.
+- `AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry` [function (AuroraControlPanel._build_settings_card.<locals>)] `L3532`: No docstring summary.
+- `AuroraControlPanel._build_dashboard_tab.<locals>.add_summary` [function (AuroraControlPanel._build_dashboard_tab.<locals>)] `L3909`: No docstring summary.
+- `AuroraControlPanel.open_execution_inspector` [method (AuroraControlPanel)] `L3974`: No docstring summary.
+- `AuroraControlPanel.show_activity_request` [method (AuroraControlPanel)] `L3978`: Inspect the shared recent-receipt view; never resend or adjudicate an effect.
+- `AuroraControlPanel._dashboard_detail_widget` [method (AuroraControlPanel)] `L4008`: No docstring summary.
+- `AuroraControlPanel._update_dashboard_wrap` [method (AuroraControlPanel)] `L4035`: No docstring summary.
+- `AuroraControlPanel._show_dashboard_receipt` [method (AuroraControlPanel)] `L4040`: No docstring summary.
+- `AuroraControlPanel.open_dashboard_receipt` [method (AuroraControlPanel)] `L4046`: No docstring summary.
+- `AuroraControlPanel._add_workflow_status_strip` [method (AuroraControlPanel)] `L4078`: No docstring summary.
+- `AuroraControlPanel._build_episodic_tab.<locals>.label` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4118`: No docstring summary.
+- `AuroraControlPanel._build_episodic_tab.<locals>.field` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4124`: No docstring summary.
+- `AuroraControlPanel._build_episodic_tab.<locals>.evidence` [function (AuroraControlPanel._build_episodic_tab.<locals>)] `L4162`: No docstring summary.
+- `AuroraControlPanel.edit_conversation_policy` [method (AuroraControlPanel)] `L4614`: No docstring summary.
+- `AuroraControlPanel.edit_conversation_message` [method (AuroraControlPanel)] `L4622`: No docstring summary.
+- `AuroraControlPanel.send_conversation_message` [method (AuroraControlPanel)] `L4635`: No docstring summary.
+- `AuroraControlPanel.open_conversation_outbox` [method (AuroraControlPanel)] `L4664`: No docstring summary.
+- `AuroraControlPanel.conversation_route_context` [method (AuroraControlPanel)] `L4673`: No docstring summary.
+- `AuroraControlPanel.show_conversation_quick_start` [method (AuroraControlPanel)] `L4713`: No docstring summary.
+- `AuroraControlPanel.render_conversation` [method (AuroraControlPanel)] `L4726`: No docstring summary.
+- `AuroraControlPanel.refresh_dashboard.<locals>.observed_flag` [function (AuroraControlPanel.refresh_dashboard.<locals>)] `L5528`: No docstring summary.
+- `AuroraControlPanel.sanitize_operator_activity_command` [method (AuroraControlPanel)] `L5581`: No docstring summary.
+- `AuroraControlPanel.mark_operator_activity` [method (AuroraControlPanel)] `L5590`: No docstring summary.
+- `AuroraControlPanel._collect_registered_settings_form_values` [method (AuroraControlPanel)] `L5604`: No docstring summary.
+- `AuroraControlPanel._get_control_panel_settings_snapshot` [method (AuroraControlPanel)] `L5687`: No docstring summary.
+- `AuroraControlPanel._update_settings_transaction_surface` [method (AuroraControlPanel)] `L5735`: No docstring summary.
+- `AuroraControlPanel._submit_settings_transaction` [method (AuroraControlPanel)] `L5753`: No docstring summary.
+- `AuroraControlPanel._wait_for_settings_transaction_receipt` [method (AuroraControlPanel)] `L5862`: No docstring summary.
+- `AuroraControlPanel._drain_settings_transaction_results` [method (AuroraControlPanel)] `L5880`: No docstring summary.
+- `AuroraControlPanel._handle_settings_transaction_result` [method (AuroraControlPanel)] `L5888`: No docstring summary.
+- `AuroraControlPanel.show_settings_details` [method (AuroraControlPanel)] `L6001`: No docstring summary.
+- `AuroraControlPanel.preview_settings` [method (AuroraControlPanel)] `L6012`: No docstring summary.
+- `AuroraControlPanel.rollback_settings` [method (AuroraControlPanel)] `L6019`: No docstring summary.
+- `AuroraControlPanel.search_image_context_index` [method (AuroraControlPanel)] `L6072`: No docstring summary.
+- `AuroraControlPanel._draw_chat_head_toggle_button` [method (AuroraControlPanel)] `L6083`: No docstring summary.
+- `AuroraControlPanel._set_panel_chat_head_requested` [method (AuroraControlPanel)] `L6109`: No docstring summary.
+- `AuroraControlPanel._is_chat_head_strip_open` [method (AuroraControlPanel)] `L6119`: No docstring summary.
+- `AuroraControlPanel._is_chat_head_history_open` [method (AuroraControlPanel)] `L6122`: No docstring summary.
+- `AuroraControlPanel.toggle_chat_head_request` [method (AuroraControlPanel)] `L6125`: No docstring summary.
+- `AuroraControlPanel.request_close_chat_head` [method (AuroraControlPanel)] `L6135`: No docstring summary.
+- `AuroraControlPanel.sync_chat_head_visibility` [method (AuroraControlPanel)] `L6140`: No docstring summary.
+- `AuroraControlPanel.get_panel_chat_head_settings` [method (AuroraControlPanel)] `L6151`: No docstring summary.
+- `AuroraControlPanel._draw_chat_head_expand_button` [method (AuroraControlPanel)] `L6178`: No docstring summary.
+- `AuroraControlPanel._blend_chat_head_color` [method (AuroraControlPanel)] `L6201`: No docstring summary.
+- `AuroraControlPanel._restore_chat_head_strip_visual` [method (AuroraControlPanel)] `L6210`: No docstring summary.
+- `AuroraControlPanel._run_chat_head_send_animation_step` [method (AuroraControlPanel)] `L6222`: No docstring summary.
+- `AuroraControlPanel.start_chat_head_send_animation` [method (AuroraControlPanel)] `L6250`: No docstring summary.
+- `AuroraControlPanel.submit_chat_head_message` [method (AuroraControlPanel)] `L6270`: No docstring summary.
+- `AuroraControlPanel._position_chat_head_strip` [method (AuroraControlPanel)] `L6290`: No docstring summary.
+- `AuroraControlPanel.open_chat_head_strip` [method (AuroraControlPanel)] `L6343`: No docstring summary.
+- `AuroraControlPanel.open_chat_head_history` [method (AuroraControlPanel)] `L6430`: No docstring summary.
+- `AuroraControlPanel.toggle_chat_head_history` [method (AuroraControlPanel)] `L6502`: No docstring summary.
+- `AuroraControlPanel.close_chat_head_history` [method (AuroraControlPanel)] `L6508`: No docstring summary.
+- `AuroraControlPanel.close_chat_head_windows` [method (AuroraControlPanel)] `L6516`: No docstring summary.
+- `AuroraControlPanel.reposition_chat_head_history_window` [method (AuroraControlPanel)] `L6541`: No docstring summary.
+- `AuroraControlPanel.send_command_entry` [method (AuroraControlPanel)] `L6578`: No docstring summary.
+- `AuroraControlPanel.send_note_entry` [method (AuroraControlPanel)] `L6585`: No docstring summary.
+- `AuroraControlPanel.send_episodic_snapshot` [method (AuroraControlPanel)] `L6619`: No docstring summary.
+- `AuroraControlPanel.send_episodic_list_recent` [method (AuroraControlPanel)] `L6631`: No docstring summary.
+- `AuroraControlPanel._change_episodic_weight` [method (AuroraControlPanel)] `L6729`: No docstring summary.
+- `AuroraControlPanel._set_episodic_weight_preset` [method (AuroraControlPanel)] `L6745`: No docstring summary.
+- `AuroraControlPanel._refresh_episodic_visuals.<locals>.point` [function (AuroraControlPanel._refresh_episodic_visuals.<locals>)] `L6778`: No docstring summary.
+- `AuroraControlPanel._draw_episodic_score_results` [method (AuroraControlPanel)] `L6792`: No docstring summary.
+- `AuroraControlPanel._episodic_retrieval_segments` [method (AuroraControlPanel)] `L6828`: No docstring summary.
+- `AuroraControlPanel._update_episodic_feedback_token` [method (AuroraControlPanel)] `L6882`: No docstring summary.
+- `AuroraControlPanel.send_episodic_feedback` [method (AuroraControlPanel)] `L6887`: No docstring summary.
+- `AuroraControlPanel.send_episodic_retrieval` [method (AuroraControlPanel)] `L6891`: No docstring summary.
+- `AuroraControlPanel.send_episodic_recall_shorthand` [method (AuroraControlPanel)] `L6899`: No docstring summary.
+- `AuroraControlPanel._episodic_receipt_text` [method (AuroraControlPanel)] `L6908`: Explain the exact terminal result, never infer success from old state.
+- `AuroraControlPanel._send_episodic_tracked` [method (AuroraControlPanel)] `L6933`: One bounded observer per action type; execution remains runtime-owned.
+- `AuroraControlPanel._poll_episodic_receipts` [method (AuroraControlPanel)] `L6954`: No docstring summary.
+- `AuroraControlPanel._render_episodic_receipt_status` [method (AuroraControlPanel)] `L6967`: No docstring summary.
+- `AuroraControlPanel._close_episodic_receipts` [method (AuroraControlPanel)] `L6976`: Stop only this window's observer; never cancel or replay runtime work.
+- `AuroraControlPanel.use_displayed_retrieval_handle` [method (AuroraControlPanel)] `L6984`: No docstring summary.
+- `AuroraControlPanel.inspect_retained_retrieval` [method (AuroraControlPanel)] `L7000`: No docstring summary.
+- `AuroraControlPanel.send_episodic_promotion` [method (AuroraControlPanel)] `L7009`: No docstring summary.
+- `AuroraControlPanel.set_operator_passcode` [method (AuroraControlPanel)] `L7024`: No docstring summary.
+- `AuroraControlPanel.authorize_operator_access` [method (AuroraControlPanel)] `L7048`: No docstring summary.
+- `AuroraControlPanel._on_banner_autoscroll_toggle` [method (AuroraControlPanel)] `L7062`: No docstring summary.
+- `AuroraControlPanel._adjust_banner_offset` [method (AuroraControlPanel)] `L7067`: No docstring summary.
+- `AuroraControlPanel._set_runtime_banner_text` [method (AuroraControlPanel)] `L7075`: No docstring summary.
+- `AuroraControlPanel._render_runtime_banner` [method (AuroraControlPanel)] `L7083`: No docstring summary.
+- `AuroraControlPanel._banner_tick` [method (AuroraControlPanel)] `L7123`: No docstring summary.
+- `AuroraControlPanel.open_banner_dialog.<locals>.close_banner_window` [function (AuroraControlPanel.open_banner_dialog.<locals>)] `L7142`: No docstring summary.
+- `AuroraControlPanel.on_turn_scheduler_profile_selected` [method (AuroraControlPanel)] `L7169`: No docstring summary.
+- `AuroraControlPanel.on_turn_scheduler_leaf_changed` [method (AuroraControlPanel)] `L7178`: No docstring summary.
+- `AuroraControlPanel._run_model_catalog_cli` [method (AuroraControlPanel)] `L7432`: No docstring summary.
+- `AuroraControlPanel.send_save_handoff` [method (AuroraControlPanel)] `L7564`: No docstring summary.
+- `AuroraControlPanel.send_retrieve_handoff` [method (AuroraControlPanel)] `L7572`: No docstring summary.
+- `AuroraControlPanel._resize_thumbnail_window` [method (AuroraControlPanel)] `L7904`: No docstring summary.
+- `AuroraControlPanel._resize_memory_thumbnail_window` [method (AuroraControlPanel)] `L7918`: No docstring summary.
+- `AuroraControlPanel._sync_setting_var` [method (AuroraControlPanel)] `L8108`: No docstring summary.
+- `AuroraControlPanel.on_close` [method (AuroraControlPanel)] `L8120`: No docstring summary.
+- `AuroraControlPanel.refresh_workflow_status.<locals>.set_status` [function (AuroraControlPanel.refresh_workflow_status.<locals>)] `L8588`: No docstring summary.
+- `AuroraControlPanel.refresh_workflow_status.<locals>.format_limit` [function (AuroraControlPanel.refresh_workflow_status.<locals>)] `L8593`: No docstring summary.
+- `AuroraControlPanel.render_memory` [method (AuroraControlPanel)] `L9190`: No docstring summary.
+- `AuroraControlPanel.render_memory.<locals>.add_section` [function (AuroraControlPanel.render_memory.<locals>)] `L9196`: No docstring summary.
+- `AuroraControlPanel.build_episodic_control_status` [method (AuroraControlPanel)] `L9254`: No docstring summary.
+- `AuroraControlPanel._episodic_planning_evidence` [method (AuroraControlPanel)] `L9283`: Keep planning identity/source labels in one published group, not the scored preview.
+- `AuroraControlPanel.build_episodic_retrieval_status` [method (AuroraControlPanel)] `L9318`: No docstring summary.
+- `AuroraControlPanel.build_episodic_promotion_status` [method (AuroraControlPanel)] `L9330`: No docstring summary.
+- `AuroraControlPanel.render_episodic` [method (AuroraControlPanel)] `L9340`: No docstring summary.
+- `AuroraControlPanel.render_logs` [method (AuroraControlPanel)] `L9514`: No docstring summary.
+- `AuroraControlPanel._render_log_widget` [method (AuroraControlPanel)] `L9523`: No docstring summary.
+- `AuroraControlPanel.set_log_limit` [method (AuroraControlPanel)] `L9534`: No docstring summary.
+- `AuroraControlPanel._path_render_signature` [method (AuroraControlPanel)] `L9542`: No docstring summary.
+- `AuroraControlPanel._get_thumbnail_photo` [method (AuroraControlPanel)] `L9549`: No docstring summary.
+- `AuroraControlPanel._get_inline_preview_bounds` [method (AuroraControlPanel)] `L9572`: No docstring summary.
+- `AuroraControlPanel.render_thumbnail_strip` [method (AuroraControlPanel)] `L9719`: No docstring summary.
+- `AuroraControlPanel.highlight_active_thumbnail` [method (AuroraControlPanel)] `L9753`: No docstring summary.
+- `AuroraControlPanel.get_image_size` [method (AuroraControlPanel)] `L10005`: No docstring summary.
+- `AuroraControlPanel.find_latest_renderable_index` [method (AuroraControlPanel)] `L10014`: No docstring summary.
+- `AuroraControlPanel._get_canvas_bounds` [method (AuroraControlPanel)] `L10023`: No docstring summary.
+- `AuroraControlPanel._render_image_on_canvas` [method (AuroraControlPanel)] `L10030`: No docstring summary.
+- `AuroraControlPanel.highlight_active_memory_thumbnail` [method (AuroraControlPanel)] `L10087`: No docstring summary.
+- `AuroraControlPanel.build_model_cost_status` [method (AuroraControlPanel)] `L10097`: No docstring summary.
+- `AuroraControlPanel.build_next_turn_status` [method (AuroraControlPanel)] `L10130`: No docstring summary.
+- `AuroraControlPanel.build_advanced_context_status` [method (AuroraControlPanel)] `L10142`: No docstring summary.
+- `AuroraControlPanel.format_settings_safety_value` [method (AuroraControlPanel)] `L10183`: No docstring summary.
+- `AuroraControlPanel.format_settings_safety_item_value` [method (AuroraControlPanel)] `L10197`: No docstring summary.
+- `AuroraControlPanel.count_settings_safety_classes` [method (AuroraControlPanel)] `L10210`: No docstring summary.
+- `AuroraControlPanel.get_baseline_diff_totals` [method (AuroraControlPanel)] `L10217`: No docstring summary.
+- `AuroraControlPanel.get_baseline_diff_totals.<locals>.count_diffs` [function (AuroraControlPanel.get_baseline_diff_totals.<locals>)] `L10222`: No docstring summary.
+- `AuroraControlPanel.build_recovery_home_snapshot` [method (AuroraControlPanel)] `L10235`: No docstring summary.
+- `AuroraControlPanel.build_recovery_home_snapshot.<locals>.read_count` [function (AuroraControlPanel.build_recovery_home_snapshot.<locals>)] `L10255`: No docstring summary.
+- `AuroraControlPanel.build_recovery_home_snapshot.<locals>.add_profile` [function (AuroraControlPanel.build_recovery_home_snapshot.<locals>)] `L10299`: No docstring summary.
+- `AuroraControlPanel.build_recovery_home_text` [method (AuroraControlPanel)] `L10419`: No docstring summary.
+- `AuroraControlPanel.build_operator_risk_summary_text` [method (AuroraControlPanel)] `L10451`: No docstring summary.
+- `AuroraControlPanel.build_settings_safety_summary` [method (AuroraControlPanel)] `L10499`: No docstring summary.
+- `AuroraControlPanel.collect_recovery_diagnostics` [method (AuroraControlPanel)] `L10537`: No docstring summary.
+- `AuroraControlPanel.collect_recovery_diagnostics.<locals>.add` [function (AuroraControlPanel.collect_recovery_diagnostics.<locals>)] `L10562`: No docstring summary.
+- `AuroraControlPanel.collect_recovery_diagnostics.<locals>.to_int` [function (AuroraControlPanel.collect_recovery_diagnostics.<locals>)] `L10572`: No docstring summary.
+- `AuroraControlPanel.build_recovery_diagnostics_text` [method (AuroraControlPanel)] `L10687`: No docstring summary.
+- `AuroraControlPanel.normalize_preference_value` [method (AuroraControlPanel)] `L10697`: No docstring summary.
+- `AuroraControlPanel.flatten_preferences` [method (AuroraControlPanel)] `L10723`: No docstring summary.
+- `AuroraControlPanel.diff_preferences_against_baseline` [method (AuroraControlPanel)] `L10815`: No docstring summary.
+- `AuroraControlPanel.build_baseline_diff_text` [method (AuroraControlPanel)] `L10826`: No docstring summary.
+- `AuroraControlPanel.build_baseline_diff_text.<locals>.format_baseline` [function (AuroraControlPanel.build_baseline_diff_text.<locals>)] `L10831`: No docstring summary.
+- `AuroraControlPanel.build_settings_safety_text` [method (AuroraControlPanel)] `L10861`: No docstring summary.
+- `AuroraControlPanel.build_cadence_status_lines` [method (AuroraControlPanel)] `L10901`: No docstring summary.
+- `AuroraControlPanel.build_model_status_text` [method (AuroraControlPanel)] `L10949`: No docstring summary.
+- `AuroraControlPanel.build_model_status_text.<locals>.format_profile` [function (AuroraControlPanel.build_model_status_text.<locals>)] `L10958`: No docstring summary.
+- `AuroraControlPanel._format_next_inference` [method (AuroraControlPanel)] `L11060`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_readiness_text` [method (AuroraControlPanel)] `L11075`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_preview_text` [method (AuroraControlPanel)] `L11138`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_rehearsal_text` [method (AuroraControlPanel)] `L11201`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_activation_checklist_text` [method (AuroraControlPanel)] `L11254`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_activation_text` [method (AuroraControlPanel)] `L11312`: No docstring summary.
+- `AuroraControlPanel.build_prompt_inclusion_closure_text` [method (AuroraControlPanel)] `L11372`: No docstring summary.
+- `AuroraControlPanel.build_prompt_ledger_text` [method (AuroraControlPanel)] `L11427`: No docstring summary.
+- `AuroraControlPanel.build_agent_registry_text` [method (AuroraControlPanel)] `L11649`: No docstring summary.
+- `AuroraControlPanel.build_portal_intake_text` [method (AuroraControlPanel)] `L12118`: No docstring summary.
+- `AuroraControlPanel.build_history_context_text` [method (AuroraControlPanel)] `L12727`: No docstring summary.
+- `AuroraControlPanel.build_visual_context_text` [method (AuroraControlPanel)] `L13259`: No docstring summary.
+- `AuroraControlPanel.build_image_context_index_text` [method (AuroraControlPanel)] `L13321`: No docstring summary.
+- `AuroraControlPanel.build_live_harness_text` [method (AuroraControlPanel)] `L13472`: No docstring summary.
+- `AuroraControlPanel.build_responses_shadow_text` [method (AuroraControlPanel)] `L13613`: No docstring summary.
+- `AuroraControlPanel.build_context_files_text` [method (AuroraControlPanel)] `L13945`: No docstring summary.
+- `AuroraControlPanel.build_overview_text` [method (AuroraControlPanel)] `L14001`: No docstring summary.
+- `AuroraControlPanel._command_drip_lane_totals` [method (AuroraControlPanel)] `L14570`: No docstring summary.
+- `AuroraControlPanel._format_command_drip_summary` [method (AuroraControlPanel)] `L14602`: No docstring summary.
+- `AuroraControlPanel._summarize_command_drip_bucket` [method (AuroraControlPanel)] `L14612`: No docstring summary.
+- `AuroraControlPanel.build_command_drip_text` [method (AuroraControlPanel)] `L14621`: No docstring summary.
+- `AuroraControlPanel._write_text` [method (AuroraControlPanel)] `L14697`: No docstring summary.
+- `AuroraControlPanel.show_command_list` [method (AuroraControlPanel)] `L14773`: No docstring summary.
+- `AuroraControlPanel._bind_navigation_shortcuts` [method (AuroraControlPanel)] `L14782`: No docstring summary.
+- `AuroraControlPanel._handle_global_navigation` [method (AuroraControlPanel)] `L14789`: No docstring summary.
+- `AuroraControlPanel._focused_widget_blocks_navigation` [method (AuroraControlPanel)] `L14804`: No docstring summary.
+- `AuroraControlPanel._handle_preview_edge_navigation` [method (AuroraControlPanel)] `L14826`: No docstring summary.
+- `main` [function] `L14844`: No docstring summary.
 
 ## Pending Queue UI
 
-- `format_pending_queue_mode_semantics` [function] `L1287`: No docstring summary.
-- `AuroraControlPanel._build_pending_tab` [method (AuroraControlPanel)] `L4381`: No docstring summary.
-- `AuroraControlPanel.insert_latest_agent_pending_dry_run` [method (AuroraControlPanel)] `L5986`: No docstring summary.
-- `AuroraControlPanel.approve_selected_pending` [method (AuroraControlPanel)] `L7574`: No docstring summary.
-- `AuroraControlPanel.clear_selected_pending` [method (AuroraControlPanel)] `L7585`: No docstring summary.
-- `AuroraControlPanel.pending_selection_arguments` [method (AuroraControlPanel)] `L7596`: No docstring summary.
-- `AuroraControlPanel.reset_pending_filters` [method (AuroraControlPanel)] `L7604`: No docstring summary.
-- `AuroraControlPanel.filter_pending_rows` [method (AuroraControlPanel)] `L7610`: No docstring summary.
-- `AuroraControlPanel.render_pending_current` [method (AuroraControlPanel)] `L7629`: No docstring summary.
-- `AuroraControlPanel.build_pending_candidate_text` [method (AuroraControlPanel)] `L7655`: No docstring summary.
-- `AuroraControlPanel.get_pending_scope_summary` [method (AuroraControlPanel)] `L7795`: No docstring summary.
-- `AuroraControlPanel.update_pending_selection_status` [method (AuroraControlPanel)] `L7822`: No docstring summary.
-- `AuroraControlPanel.render_pending` [method (AuroraControlPanel)] `L9122`: No docstring summary.
+- `format_pending_queue_mode_semantics` [function] `L1288`: No docstring summary.
+- `AuroraControlPanel._build_pending_tab` [method (AuroraControlPanel)] `L4432`: No docstring summary.
+- `AuroraControlPanel.insert_latest_agent_pending_dry_run` [method (AuroraControlPanel)] `L6037`: No docstring summary.
+- `AuroraControlPanel.approve_selected_pending` [method (AuroraControlPanel)] `L7625`: No docstring summary.
+- `AuroraControlPanel.clear_selected_pending` [method (AuroraControlPanel)] `L7636`: No docstring summary.
+- `AuroraControlPanel.pending_selection_arguments` [method (AuroraControlPanel)] `L7647`: No docstring summary.
+- `AuroraControlPanel.reset_pending_filters` [method (AuroraControlPanel)] `L7655`: No docstring summary.
+- `AuroraControlPanel.filter_pending_rows` [method (AuroraControlPanel)] `L7661`: No docstring summary.
+- `AuroraControlPanel.render_pending_current` [method (AuroraControlPanel)] `L7680`: No docstring summary.
+- `AuroraControlPanel.build_pending_candidate_text` [method (AuroraControlPanel)] `L7706`: No docstring summary.
+- `AuroraControlPanel.get_pending_scope_summary` [method (AuroraControlPanel)] `L7846`: No docstring summary.
+- `AuroraControlPanel.update_pending_selection_status` [method (AuroraControlPanel)] `L7873`: No docstring summary.
+- `AuroraControlPanel.render_pending` [method (AuroraControlPanel)] `L9182`: No docstring summary.
 
 ## Refresh / State Load
 
-- `format_state_export_monitor_summary` [function] `L1380`: No docstring summary.
-- `parse_state_timestamp` [function] `L1447`: No docstring summary.
-- `build_state_freshness_text` [function] `L1459`: No docstring summary.
-- `decorate_state_processes` [function] `L1594`: No docstring summary.
-- `AuroraControlPanel._sync_refresh_health_visibility` [method (AuroraControlPanel)] `L2521`: No docstring summary.
-- `AuroraControlPanel.refresh_conversation_feedback` [method (AuroraControlPanel)] `L4637`: No docstring summary.
-- `AuroraControlPanel.refresh_dashboard` [method (AuroraControlPanel)] `L5445`: No docstring summary.
-- `AuroraControlPanel._set_settings_transaction_button_states` [method (AuroraControlPanel)] `L5664`: No docstring summary.
-- `AuroraControlPanel.refresh_chat_head_content` [method (AuroraControlPanel)] `L6507`: No docstring summary.
-- `AuroraControlPanel._refresh_episodic_visuals` [method (AuroraControlPanel)] `L6706`: No docstring summary.
-- `AuroraControlPanel.apply_stateful_model_preset` [method (AuroraControlPanel)] `L7168`: No docstring summary.
-- `AuroraControlPanel.refresh_model_choice_widgets` [method (AuroraControlPanel)] `L7359`: No docstring summary.
-- `AuroraControlPanel.refresh_model_catalog` [method (AuroraControlPanel)] `L7377`: No docstring summary.
-- `AuroraControlPanel._refresh_thumbnail_region` [method (AuroraControlPanel)] `L7847`: No docstring summary.
-- `AuroraControlPanel._refresh_memory_thumbnail_region` [method (AuroraControlPanel)] `L7861`: No docstring summary.
-- `AuroraControlPanel._refresh_runtime_status_strip` [method (AuroraControlPanel)] `L7919`: No docstring summary.
-- `AuroraControlPanel.refresh_loop` [method (AuroraControlPanel)] `L7988`: No docstring summary.
-- `AuroraControlPanel.refresh_now` [method (AuroraControlPanel)] `L8002`: No docstring summary.
-- `AuroraControlPanel.refresh_overview_summary` [method (AuroraControlPanel)] `L8099`: No docstring summary.
-- `AuroraControlPanel.refresh_workflow_status` [method (AuroraControlPanel)] `L8483`: No docstring summary.
-- `AuroraControlPanel.render_state` [method (AuroraControlPanel)] `L8869`: No docstring summary.
-- `AuroraControlPanel.refresh_popout_image` [method (AuroraControlPanel)] `L9769`: No docstring summary.
-- `AuroraControlPanel.get_state_path_value` [method (AuroraControlPanel)] `L10114`: No docstring summary.
-- `AuroraControlPanel.refresh_recovery_home_vars` [method (AuroraControlPanel)] `L10332`: No docstring summary.
-- `AuroraControlPanel.build_current_preferences_snapshot_from_state` [method (AuroraControlPanel)] `L10675`: No docstring summary.
-- `AuroraControlPanel._sync_focus_nav_state` [method (AuroraControlPanel)] `L14679`: No docstring summary.
+- `format_state_export_monitor_summary` [function] `L1381`: No docstring summary.
+- `parse_state_timestamp` [function] `L1448`: No docstring summary.
+- `build_state_freshness_text` [function] `L1460`: No docstring summary.
+- `decorate_state_processes` [function] `L1595`: No docstring summary.
+- `AuroraControlPanel._sync_refresh_health_visibility` [method (AuroraControlPanel)] `L2572`: No docstring summary.
+- `AuroraControlPanel.refresh_conversation_feedback` [method (AuroraControlPanel)] `L4688`: No docstring summary.
+- `AuroraControlPanel.refresh_dashboard` [method (AuroraControlPanel)] `L5496`: No docstring summary.
+- `AuroraControlPanel._set_settings_transaction_button_states` [method (AuroraControlPanel)] `L5715`: No docstring summary.
+- `AuroraControlPanel.refresh_chat_head_content` [method (AuroraControlPanel)] `L6558`: No docstring summary.
+- `AuroraControlPanel._refresh_episodic_visuals` [method (AuroraControlPanel)] `L6757`: No docstring summary.
+- `AuroraControlPanel.apply_stateful_model_preset` [method (AuroraControlPanel)] `L7219`: No docstring summary.
+- `AuroraControlPanel.refresh_model_choice_widgets` [method (AuroraControlPanel)] `L7410`: No docstring summary.
+- `AuroraControlPanel.refresh_model_catalog` [method (AuroraControlPanel)] `L7428`: No docstring summary.
+- `AuroraControlPanel._refresh_thumbnail_region` [method (AuroraControlPanel)] `L7898`: No docstring summary.
+- `AuroraControlPanel._refresh_memory_thumbnail_region` [method (AuroraControlPanel)] `L7912`: No docstring summary.
+- `AuroraControlPanel._refresh_runtime_status_strip` [method (AuroraControlPanel)] `L7970`: No docstring summary.
+- `AuroraControlPanel.refresh_loop` [method (AuroraControlPanel)] `L8039`: No docstring summary.
+- `AuroraControlPanel.refresh_now` [method (AuroraControlPanel)] `L8053`: No docstring summary.
+- `AuroraControlPanel.refresh_overview_summary` [method (AuroraControlPanel)] `L8159`: No docstring summary.
+- `AuroraControlPanel.refresh_workflow_status` [method (AuroraControlPanel)] `L8543`: No docstring summary.
+- `AuroraControlPanel.render_state` [method (AuroraControlPanel)] `L8929`: No docstring summary.
+- `AuroraControlPanel.refresh_popout_image` [method (AuroraControlPanel)] `L9829`: No docstring summary.
+- `AuroraControlPanel.get_state_path_value` [method (AuroraControlPanel)] `L10174`: No docstring summary.
+- `AuroraControlPanel.refresh_recovery_home_vars` [method (AuroraControlPanel)] `L10392`: No docstring summary.
+- `AuroraControlPanel.build_current_preferences_snapshot_from_state` [method (AuroraControlPanel)] `L10735`: No docstring summary.
+- `AuroraControlPanel._sync_focus_nav_state` [method (AuroraControlPanel)] `L14739`: No docstring summary.
 
 ## Screenshot Viewer
 
-- `_normalize_screenshot_limit` [function] `L1942`: No docstring summary.
-- `_recent_screenshot_cache_key` [function] `L1949`: No docstring summary.
-- `_merge_forced_screenshot` [function] `L1966`: No docstring summary.
-- `_scan_recent_screenshots` [function] `L1983`: No docstring summary.
-- `safe_list_screenshots` [function] `L2010`: No docstring summary.
-- `get_screenshot_list_cache_stats` [function] `L2064`: No docstring summary.
-- `AuroraControlPanel._build_screenshots_tab` [method (AuroraControlPanel)] `L5259`: No docstring summary.
-- `AuroraControlPanel.set_screenshot_index` [method (AuroraControlPanel)] `L7875`: No docstring summary.
-- `AuroraControlPanel.step_screenshot` [method (AuroraControlPanel)] `L7888`: No docstring summary.
-- `AuroraControlPanel.jump_to_latest_screenshot` [method (AuroraControlPanel)] `L7895`: No docstring summary.
-- `AuroraControlPanel.pause_screenshot_follow_latest` [method (AuroraControlPanel)] `L7902`: No docstring summary.
-- `AuroraControlPanel.invalidate_screenshot_preview` [method (AuroraControlPanel)] `L9527`: No docstring summary.
-- `AuroraControlPanel._is_screenshot_popout_open` [method (AuroraControlPanel)] `L9535`: No docstring summary.
-- `AuroraControlPanel.refresh_screenshot_list` [method (AuroraControlPanel)] `L9547`: No docstring summary.
-- `AuroraControlPanel.render_screenshot` [method (AuroraControlPanel)] `L9619`: No docstring summary.
-- `AuroraControlPanel.open_screenshot_popout` [method (AuroraControlPanel)] `L9703`: No docstring summary.
-- `AuroraControlPanel.close_screenshot_popout` [method (AuroraControlPanel)] `L9749`: No docstring summary.
-- `AuroraControlPanel.set_screenshot_popout_mode` [method (AuroraControlPanel)] `L9762`: No docstring summary.
-- `AuroraControlPanel.toggle_screenshot_popout_mode` [method (AuroraControlPanel)] `L9766`: No docstring summary.
-- `AuroraControlPanel.on_screenshot_preview_click` [method (AuroraControlPanel)] `L14760`: No docstring summary.
+- `_normalize_screenshot_limit` [function] `L1943`: No docstring summary.
+- `_recent_screenshot_cache_key` [function] `L1950`: No docstring summary.
+- `_merge_forced_screenshot` [function] `L1967`: No docstring summary.
+- `_scan_recent_screenshots` [function] `L1984`: No docstring summary.
+- `safe_list_screenshots` [function] `L2011`: No docstring summary.
+- `get_screenshot_list_cache_stats` [function] `L2065`: No docstring summary.
+- `AuroraControlPanel._build_screenshots_tab` [method (AuroraControlPanel)] `L5310`: No docstring summary.
+- `AuroraControlPanel.set_screenshot_index` [method (AuroraControlPanel)] `L7926`: No docstring summary.
+- `AuroraControlPanel.step_screenshot` [method (AuroraControlPanel)] `L7939`: No docstring summary.
+- `AuroraControlPanel.jump_to_latest_screenshot` [method (AuroraControlPanel)] `L7946`: No docstring summary.
+- `AuroraControlPanel.pause_screenshot_follow_latest` [method (AuroraControlPanel)] `L7953`: No docstring summary.
+- `AuroraControlPanel.invalidate_screenshot_preview` [method (AuroraControlPanel)] `L9587`: No docstring summary.
+- `AuroraControlPanel._is_screenshot_popout_open` [method (AuroraControlPanel)] `L9595`: No docstring summary.
+- `AuroraControlPanel.refresh_screenshot_list` [method (AuroraControlPanel)] `L9607`: No docstring summary.
+- `AuroraControlPanel.render_screenshot` [method (AuroraControlPanel)] `L9679`: No docstring summary.
+- `AuroraControlPanel.open_screenshot_popout` [method (AuroraControlPanel)] `L9763`: No docstring summary.
+- `AuroraControlPanel.close_screenshot_popout` [method (AuroraControlPanel)] `L9809`: No docstring summary.
+- `AuroraControlPanel.set_screenshot_popout_mode` [method (AuroraControlPanel)] `L9822`: No docstring summary.
+- `AuroraControlPanel.toggle_screenshot_popout_mode` [method (AuroraControlPanel)] `L9826`: No docstring summary.
+- `AuroraControlPanel.on_screenshot_preview_click` [method (AuroraControlPanel)] `L14820`: No docstring summary.
 

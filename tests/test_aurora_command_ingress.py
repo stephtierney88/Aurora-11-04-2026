@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from aurora_runtime_work import CancellationDomain, WorkCancelled
 from aurora_capture_provenance import CaptureService
 from aurora_delivery_receipts import TrackedInput
+from aurora_message_routes import validate_message_route_intent
 from aurora_input_ownership import HeldInputLedger, InputOwnershipError, cooperative_move
 from aurora_pending_commands import PENDING_WRAPPER_MODES
 from aurora_task_continuation import (TaskContinuation, TASK_CONTROL_COMMANDS, TASK_CONTROL_RESULT_SCHEMA,
@@ -124,6 +125,7 @@ class RuntimeIngressTests(unittest.TestCase):
             "is_agent_running": lambda: True,
             "split_command_batch": split_command_batch, "read_jsonl_batch": read_jsonl_batch,
             "validate_bridge_request": validate_bridge_request,
+            "validate_message_route_intent": validate_message_route_intent,
             "extract_request_identity": extract_request_identity,
             "build_mutation_decision_receipt": build_mutation_decision_receipt,
             "COMMAND_RECEIPT_SCHEMA_VERSION": COMMAND_RECEIPT_SCHEMA_VERSION,
@@ -181,6 +183,46 @@ class RuntimeIngressTests(unittest.TestCase):
 
     def test_quoted_empty_arguments_and_trailing_comma_stay_supported(self):
         self.assertEqual(self.scope["extract_command_arguments"]('UPDATE_NOTES("", "a,b",)'), ["", "a,b"])
+
+    def test_buddy_batch_admission_overlay_lock_cancel_and_conflicts(self):
+        from unittest.mock import patch
+        from aurora_buddy_speech import SpeechMailbox
+        from aurora_avatar_markup import CueMailbox
+        names=("require_runtime_setting_unlocked","buddy_say_command","visual_cue_command")
+        ns=self.scope
+        exec(compile(ast.Module(body=[FUNCTIONS[n] for n in names],type_ignores=[]),
+                     str(ROOT/"aurora2.py"),"exec"),ns)
+        ns.update(RUNTIME_SETTING_LOCKS={"overlay":False},normalize_runtime_lock_name=lambda name:name)
+        ns["command_dispatch"].update(BUDDY_SAY=ns["buddy_say_command"],VISUAL_CUE=ns["visual_cue_command"])
+        speech,marks=SpeechMailbox(),CueMailbox()
+        say=r'BUDDY_SAY(first, {"text":"Keep #1, once.\n\nNext.","emote":"hey"})'
+        shape='VISUAL_CUE(box, shape, {"kind":"brackets","points":[125,25,810,655],"color":"#99ccff","motion":"breathe"})'
+        with patch("aurora_buddy_speech.SPEECH",speech),patch("aurora_avatar_markup.MAILBOX",marks):
+            for bad in ('BUDDY_SAY(x, {"unmute":true})','VISUAL_CUE(x, blur, 0, 0, 800, 600)'):
+                self.assertFalse(ns["handle_commands"](say+"; "+bad)["success"])
+            self.assertEqual(speech.snapshot()["through"],0)
+            ns["RUNTIME_SETTING_LOCKS"]["overlay"]=True
+            for cmd in (say,shape):
+                self.assertFalse(ns["handle_commands"](cmd+"; SET_TIME_LOGGING(on)")["success"])
+            ns["RUNTIME_SETTING_LOCKS"]["overlay"]=False
+            domain=ns["COMMAND_WORK"]
+            with domain.scope():
+                domain.cancel("test")
+                for handler,args in ((ns["buddy_say_command"],["first","hey"]),
+                                     (ns["visual_cue_command"],["a","corner",220,430])):
+                    with self.assertRaises(WorkCancelled):
+                        handler(args,False)
+            self.assertFalse(speech.snapshot()["through"] or marks.snapshot()["through"])
+            result=ns["handle_commands"](say+"; "+shape,is_user=False)
+            self.assertTrue(result["success"],result.get("error"))
+            self.assertEqual(speech.snapshot()["cues"][0]["args"][2],"Keep #1, once.\n\nNext.")
+            receipts=ns["handle_commands"](say+"; "+shape)["memory_command_results"]
+            self.assertEqual(len(receipts),2)
+            for entry in receipts:
+                self.assertTrue(entry["readback"]["duplicate"])
+                self.assertFalse(entry["readback"]["display_confirmed"])
+            self.assertFalse(ns["handle_commands"]("BUDDY_SAY(first,done);SET_TIME_LOGGING(on)")["success"])
+            self.assertEqual(self.executed,[])
 
     def test_nontransaction_structured_failure_is_not_success(self):
         self.scope["command_dispatch"]["SHOW_RUNTIME"] = lambda args, user: {"success": False, "error": "fixture failure"}

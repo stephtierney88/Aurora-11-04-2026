@@ -314,6 +314,12 @@ class ChatComposerPane(ttk.Frame):
                 (self.prev,bound and idle and state.get('offset',0)>0),
                 (self.next,bound and idle and state.get('offset',0)+30<state.get('total',0))):
             widget.configure(state='normal' if yes else 'disabled')
+        if self.host.rows.get(self.host.selected,{}).get('managed_reviewer'):
+            self.reader_note.set('Temporary child Chat. Use Reviewers for Run, Stop and the frozen route. History remains available.')
+            for button in (self.send_button,self.queue_button,self.run_button,self.context_preview_button,
+                           self.reader_check,self.limits_button,self.workspace_check,self.workspace_button,
+                           self.edit_check,self.edit_setup_button,self.edit_review_button):
+                button.configure(state='disabled')
         if self.edit_review is not None:self.edit_review.controls()
         if self.edit_setup is not None and not self.edit_setup.closed:self.edit_setup.current()
 
@@ -380,6 +386,39 @@ class ChatComposerPane(ttk.Frame):
             self.chat_state(key)['message']='Reader entry unavailable on this controller. Nothing run.';self.render();return
         self.active=dict(scope=deepcopy(scope),key=key,entry_id=row['entry_id'])
         if not self.request('run_edit' if row.get('workspace_edit_task') else 'run_workspace' if row.get('workspace_task') else 'run_reader' if row.get('reader_task') else 'run',scope,key,entry_id=row['entry_id'],version=row['version'],timeout=60):self.active=None
+
+    def _accept_edit(self,state,scope,key,fields,value,row):
+        if (value.get('scope')!={'catalog_id':key[0],'chat_id':key[1]} or value.get('entry_id')!=fields['entry_id'] or value.get('input_version')!=fields['version']):raise ValueError('Edit inspection identity changed.')
+        selected=checked_workspace_selection(value['selection'],value['scope'])
+        from aurora_chat_workspace_edit_policy import checked_edit_selection
+        from aurora_chat_edit_panel import edit_outcome_text
+        edit=checked_edit_selection(value['edit_selection'],selected)
+        if (not row or row['version']!=fields['version'] or not row.get('workspace_edit_task')
+                or row['workspace_task']['selection_sha256']!=selection_digest(selected) or row['workspace_edit_task']['selection']!=edit):raise ValueError('Inspected proposal differs from selected input.')
+        state['edit_views'][row['entry_id']]=deepcopy(value)
+        state['edit_reviewed'][row['entry_id']]=(row['version'],row['workspace_task']['selection_sha256'],row['workspace_edit_task']['selection_sha256'],(scope['session_id'],scope['owner_id']))
+        state['message']=edit_outcome_text(value)+' Review proposed edit opens the separate Preview/Apply controls.'
+        from aurora_chat_edit_selection_panel import edit_selection_text
+        state['text']=state['message']+'\n\n'+edit_selection_text(selected,edit)+'\n\nSaved proposal metadata (no source reread):\n'+json.dumps(value,indent=2,ensure_ascii=False)
+
+    def show_recovered(self,row,message,*,edit=None):
+        """Show only the selected receipt. Preserve drafts, pending submissions and the active review."""
+        if (not self.key or self.host.pending or self.host.managed()
+                or row.get('scope')!={'catalog_id':self.key[0],'chat_id':self.key[1]}):
+            raise ValueError('The selected Chat changed during recovery.')
+        state=self.chat_state()
+        entry=row['entry_id']
+        if edit is not None:
+            if self.edit_review is not None and not self.edit_review.closed:
+                raise ValueError('A different edit is open. Its review has been preserved.')
+            self._accept_edit(state,self.scope(),self.key,dict(entry_id=entry,version=row['version']),edit,row)
+        else:
+            state.update(message=message,text='Selected input '+entry+' · '+row['phase'])
+        state.update(rows={entry:deepcopy(row)},offset=0,total=0,page_known=False,rows_owner=self.owner_identity())
+        self.render()
+        self.queue.selection_set(entry);self.queue.focus(entry);self.controls()
+        self.host.tabs.select(self)
+        if edit is not None:self.review_edit()
 
     def receive(self,request,value):
         action=request['action'];scope=request['scope'];key=request['key'];state=self.chat_state(key);fields=request['fields']
@@ -471,18 +510,7 @@ class ChatComposerPane(ttk.Frame):
             elif state.get('reply_input')==fields['entry_id']:state['reply']=None;state['next_reply']=None
             state['text']=state['message']+'\n\n'+selection_text(selected)+'\n\nInspection does not reread files, resend work or include context.\n\nExact recorded evidence:\n'+json.dumps({k:v for k,v in value.items() if k!='selection'},indent=2)
         elif action=='edit_status':
-            if (value.get('scope')!={'catalog_id':key[0],'chat_id':key[1]} or value.get('entry_id')!=fields['entry_id'] or value.get('input_version')!=fields['version']):raise ValueError('Edit inspection identity changed.')
-            row=state['rows'].get(fields['entry_id']);selected=checked_workspace_selection(value['selection'],value['scope'])
-            from aurora_chat_workspace_edit_policy import checked_edit_selection
-            from aurora_chat_edit_panel import edit_outcome_text
-            edit=checked_edit_selection(value['edit_selection'],selected)
-            if (not row or row['version']!=fields['version'] or not row.get('workspace_edit_task')
-                    or row['workspace_task']['selection_sha256']!=selection_digest(selected) or row['workspace_edit_task']['selection']!=edit):raise ValueError('Inspected proposal differs from selected input.')
-            state['edit_views'][row['entry_id']]=deepcopy(value)
-            state['edit_reviewed'][row['entry_id']]=(row['version'],row['workspace_task']['selection_sha256'],row['workspace_edit_task']['selection_sha256'],(scope['session_id'],scope['owner_id']))
-            state['message']=edit_outcome_text(value)+' Review proposed edit opens the separate Preview/Apply controls.'
-            from aurora_chat_edit_selection_panel import edit_selection_text
-            state['text']=state['message']+'\n\n'+edit_selection_text(selected,edit)+'\n\nSaved proposal metadata (no source reread):\n'+json.dumps(value,indent=2,ensure_ascii=False)
+            self._accept_edit(state,scope,key,fields,value,state['rows'].get(fields['entry_id']))
         elif action=='reader_status':
             if value.get('scope')!={'catalog_id':key[0],'chat_id':key[1]} or value.get('entry_id')!=fields['entry_id'] or value.get('input_version')!=fields['version']:
                 raise ValueError('Reader inspection identity changed.')

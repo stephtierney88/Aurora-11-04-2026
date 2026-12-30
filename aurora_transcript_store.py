@@ -99,7 +99,11 @@ class TranscriptStore:
             yield db
         finally:db.close()
 
-    def append(self,conversation_id,kind,payload,*,event_id=None,operation_id=''):
+    def append(self,conversation_id,kind,payload,*,event_id=None,operation_id='',expected_head=None):
+        """Optionally require the observed head before inserting. Exact duplicates stay read-only."""
+        if expected_head is not None and (type(expected_head) is not str or
+                expected_head and not re.fullmatch('[0-9a-f]{64}',expected_head)):
+            raise ValueError('Expected an empty or exact transcript head.')
         event_id=event_id or uuid.uuid4().hex
         if not all(isinstance(v,str) and ID.fullmatch(v) for v in (conversation_id,event_id,kind)):
             raise ValueError('Use bounded stable transcript identifiers.')
@@ -116,6 +120,8 @@ class TranscriptStore:
                 db.execute('COMMIT');return dict(prior,duplicate=True)
             tail=db.execute('SELECT seq,event_hash FROM events WHERE conversation_id=? ORDER BY seq DESC LIMIT 1',(conversation_id,)).fetchone()
             seq=tail['seq']+1 if tail else 1;previous=tail['event_hash'] if tail else ''
+            if expected_head is not None and previous!=expected_head:
+                raise ValueError('Transcript changed before append. No event was inserted.')
             recorded_at=utc_now()
             event_hash=digest(dict(conversation_id=conversation_id,seq=seq,event_id=event_id,kind=kind,operation_id=operation_id,
                 recorded_at=recorded_at,payload_hash=payload_hash,previous_hash=previous))

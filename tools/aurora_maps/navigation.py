@@ -32,7 +32,7 @@ def family(name):
     if stem=='aurora_compaction_targets':return 'context'
     if stem=='aurora_default_profiles':return 'control'
     if stem=='aurora_gameplay_scene':return 'runtime'
-    if stem in ('aurora2_control_panel','aurora_workspace','aurora_panel_layout') or stem.startswith(('aurora_avatar','aurora_support')):return 'ui'
+    if stem in ('aurora2_control_panel','aurora_workspace','aurora_panel_layout','aurora_little_buddy') or stem.startswith(('aurora_avatar','aurora_support','aurora_buddy')):return 'ui'
     if stem.startswith('aurora_chat'):return 'chats'
     if stem.startswith(('aurora_agent','aurora_model_setup','aurora_model_job','aurora_worker','aurora_provider_admission')):return 'agents'
     if stem.startswith('aurora_direct'):return 'direct'

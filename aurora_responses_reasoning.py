@@ -15,6 +15,8 @@ from dataclasses import dataclass
 
 
 ASTRA_MODEL = "gpt-6-astra"
+ASTRA_63 = "gpt-6.3-astra"
+ASTRA_MODELS = (ASTRA_MODEL, ASTRA_63)
 ASTRA_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MODEL_TRANSPORTS = ("chat_completions", "responses")
 
@@ -129,6 +131,7 @@ class ResponsesReasoningSession:
     def _reset(self, reason):
         self._generation += 1
         self._previous_response_id = ""
+        self._model = ""
         self._base_effort = ""
         self._effective_effort = ""
         self._reported_effort = ""
@@ -237,8 +240,11 @@ class ResponsesReasoningSession:
                 raise ResponsesReasoningError("Responses context budget reached; explicitly reset the session. Automatic truncation is disabled.")
             transition = self.context_transition(navigation_identity, navigation_policy,card_identity=card_identity,card_policy=card_policy,
                 horizon_identity=horizon_identity,horizon_policy=horizon_policy)
-            if chat_payload.get("model") != ASTRA_MODEL:
-                raise ValueError("The adaptive Responses transport requires exactly gpt-6-astra.")
+            model = chat_payload.get("model")
+            if model not in ASTRA_MODELS:
+                raise ValueError("Select gpt-6-astra or gpt-6.3-astra for the Astra Responses transport.")
+            if self._model and model != self._model:
+                raise ResponsesReasoningError("Reset this Responses session before changing Astra models.")
             allowed = {"model", "messages", "reasoning_effort", "verbosity", "max_tokens", "max_completion_tokens"}
             if set(chat_payload) - allowed:
                 raise ValueError("Unsupported parameters in the standard single-agent Responses lane.")
@@ -259,12 +265,16 @@ class ResponsesReasoningSession:
                     if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
                         raise ValueError("Output token limits must be positive integers.")
                     output_limit = min(output_limit, value)
-            changed = desired != effective_before
+            # 6.3 uses a fixed request effort. Never opt into persistent mode or
+            # infer support for an in-stream configuration_update on this route.
+            if model == ASTRA_63:
+                original = desired
+            changed = model == ASTRA_MODEL and desired != effective_before
             if changed:
                 # Existing history ends with assistant output. The fresh context
                 # precedes the update; the current user message follows it.
                 items.insert(len(items) - 1, update)
-            payload = {"model": ASTRA_MODEL, "input": items, "store": True,
+            payload = {"model": model, "input": items, "store": True,
                        "reasoning": {"effort": original}, "truncation": "disabled",
                        "max_output_tokens": output_limit}
             if continuing:
@@ -279,6 +289,7 @@ class ResponsesReasoningSession:
             request = PreparedResponsesRequest(uuid.uuid4().hex, self._generation, payload, desired, changed,
                                               navigation_identity, transition['fresh_chain'], card_identity, horizon_identity)
             self._pending = request.request_id
+            self._model = model
             self._last_request = {"request_id": request.request_id, "status": "prepared",
                                   "request_level_effort": original, "selected_effort": desired,
                                   "configuration_update_sent": changed,
@@ -293,7 +304,7 @@ class ResponsesReasoningSession:
             response_id = data.get("id")
             if not isinstance(response_id, str) or not response_id.startswith("resp_") or len(response_id) > 256:
                 raise ResponsesReasoningError("Missing or invalid Responses continuation identity.")
-            if data.get("model") != ASTRA_MODEL:
+            if data.get("model") != self._model:
                 raise ResponsesReasoningError("Response model did not match the admitted Astra request.")
             usage = data.get("usage") or {}
             if not isinstance(usage, dict):
@@ -342,7 +353,7 @@ class ResponsesReasoningSession:
             blocked_reason = self._blocked_reason
             if not blocked_reason and self._last_input_tokens >= self.max_input_tokens:
                 blocked_reason = "Responses context budget reached; explicitly reset before continuing."
-            return {"schema_version": "aurora_responses_reasoning_v1", "model": ASTRA_MODEL,
+            return {"schema_version": "aurora_responses_reasoning_v1", "model": self._model or ASTRA_MODEL,
                     "status": "blocked" if blocked_reason else "in_flight" if self._pending else "ready",
                     "completion_uncertain": self._last_request.get("status") == "failed_uncertain",
                     "generation": self._generation, "previous_response_id": self._previous_response_id,

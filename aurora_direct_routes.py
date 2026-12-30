@@ -13,7 +13,7 @@ from aurora_agent_routes import _CallSignal
 from aurora_control_plane import MutationAdmissionJournal, build_mutation_decision_receipt
 from aurora_direct_contract import _canonical, _parse, parse_direct_binding, prepare_direct_request
 from aurora_direct_evidence import direct_evidence_identity, evaluate_direct_evidence, _process_identity
-from aurora_direct_files import read_direct_file, DirectReadGuard
+from aurora_direct_files import read_direct_file, DirectReadGuard, chain_checks
 from aurora_direct_write import write_direct_file, DirectWriteError
 from aurora_direct_process import run_direct_process, DirectProcessError
 from aurora_environment_lab import utc_now
@@ -189,10 +189,7 @@ class DirectRoutes:
                 if operation=='read_file':
                     if read_guard is None:result=read_direct_file(plan,current_binding=current,check=check)
                     else:
-                        def scoped_check():
-                            check()
-                            if read_guard.check() is not None:raise ValueError('Invalid association check.')
-                        result=read_direct_file(plan,current_binding=current,check=scoped_check,
+                        result=read_direct_file(plan,current_binding=current,check=chain_checks(check,read_guard.check),
                             expected_workspace_identity=read_guard.workspace_identity())
                     output=result.content
                 elif operation=='write_file':
@@ -200,10 +197,7 @@ class DirectRoutes:
                         result=write_direct_file(plan,current_binding=current,check=check,
                             editor_state=editor_state or (lambda _: 'unknown'),retain_artifact=register_artifact)
                     else:
-                        def scoped_write_check():
-                            check()
-                            if write_guard.check() is not None:raise ValueError('Invalid write association check.')
-                        result=write_direct_file(plan,current_binding=current,check=scoped_write_check,
+                        result=write_direct_file(plan,current_binding=current,check=chain_checks(check,write_guard.check),
                             editor_state=editor_state or (lambda _: 'unknown'),retain_artifact=register_artifact,write_guard=write_guard)
                 else:
                     result=run_direct_process(plan,current_binding=current,check=check,register_process=register_process)

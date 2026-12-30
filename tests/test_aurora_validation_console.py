@@ -22,6 +22,14 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(validate_profile(preset), before)
             self.assertEqual(preset, before)
 
+    def test_astra_63_fixed_turn_and_restore(self):
+        from aurora_validation_worker import simulated_effort
+        profile=validate_profile(dict(PRESETS["effort"],model="gpt-6.3-astra",changed_effort="max"))
+        self.assertEqual(simulated_effort("responses",profile["model"],"low","max",[]),"max")
+        self.assertEqual(simulated_effort("responses",profile["model"],"max","low",[]),"low")
+        self.assertEqual(simulated_effort("responses","gpt-6-astra","max","low",[]),"max")
+        self.assertEqual(simulated_effort("responses","gpt-6-astra","max","low",["low"]),"low")
+
     def test_unknown_or_live_fields_rejected(self):
         for field, value in (("live", True), ("command", "SHUTDOWN_RUNTIME()"), ("api_key", "example")):
             with self.assertRaises(ValueError):

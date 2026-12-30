@@ -35,6 +35,10 @@ class ChatPreferencesPane(ttk.Frame):
             enabled=tk.BooleanVar();value=tk.StringVar()
             check=ttk.Checkbutton(form,text='Override',variable=enabled);check.grid(row=i,column=1,sticky='w',padx=3)
             choices=tuple(ROUTES) if key=='auth.mode' else definition.allowed_values
+            if key in ('model.text','model.vision','model.reasoning'):
+                # Preserve editable custom names and offer the full host catalogue.
+                choices=tuple(getattr(self.host.app,'current_model_choices',()) or
+                              ('gpt-6.1-sol','gpt-6.3-astra','gpt-6-astra'))
             widget=ttk.Combobox(form,textvariable=value,values=choices,width=24) if choices else ttk.Entry(form,textvariable=value,width=24)
             widget.grid(row=i,column=2,sticky='ew',padx=3)
             self.fields[key]=(enabled,value,widget,check)
@@ -84,6 +88,12 @@ class ChatPreferencesPane(ttk.Frame):
         for enabled,_,widget,check in self.fields.values():
             check.configure(state='normal' if bound else 'disabled')
             widget.configure(state=('normal' if enabled.get() else 'disabled') if bound else 'disabled')
+        if self.host.rows.get(self.host.selected,{}).get('managed_reviewer'):
+            self.review_button.configure(state='disabled')
+            self.save_button.configure(state='disabled')
+            for _,_,widget,check in self.fields.values():
+                check.configure(state='disabled')
+                widget.configure(state='disabled')
 
     def load(self,key=None):
         key=key or self.key

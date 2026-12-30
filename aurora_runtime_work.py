@@ -114,6 +114,11 @@ class BoundedModelIO:
     def busy(self):
         return self._slot.locked()
 
+    def owns(self, token):
+        """True only while the exact scope still owns the network call, including drain."""
+        with self._state_lock:
+            return token is not None and self._active_token is token
+
     def call(self, transport, packet, token, service_control=None):
         def service():
             token.check()

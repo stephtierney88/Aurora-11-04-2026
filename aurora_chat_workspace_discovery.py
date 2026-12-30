@@ -9,7 +9,8 @@ import threading
 import time
 
 from aurora_direct_contract import _relative
-from aurora_direct_files import retain_direct_directory,checked_directory_identity,discover_direct_revision,MAX_SOURCE_BYTES
+from aurora_direct_files import (retain_direct_directory,checked_directory_identity,discover_direct_revision,
+                                 MAX_SOURCE_BYTES,ScopedChecks,chain_checks)
 from aurora_execution_history import canonical
 
 ANCHOR_SCHEMA='aurora.workspace-observation-anchor.v1'
@@ -79,7 +80,7 @@ def observe_workspace(service,operation,arguments,token,*,association,scope,sess
         service.cancel=threading.Event();cancel=service.cancel;ticket=object();service.active_call=ticket
     deadline=time.monotonic()+min(30,binding['limits']['timeout_seconds'])
     binding_hash=hashlib.sha256(canonical(binding)).hexdigest()
-    def check():
+    def service_check():
         token.check()
         if cancel.is_set() or time.monotonic()>=deadline:raise ValueError('Workspace observation cancelled or timed out.')
         with service.lock:
@@ -87,7 +88,7 @@ def observe_workspace(service,operation,arguments,token,*,association,scope,sess
                     or hashlib.sha256(service.raw).hexdigest()!=binding_hash):raise ValueError('Direct observation owner changed.')
             if service.owner is not None and (not service.owner.summary()['accepting'] or service.commands.routes.binding(binding['agent_id'])!=binding):
                 raise ValueError('Direct owner/route is unavailable.')
-        if association() is not None:raise ValueError('Invalid workspace association check.')
+    check=chain_checks(service_check,association)
     def dispatch():
         check()
         with retain_direct_directory(service.directory,expected_identity=expected['receipt_identity'] if expected else None,check=check) as receipts:
@@ -136,16 +137,22 @@ def observe_workspace(service,operation,arguments,token,*,association,scope,sess
 
 
 def execute_observation(runtime,catalog,chat_id,operation,arguments,*,check):
+    catalog.require_ordinary(chat_id)
     from aurora_chat_workspace_runtime import _selected_service,_disjoint_catalog
     service=_selected_service(runtime);session=runtime.COMMAND_LOG_SESSION_ID
     with catalog._lock:catalog.open_inputs(chat_id);scope=dict(catalog_id=catalog._marker['catalog_id'],chat_id=chat_id)
-    def current():
+    def owner():
         check()
         if runtime.DIRECT_TOOLS is not service or runtime.COMMAND_LOG_SESSION_ID!=session:raise ValueError('Workspace controller changed.')
         if not runtime.is_operator_authorized():raise ValueError('Operator authorization required.')
         runtime.require_runtime_setting_unlocked('execution','Workspace observation')
         _disjoint_catalog(catalog,service)
+    def current():
+        owner()
         with catalog._lock:catalog.open_inputs(chat_id)
     current()
-    return service.observe_workspace(operation,arguments,runtime.COMMAND_WORK.current(),association=current,scope=scope,session_id=session,
+    # A directory browse can descend into a different subtree. Keep every browse
+    # component on the full callback. A digest walk is rooted at the selected workspace.
+    association=ScopedChecks(current,owner) if operation=='discover_workspace' else current
+    return service.observe_workspace(operation,arguments,runtime.COMMAND_WORK.current(),association=association,scope=scope,session_id=session,
         service_control=runtime.service_runtime_control_during_model_wait)

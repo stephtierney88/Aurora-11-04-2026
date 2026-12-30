@@ -15,6 +15,14 @@ from aurora_chat_catalog import ChatCatalog, ID, _request_id, _title
 from aurora_chat_inputs import checked_identity
 from aurora_chat_settings import ChatSettingsPlan, normalized_overrides
 from aurora_chat_context import normalize_context, context_reference
+from aurora_chat_context_sharing import (ACTIONS as COPY_ACTIONS, READ_ACTIONS as COPY_READS,
+    checked_copy_plan, share_references)
+from aurora_chat_project_shelves import MAX_PAGE as PROJECT_PAGE, checked_plan as checked_shelf_plan, curator
+from aurora_chat_project_copy import checked_project_copy
+from aurora_chat_project_references import (ACTIONS as PROJECT_ACTIONS, LISTS as PROJECT_LISTS,
+    READS as PROJECT_READS, project_request)
+from aurora_chat_reviewer_handoff import (ACTIONS as HANDOFF_ACTIONS, READS as HANDOFF_READS,
+    checked_handoff, reviewer_handoff)
 from aurora_chat_reader_policy import checked_reader_policy
 from aurora_chat_console import ChatReadConsole, parse_console_request, RESULT as CONSOLE_RESULT
 from aurora_execution_history import canonical
@@ -23,19 +31,34 @@ from aurora_runtime_work import WorkCancelled
 COMMAND='CHAT_WORKSPACE'
 SIGNATURE='CHAT_WORKSPACE(request_json_base64url)'
 SUMMARY=('Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in '
-         'own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.')
+         'own-history/selected-workspace reads, temporary reviewers, approved result excerpts, edit proposals, bounded originals, recovery overview and confirmed owner inspection, context previews, reviewed reference copies, project shelves and a read-only console. No automatic wake/replay or general command execution.')
 SCHEMA='aurora.chat-operator.v1'
 MAX_REQUEST_BYTES=24576
 COMMON=('session_id','owner_id')
 FIELDS={
     'status':(), 'open':('session_id','root'), 'close':COMMON,
     'list':(*COMMON,'offset','limit'), 'create':(*COMMON,'title','request_id'),
+    'preview_reviewer':(*COMMON,'chat_id','spec'),
+    'create_reviewer':(*COMMON,'chat_id','spec','review_sha256'),
+    'reviewers':(*COMMON,'chat_id','offset','limit'),
+    'reviewer_status':(*COMMON,'chat_id','worker_id'),
+    'sync_reviewer':(*COMMON,'chat_id','worker_id','version'),
+    'run_reviewer':(*COMMON,'chat_id','worker_id','version','timeout'),
+    'stop_reviewer':(*COMMON,'chat_id','worker_id','version'),
+    'requeue_reviewer':(*COMMON,'chat_id','worker_id','version'),
+    'close_reviewer':(*COMMON,'chat_id','worker_id','version'),
+    'read_reviewer_result':(*COMMON,'chat_id','worker_id','version','offset','limit'),
+    'preview_reviewer_handoff':(*COMMON,'chat_id','handoff','version'),
+    'save_reviewer_handoff':(*COMMON,'chat_id','handoff','version','review_sha256'),
+    'inspect_reviewer_handoff':(*COMMON,'chat_id','handoff'),
     'preferences':(*COMMON,'chat_id'),
     'save_preferences':(*COMMON,'chat_id','overrides','version','request_id'),
     'inspect_preferences_save':(*COMMON,'chat_id','overrides','version','request_id'),
     'plan':(*COMMON,'chat_id','request_overrides'),
     'enqueue':(*COMMON,'chat_id','identity','text','plan'),
     'inputs':(*COMMON,'chat_id','offset','limit'), 'history':(*COMMON,'chat_id','after','limit'),
+    'recovery_overview':(*COMMON,'chat_id','offset','limit','version'),
+    'open_recovery_target':(*COMMON,'chat_id','offset','version','target','acknowledge_open'),
     'read_original':(*COMMON,'chat_id','event_id','event_hash','offset','limit'),
     'run':(*COMMON,'chat_id','entry_id','version','timeout'),
     'cancel_input':(*COMMON,'chat_id','entry_id','version'),
@@ -46,6 +69,23 @@ FIELDS={
     'preview_context':(*COMMON,'chat_id','selection','offset','limit','version'),
     'read_context_preview':(*COMMON,'chat_id','selection','version','message_index','offset','limit'),
     'context_request_evidence':(*COMMON,'chat_id','turn_id'),
+    'project_chats':(*COMMON,'chat_id','offset','limit','version'),
+    'project_shelves':(*COMMON,'chat_id','offset','limit','version'),
+    'project_sources':(*COMMON,'chat_id','source_chat_id'),
+    'read_project_source':(*COMMON,'chat_id','source_chat_id','context_reference','reference_index','offset','limit'),
+    'preview_project_shelf':(*COMMON,'chat_id','shelf_plan','request_id'),
+    'save_project_shelf':(*COMMON,'chat_id','shelf_plan','request_id','review_sha256'),
+    'inspect_project_shelf_save':(*COMMON,'chat_id','shelf_plan','request_id','review_sha256'),
+    'project_shelf':(*COMMON,'chat_id','shelf_id','version'),
+    'read_project_reference':(*COMMON,'chat_id','shelf_id','version','side','context_reference','reference_index','offset','limit'),
+    'preview_project_copy':(*COMMON,'chat_id','project_copy_plan','request_id'),
+    'apply_project_copy':(*COMMON,'chat_id','project_copy_plan','request_id','review_sha256'),
+    'inspect_project_copy':(*COMMON,'chat_id','project_copy_plan','request_id','review_sha256'),
+    'shared_references':(*COMMON,'chat_id','source_chat_id'),
+    'read_shared_reference':(*COMMON,'chat_id','source_chat_id','side','context_reference','reference_index','offset','limit'),
+    'preview_context_copy':(*COMMON,'chat_id','copy_plan','request_id'),
+    'apply_context_copy':(*COMMON,'chat_id','copy_plan','review_sha256','request_id'),
+    'inspect_context_copy':(*COMMON,'chat_id','copy_plan','review_sha256','request_id'),
     'save_context':(*COMMON,'chat_id','config','version','request_id'),
     'inspect_context_save':(*COMMON,'chat_id','config','version','request_id'),
     'enqueue_context':(*COMMON,'chat_id','identity','text','plan','context_reference'),
@@ -82,6 +122,11 @@ READS.update(('console_open','console_state','console_request','console_result',
 READS.update(('prepare_workspace','workspace_status','prepare_edit','edit_status'))
 READS.update(('browse_workspace','discover_workspace','preview_edit','read_edit_preview','discard_edit_preview','edit_application_status'))
 READS.update(('context_shelf','preview_context','read_context_preview','context_request_evidence'))
+READS.update(COPY_READS)
+READS.update(PROJECT_READS)
+READS.update(HANDOFF_READS)
+READS.update(('recovery_overview','open_recovery_target'))
+READS.update(('preview_reviewer','reviewers','reviewer_status','read_reviewer_result'))
 
 
 def validate_request(value):
@@ -92,8 +137,26 @@ def validate_request(value):
     for key in FIELDS[action]:
         item=value[key]
         if key in ('offset','after','limit','message_index'):
-            high=2048 if key=='limit' and action in ('read_original','read_edit_preview','read_context_preview') else 50 if key=='limit' and action in ('context_shelf','preview_context') else 100 if key=='limit' else 2**31-1
+            if action in PROJECT_LISTS and key=='limit':
+                if type(item) is not int or not 1<=item<=PROJECT_PAGE:raise ValueError('Project page limit is 1 to 20.')
+                continue
+            if action=='recovery_overview' and key=='limit':
+                from aurora_chat_recovery_overview import PAGE_LIMIT
+                if type(item) is not int or not 1<=item<=PAGE_LIMIT:raise ValueError('Recovery page limit is 1 to 25.')
+                continue
+            high=2048 if key=='limit' and action in ('read_original','read_edit_preview','read_context_preview','read_reviewer_result','read_shared_reference','read_project_source','read_project_reference') else 50 if key=='limit' and action in ('context_shelf','preview_context') else 20 if key=='limit' and action=='reviewers' else 100 if key=='limit' else 2**31-1
             if type(item) is not int or not (1 if key=='limit' else 0)<=item<=high:raise ValueError('Invalid page bounds.')
+        elif key=='target' and action=='open_recovery_target':
+            from aurora_chat_recovery_overview import checked_owner_target
+            checked_owner_target(item)
+        elif key=='acknowledge_open':
+            if item is not True:raise ValueError('Explicit consent to open this recovery owner is required.')
+        elif key=='spec':
+            from aurora_chat_worker_material import checked_spec
+            checked_spec(item)
+        elif key=='worker_id':
+            from aurora_chat_worker_material import WORKER_ID
+            if type(item) is not str or not WORKER_ID.fullmatch(item):raise ValueError('Select an exact reviewer ID.')
         elif key=='selection':
             from aurora_chat_context_preview import validate_selection
             validate_selection(item)
@@ -156,10 +219,23 @@ def validate_request(value):
         elif key=='identity':checked_identity(item)
         elif key=='plan':
             if type(item) is not dict:raise ValueError('Supply the exact frozen plan object.')
+        elif key=='handoff':checked_handoff(item)
+        elif key=='shelf_plan':checked_shelf_plan(item,value['chat_id'])
+        elif key=='shelf_id':curator(item)
+        elif key=='project_copy_plan':checked_project_copy(item)
+        elif key=='copy_plan':checked_copy_plan(item,value['chat_id'])
+        elif key=='side':
+            if item not in ('source','destination'):raise ValueError('Choose source or destination.')
+        elif key=='reference_index':
+            if type(item) is not int or not 0<=item<8:raise ValueError('Reference index must be 0 to 7.')
+        elif key=='source_chat_id':
+            if (type(item) is not str or not ID.fullmatch(item)
+                    or (item==value['chat_id'] and action not in ('project_sources','read_project_source'))):
+                raise ValueError('Choose another ordinary Chat in this catalog.')
         elif key=='chat_id':
             if type(item) is not str or not ID.fullmatch(item):raise ValueError('Exact Chat ID required.')
         elif key in ('version','event_hash','entry_id'):
-            if key=='version' and action in ('context_shelf','preview_context') and item is None:
+            if key=='version' and action in ('context_shelf','preview_context','recovery_overview',*PROJECT_LISTS) and item is None:
                 if value['offset']!=0:raise ValueError('Continuation pages require an exact version.')
                 continue
             if type(item) is not str or not re.fullmatch('[0-9a-f]{64}',item):raise ValueError('Exact digest required: '+key)
@@ -219,20 +295,22 @@ class ChatOperator:
             catalog_id=self.owner._marker['catalog_id'] if self.owner else None,
             owner_faulted=bool(self.owner and self.owner._faulted),
             active={k:v for k,v in self.active.items() if k!='token'} if self.active else None,
-            source='operator_selection',scope='controller_session',capabilities=['text_chat','bounded_original_reads','frozen_context','api_retained_responses','own_chat_history_reader','reader_turn_inspection','readonly_chat_console','selected_workspace_reader','workspace_turn_inspection','workspace_file_discovery','selected_workspace_edit_generation','readonly_context_preview'],
+            source='operator_selection',scope='controller_session',capabilities=['text_chat','bounded_original_reads','frozen_context','api_retained_responses','own_chat_history_reader','reader_turn_inspection','readonly_chat_console','selected_workspace_reader','workspace_turn_inspection','workspace_file_discovery','selected_workspace_edit_generation','readonly_context_preview','reviewed_reference_copy','project_shelves','recovery_overview','open_recovery_target','temporary_reviewer_setup','reviewer_result_handoff','temporary_reviewer_run'],
             console_id=self.console.console_id if self.console is not None else None,
             command_execution='not_enabled',reader_execution='explicit_run_reader_only',workspace_execution='explicit_run_workspace_only',edit_execution='explicit_run_edit_proposal_only',edit_application='explicit_preview_apply_only',automatic_dispatch=False,restores_queue=False)
 
     def close(self):
         self._controller()
         if self.active is not None:raise ValueError('Cancel the exact active run and wait for its receipt before Close.')
+        if self.owner and self.owner._worker_control:
+            self.owner._worker_control._idle()
         if self.edit_applications is not None:self.edit_applications.close();self.edit_applications=None
         if self.owner is not None:self.owner.close()
         if self.console is not None:self.console.close()
         self.console=None
         self.owner=None;self.owner_id=None
 
-    def execute(self,value,check):
+    def execute(self,value,check,*,command_token=None):
         self._controller();check();rt=self.runtime;action=value['action']
         if action=='status':return self.status()
         if value['session_id']!=rt.COMMAND_LOG_SESSION_ID:raise ValueError('Runtime changed; refresh Chat status.')
@@ -245,13 +323,17 @@ class ChatOperator:
             return self.status()
         if self.owner is None or value['owner_id']!=self.owner_id:raise ValueError('Catalog owner changed; refresh Chat status.')
         if action=='cancel_run':
+            if self.active and 'worker_id' in self.active:
+                raise ValueError('Use Stop on the exact temporary reviewer and its original version.')
             if self.active is None or any(self.active[k]!=value[k] for k in ('chat_id','entry_id')):
                 raise ValueError('No matching active Chat run; no unrelated work cancelled.')
             token=self.active['token']
             domain=rt.COMMAND_WORK if self.active.get('domain')=='command' else rt.MODEL_WORK
             domain.cancel_if_current(token,'Operator cancelled exact scoped Chat input.')
             return dict(self.status(),remote_cancellation_confirmed=False)
-        if self.active is not None and action not in READS:raise ValueError('Scoped Chat run is active; inspect or cancel it first.')
+        if self.active is not None and action not in READS and action!='stop_reviewer':raise ValueError('Scoped Chat run is active; inspect or cancel it first.')
+        if self.active is not None and action=='stop_reviewer' and self.active.get('worker_id')!=value['worker_id']:
+            raise ValueError('Another Chat owns the active run.')
         if action=='close':self.close();return self.status()
         if action=='list':return self.owner.list_chats(offset=value['offset'],limit=value['limit'])
         if action=='create':return self.owner.create(value['title'],request_id=value['request_id'],check=check)
@@ -269,6 +351,48 @@ class ChatOperator:
                 return dict(console_id=console_id,closed=True,persistent=False)
             raise ValueError('Unknown console action.')
         chat=value['chat_id']
+        if action=='open_recovery_target':
+            from aurora_chat_recovery_overview import open_recovery_target
+            return open_recovery_target(rt,self.owner,chat,offset=value['offset'],version=value['version'],
+                target=value['target'],acknowledge_open=value['acknowledge_open'],
+                controller=dict(session_id=value['session_id'],owner_id=value['owner_id']),
+                token=command_token or rt.COMMAND_WORK.current())
+        if action=='recovery_overview':
+            from aurora_chat_recovery_overview import recovery_overview
+            return recovery_overview(self.owner,chat,offset=value['offset'],limit=value['limit'],
+                version=value['version'],controller=dict(session_id=value['session_id'],owner_id=value['owner_id']),
+                token=rt.COMMAND_WORK.current())
+        if action in PROJECT_ACTIONS:
+            return project_request(self.owner,chat,action,value,
+                controller=dict(session_id=value['session_id'],owner_id=value['owner_id']),
+                check=check,token=command_token or rt.COMMAND_WORK.current())
+        if action in HANDOFF_ACTIONS:
+            from aurora_chat_workers import TemporaryReviewers
+            workers=self.owner._worker_control or TemporaryReviewers(rt,self.owner)
+            return reviewer_handoff(workers,chat,action,value,
+                controller=dict(session_id=value['session_id'],owner_id=value['owner_id']),
+                check=check,work_token=rt.COMMAND_WORK.current())
+        if action in ('preview_reviewer','create_reviewer','reviewers','reviewer_status','sync_reviewer',
+                      'run_reviewer','stop_reviewer','requeue_reviewer','close_reviewer','read_reviewer_result'):
+            from aurora_chat_workers import TemporaryReviewers
+            workers = self.owner._worker_control or TemporaryReviewers(rt, self.owner)
+            if action=='preview_reviewer':return workers.preview(chat, value['spec'])
+            if action=='create_reviewer':return workers.create(chat, value['spec'], value['review_sha256'], check=check)
+            if action=='reviewers':return workers.list(chat, offset=value['offset'], limit=value['limit'])
+            if action=='reviewer_status':return workers.inspect(chat, value['worker_id'])
+            args = (chat, value['worker_id'], value['version'])
+            if action=='read_reviewer_result':return workers.read_result(*args, offset=value['offset'], limit=value['limit'])
+            if action=='run_reviewer':
+                selected = workers.inspect(chat, value['worker_id'])
+                self.active = dict(chat_id=selected['child_id'], parent_id=chat, worker_id=value['worker_id'],
+                                   entry_id=selected['entry_id'], stop_version=value['version'], token=rt.MODEL_WORK.current())
+                try:return workers.run(*args, timeout=value['timeout'], check=check)
+                finally:self.active=None
+            operation = {'sync_reviewer':workers.reconcile, 'stop_reviewer':workers.stop,
+                         'requeue_reviewer':workers.requeue, 'close_reviewer':workers.close}[action]
+            return operation(*args, check=check)
+        if action not in READS or action in ('prepare_workspace','prepare_edit','browse_workspace','discover_workspace','preview_edit'):
+            self.owner.require_ordinary(chat)
         if action in ('preview_edit','read_edit_preview','discard_edit_preview','apply_edit','edit_application_status','sync_edit_application'):
             from aurora_chat_edit_applications import ChatEditApplications
             if self.edit_applications is None:self.edit_applications=ChatEditApplications(rt,self.owner)
@@ -283,6 +407,10 @@ class ChatOperator:
             self.active=dict(chat_id=chat,entry_id=ticket['event']['payload']['binding']['entry_id'],token=rt.COMMAND_WORK.current(),domain='command')
             try:return app.apply(value['preview_id'],value['review_sha256'],check=check)
             finally:self.active=None
+        if action in COPY_ACTIONS:
+            return share_references(self.owner,chat,action,value,
+                owner=dict(session_id=value['session_id'],owner_id=value['owner_id']),
+                check=check,work_token=rt.COMMAND_WORK.current())
         if action in ('context_shelf','preview_context','read_context_preview','context_request_evidence'):
             from aurora_chat_context_preview import observe_context
             return observe_context(rt,self.owner,chat,action,{k:value[k] for k in FIELDS[action] if k not in (*COMMON,'chat_id')},
@@ -316,7 +444,7 @@ class ChatOperator:
                 **{k:value[k] for k in ('target_id','editor_policy','max_target_bytes','max_replacement_bytes')},check=check)
         if action=='enqueue_edit':
             from aurora_chat_workspace_edit_runtime import enqueue_workspace_edit
-            return enqueue_workspace_edit(rt,self.owner,chat,value,check=check)
+            return enqueue_workspace_edit(rt,self.owner,chat,value,check=check,work_token=command_token)
         if action=='edit_status':
             from aurora_chat_workspace_edit_runtime import inspect_workspace_edit
             return inspect_workspace_edit(self.owner,chat,value['entry_id'],value['version'])
@@ -329,7 +457,7 @@ class ChatOperator:
             selected=checked_workspace_selection(value['workspace_selection'],channel.scope)
             check_workspace_association(rt,self.owner,_selected_service(rt),selected)
             return channel.enqueue(value['text'],identity=value['identity'],plan=ChatSettingsPlan(canonical(value['plan'])),
-                context=value['context_reference'],workspace_selection=selected,check=check)
+                context=value['context_reference'],workspace_selection=selected,check=check,work_token=command_token)
         if action=='workspace_status':
             from aurora_chat_workspace_lifecycle import inspect_workspace_turn
             with self.owner._lock:
@@ -366,13 +494,13 @@ class ChatOperator:
                 return dict(view,entry_id=value['entry_id'],input_version=value['version'],input_phase=row['phase'],
                     tool_call_count=len(calls),recorded_results=len(results),pending_calls=len(calls)-len(results),
                     emitted_result_bytes=sum(len(canonical(e['payload']['result'])) for e in results))
-        if action=='enqueue':return channel.enqueue(value['text'],identity=value['identity'],plan=ChatSettingsPlan(canonical(value['plan'])),check=check)
+        if action=='enqueue':return channel.enqueue(value['text'],identity=value['identity'],plan=ChatSettingsPlan(canonical(value['plan'])),check=check,work_token=command_token)
         if action=='enqueue_context':return channel.enqueue(value['text'],identity=value['identity'],
-            plan=ChatSettingsPlan(canonical(value['plan'])),context=value['context_reference'],check=check)
+            plan=ChatSettingsPlan(canonical(value['plan'])),context=value['context_reference'],check=check,work_token=command_token)
         if action=='enqueue_reader':return channel.enqueue(value['text'],identity=value['identity'],
-            plan=ChatSettingsPlan(canonical(value['plan'])),context=value['context_reference'],reader_policy=value['reader_policy'],check=check)
-        if action=='cancel_input':return channel.cancel(value['entry_id'],value['version'])
-        if action=='retry_input':return channel.retry(value['entry_id'],value['version'],allow_uncertain=value['allow_uncertain'])
+            plan=ChatSettingsPlan(canonical(value['plan'])),context=value['context_reference'],reader_policy=value['reader_policy'],check=check,work_token=command_token)
+        if action=='cancel_input':return channel.cancel(value['entry_id'],value['version'],work_token=command_token)
+        if action=='retry_input':return channel.retry(value['entry_id'],value['version'],allow_uncertain=value['allow_uncertain'],work_token=command_token)
         if action in ('run','run_reader','run_workspace','run_edit'):
             self.active=dict(chat_id=chat,entry_id=value['entry_id'],token=rt.MODEL_WORK.current())
             try:
@@ -393,18 +521,19 @@ def execute(runtime,args,is_user):
     try:
         if not is_user or not runtime.is_operator_authorized():raise ValueError('Chat workspace controls are operator-only.')
         value=parse_arguments(args);action=value['action'];result['action']=action
-        if action not in READS and action not in ('close','cancel_input','cancel_run'):
+        token=runtime.COMMAND_WORK.current()
+        if action not in READS and action not in ('close','cancel_input','cancel_run','stop_reviewer','close_reviewer'):
             runtime.require_runtime_setting_unlocked('execution','Chat workspace')
         service=getattr(runtime,'CHAT_OPERATOR',None)
         if service is None:service=ChatOperator(runtime);runtime.CHAT_OPERATOR=service
-        entered=True;view=service.execute(value,runtime.COMMAND_WORK.current().check)
+        entered=True;view=service.execute(value,token.check,command_token=token)
         decision=view.get('decision');success=decision not in ('request_conflict','duplicate_uncertain','rejected') and not (action in ('apply_edit','sync_edit_application') and view.get('status')=='uncertain')
         result.update(success=success,effect_status='observed' if success else 'uncertain',readback=view)
     except WorkCancelled:raise
     except Exception as error:
         result.update(error_type=type(error).__name__,reason=str(error)[:500] if isinstance(error,ValueError) else
             'Chat operation unavailable; inspect its original input/receipt before any retry.',
-            effect_status='uncertain' if entered and action not in READS else 'not_applied')
+            effect_status='uncertain' if entered and (action not in READS or action=='open_recovery_target') else 'not_applied')
     return result
 
 

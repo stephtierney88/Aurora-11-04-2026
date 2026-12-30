@@ -212,7 +212,7 @@ def inspect_workspace_turn(history,binding):
 
 class ChatWorkspaceTurn(ChatWorkspaceResults):
     """Claim-owned lifecycle; transport and direct read dispatch remain caller-owned."""
-    def __init__(self,history,claim,*,check,clock=time.monotonic,edit=False):
+    def __init__(self,history,claim,*,check,clock=time.monotonic,edit=False,work_token=None):
         if type(claim) is not ChatInputClaim or claim.owner.catalog is not history.catalog:raise TypeError('Use the exact catalog-owned claim.')
         self.claim=claim;self._terminal_mirror=None
         with history.catalog._lock:
@@ -221,18 +221,27 @@ class ChatWorkspaceTurn(ChatWorkspaceResults):
             if binding is None or binding['scope']!=history.scope:raise ValueError('Exact workspace claim required.')
             if getattr(claim,'_workspace_turn_started',False) or _life(history._load(),binding):
                 raise ChatCatalogBlocked('Workspace claim already started; reopening history cannot renew its deadline.')
-            super().__init__(history,claim.entry_id,claim.owner._recovery.version(claim.entry_id,row),check=check,clock=clock,edit=edit)
+            super().__init__(history,claim.entry_id,claim.owner._recovery.version(claim.entry_id,row),
+                             check=check,clock=clock,edit=edit,work_token=work_token)
             if canonical(binding)!=self.binding:raise ValueError('Claim and publisher differ.')
             claim._workspace_turn_started=True
 
-    def _input_row(self):
-        row=self.claim.check();self.channel._row(self.entry_id,self.version)
+    def _input_after_history(self):
+        if self.claim.owner is not self.channel or self.claim.entry_id!=self.entry_id:
+            raise ChatCatalogBlocked('Workspace claim owner or input changed.')
+        row=self.channel._row_after_history(self.history,self.entry_id,self.version)
+        self.claim._validate_claim(row)
         if canonical(self.claim.workspace_binding)!=self.binding or row['phase'] not in {'claimed','preparing','prepared','submitted',self._terminal_mirror}:
             raise ChatCatalogBlocked('Workspace claim/version/phase changed.')
         return row
 
-    def _ready(self):
-        state=super()._ready();life=_life(state,json.loads(self.binding))
+    def _ready(self, *, check_only=False):
+        binding=json.loads(self.binding)
+        if check_only:
+            from aurora_chat_history import event_identity
+            terminal=event_identity(self.history.scope,'workspace_terminal',list(_key(binding)))
+            return super()._ready(check_only=True,absent_event_id=terminal)
+        state=super()._ready();life=_life(state,binding)
         if life and life['terminal']:raise ChatCatalogBlocked('Workspace turn already terminal.')
         return state
 
@@ -293,6 +302,7 @@ class ChatWorkspaceTurn(ChatWorkspaceResults):
             apply_workspace_lifecycle(deepcopy(state),dict(kind='chat_workspace_submitted',payload=dict(schema=SCHEMA,scope=self.history.scope,**fields),event_id='candidate'),self.history.scope)
             self._mirror('submitted',fields['sequence'],True)
             receipt=self._publish('chat_workspace_submitted',fields,request['payload']['request_id'],task_turn_id(binding))
+            self._check_limit()
             return dict(receipt=receipt,dispatch_allowed=True,payload=deepcopy(request['payload']['payload']),
                 request_id=request['payload']['request_id'],request_sha256=request['payload']['request_sha256'],
                 route_mode=request['payload']['route_mode'],remote_submission_confirmed=False)
@@ -329,7 +339,7 @@ class ChatWorkspaceTurn(ChatWorkspaceResults):
                 if life['terminal']['payload']['outcome']!=outcome:raise ValueError('Different terminal outcome.')
                 return dict(inspect_workspace_turn(self.history,binding),duplicate=True)
             if self.closed:raise ChatCatalogBlocked('Workspace turn closed.')
-            self._input_row()
+            self._input_after_history()
             if state['head_hash']!=self.head:raise ChatCatalogBlocked('External history change; preserve uncertainty.')
             started=bool(life and life['submitted']);fields=self._fields(state,outcome=outcome,final_reference=None,request_started=started,reason=reason)
             self._mirror('cancelled' if cancelled else 'failed' if started else 'not_sent',fields['sequence'],started)

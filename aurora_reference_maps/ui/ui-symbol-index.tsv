@@ -1,396 +1,400 @@
 kind	simple_name	qualname	line	end_line	container	domain	args	returns	commands	effects	doc
-function	short	short	1272	1274		Other	(value, limit=120)	value	-	pure_or_unknown	-
-function	format_source_mix	format_source_mix	1277	1284		Other	(items, limit=10, item_limit=32)	value	-	pure_or_unknown	-
-function	format_pending_queue_mode_semantics	format_pending_queue_mode_semantics	1287	1294		Pending Queue UI	(mode)	value	-	command_queue	-
-function	has_effective_next_inference_plan	has_effective_next_inference_plan	1297	1315		Other	(next_plan)	value	-	pure_or_unknown	-
-function	build_queue_next_action_cue	build_queue_next_action_cue	1318	1354		Command Sink / Actions	(state)	value	-	external_bridge,command_queue	-
-function	format_monitor_summary	format_monitor_summary	1357	1365		Other	(monitors)	value	-	pure_or_unknown	-
-function	format_gameplay_monitor_summary	format_gameplay_monitor_summary	1368	1377		Other	(monitors, fallback_gameplay=None)	value	-	gameplay_input	-
-function	format_state_export_monitor_summary	format_state_export_monitor_summary	1380	1394		Refresh / State Load	(monitors, fallback_export=None)	value	-	state_export,log_write,ui_update	-
-function	format_queue_bridge_monitor_summary	format_queue_bridge_monitor_summary	1397	1414		Command Sink / Actions	(monitors, fallback_queue_bridge=None)	value	-	external_bridge,command_queue	-
-function	format_mutation_admission_summary	format_mutation_admission_summary	1417	1428		Other	(mutation_admission)	value	-	pure_or_unknown	-
-function	format_age_seconds	format_age_seconds	1431	1444		Other	(age)	value	-	pure_or_unknown	-
-function	parse_state_timestamp	parse_state_timestamp	1447	1456		Refresh / State Load	(value)	mixed	-	ui_update	-
-function	build_state_freshness_text	build_state_freshness_text	1459	1480		Refresh / State Load	(state)	value	-	file_io,ui_update	-
-function	format_timestamp_age_text	format_timestamp_age_text	1483	1488		Other	(value, label='timestamp')	value	-	pure_or_unknown	-
-function	format_file_age_text	format_file_age_text	1491	1501		Other	(path, label='file')	value	-	file_io	-
-function	format_price_value	format_price_value	1504	1510		Other	(value)	value	-	pure_or_unknown	-
-function	format_model_pricing_compact	format_model_pricing_compact	1513	1521		Other	(pricing)	value	-	model_api	-
-function	read_json	read_json	1524	1528		Other	(path, default)	value	-	file_io	-
-function	acquire_windows_single_instance_mutex	acquire_windows_single_instance_mutex	1531	1540		Other	(name)	mixed	-	pure_or_unknown	-
-function	release_windows_single_instance_mutex	release_windows_single_instance_mutex	1543	1546		Other	(handle)	none	-	pure_or_unknown	-
-function	is_windows_pid_running	is_windows_pid_running	1549	1566		Other	(pid)	value	-	file_io,process_lifecycle	-
-function	read_pid_file	read_pid_file	1569	1573		Other	(path)	value	-	file_io	-
-function	write_pid_file	write_pid_file	1576	1578		Other	(path, pid)	implicit	-	file_io	-
-function	remove_pid_file	remove_pid_file	1581	1591		Other	(path, expected_pid=None)	value	-	file_io	-
-function	decorate_state_processes	decorate_state_processes	1594	1614		Refresh / State Load	(state)	value	-	state_export,file_io,process_lifecycle,ui_update	-
-function	show_duplicate_instance_notice	show_duplicate_instance_notice	1617	1624		Other	(title, message)	implicit	-	ui_update	-
-function	format_runtime_seconds	format_runtime_seconds	1627	1638		Other	(value)	value	-	pure_or_unknown	-
-function	get_runtime_activation_plan	get_runtime_activation_plan	1641	1667		Other	(state)	value	-	state_export,process_lifecycle	-
-function	build_runtime_mode_spec	build_runtime_mode_spec	1670	1676		Other	(snapshot)	value	-	state_export,file_io,gameplay_input	-
-function	build_runtime_model_spec	build_runtime_model_spec	1679	1699		Other	(snapshot)	value	-	state_export,model_api	-
-function	paused_runtime_options	paused_runtime_options	1702	1715		Other	(init_mode='load', environment=None)	value	-	pure_or_unknown	Explicit next-launch recipe; legacy built-in/no-Init choices remain available.
-function	launch_runtime_process	launch_runtime_process	1718	1746		Other	(with_ui=True, paused=False, init_mode='load', direct_startup=None)	implicit	-	file_io,log_write,command_queue,process_lifecycle	-
-function	tail_lines	tail_lines	1749	1758		Other	(path, limit=40)	value	-	file_io	-
-function	read_jsonl_records	read_jsonl_records	1761	1781		Other	(path, limit=None)	value	-	file_io,log_write	-
-function	read_model_catalog	read_model_catalog	1784	1795		Other	()	value	-	log_write,model_api	-
-function	build_model_choices	build_model_choices	1798	1800		Other	(model_catalog=None)	value	-	log_write,model_api	-
-function	append_external_message	append_external_message	1803	1815		Other	(text, raw=False, source='control_panel', subject='[AURORA CONTROL PANEL]', metadata=None, request_id=None, message_id=None)	value	-	log_write,external_bridge	-
-function	build_control_panel_registered_changes	build_control_panel_registered_changes	1818	1834		Other	(values)	value	-	file_io,log_write	-
-function	filter_changed_control_panel_settings	filter_changed_control_panel_settings	1837	1849		Other	(changes, snapshot)	value	-	state_export,log_write	-
-function	_format_control_panel_setting_value	_format_control_panel_setting_value	1852	1859		Other	(value)	value	-	pure_or_unknown	-
-function	format_control_panel_settings_snapshot	format_control_panel_settings_snapshot	1862	1888		Other	(snapshot)	value	-	state_export	-
-function	format_control_panel_settings_receipt	format_control_panel_settings_receipt	1891	1939		Other	(receipt)	value	-	log_write	-
-function	_normalize_screenshot_limit	_normalize_screenshot_limit	1942	1946		Screenshot Viewer	(limit)	value	-	pure_or_unknown	-
-function	_recent_screenshot_cache_key	_recent_screenshot_cache_key	1949	1950		Screenshot Viewer	(directory, limit)	value	-	file_io	-
-function	_sort_recent_paths	_sort_recent_paths	1953	1963		Other	(paths, limit)	value	-	file_io,log_write	-
-function	_merge_forced_screenshot	_merge_forced_screenshot	1966	1980		Screenshot Viewer	(files, force_path, limit)	value	-	file_io,log_write	-
-function	_scan_recent_screenshots	_scan_recent_screenshots	1983	2007		Screenshot Viewer	(directory, limit)	value	-	file_io	-
-function	safe_list_screenshots	safe_list_screenshots	2010	2061		Screenshot Viewer	(screenshots_dir, limit=SCREENSHOT_LIST_DEFAULT_LIMIT, force_path=None)	value	-	file_io	-
-function	get_screenshot_list_cache_stats	get_screenshot_list_cache_stats	2064	2073		Screenshot Viewer	(screenshots_dir, limit=SCREENSHOT_LIST_DEFAULT_LIMIT)	value	-	pure_or_unknown	-
-class	AuroraControlPanel	AuroraControlPanel	2076	14781		Other	()	class	-	pure_or_unknown	-
-method	__init__	AuroraControlPanel.__init__	2077	2240	AuroraControlPanel	Other	(self)	implicit	-	command_queue,model_api,ui_update	-
-method	_configure_initial_window_geometry	AuroraControlPanel._configure_initial_window_geometry	2242	2252	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_restore_window_position	AuroraControlPanel._restore_window_position	2254	2267	AuroraControlPanel	Other	(self, geometry)	none	-	pure_or_unknown	-
-method	_remember_window_geometry	AuroraControlPanel._remember_window_geometry	2269	2276	AuroraControlPanel	Other	(self, event=None)	none	-	pure_or_unknown	-
-method	toggle_maximized	AuroraControlPanel.toggle_maximized	2278	2280	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
-method	_register_widget_locks	AuroraControlPanel._register_widget_locks	2282	2286	AuroraControlPanel	Other	(self, widget, lock_names, quick=False)	implicit	-	log_write,ui_update	-
-method	_build_styles	AuroraControlPanel._build_styles	2288	2331	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
-method	_configure_window_icon	AuroraControlPanel._configure_window_icon	2333	2335	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_load_runtime_orb_assets	AuroraControlPanel._load_runtime_orb_assets	2337	2355	AuroraControlPanel	Other	(self)	none	-	file_io,ui_update,gameplay_input	-
-method	_stop_runtime_orb_animation	AuroraControlPanel._stop_runtime_orb_animation	2357	2362	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_tick_runtime_orb_animation	AuroraControlPanel._tick_runtime_orb_animation	2364	2370	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	_start_runtime_orb_animation	AuroraControlPanel._start_runtime_orb_animation	2372	2378	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	_cancel_runtime_orb_click	AuroraControlPanel._cancel_runtime_orb_click	2380	2383	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_handle_runtime_orb_single_click	AuroraControlPanel._handle_runtime_orb_single_click	2385	2392	AuroraControlPanel	Other	(self)	implicit	-	state_export,process_lifecycle,ui_update	-
-method	_queue_runtime_orb_click	AuroraControlPanel._queue_runtime_orb_click	2394	2399	AuroraControlPanel	Command Sink / Actions	(self, _event=None)	value	-	command_queue	-
-method	_handle_runtime_orb_double_click	AuroraControlPanel._handle_runtime_orb_double_click	2401	2429	AuroraControlPanel	Other	(self, _event=None)	value	-	state_export,process_lifecycle	-
-method	start_or_enable_runtime	AuroraControlPanel.start_or_enable_runtime	2431	2446	AuroraControlPanel	Other	(self)	implicit	-	state_export,process_lifecycle	Start paused from the primary button; preserve the legacy orb profile path.
-method	_build_runtime_status_strip	AuroraControlPanel._build_runtime_status_strip	2448	2490	AuroraControlPanel	Layout / Tabs	(self, outer)	implicit	-	command_queue,ui_update	-
-method	open_avatar_preview	AuroraControlPanel.open_avatar_preview	2492	2503	AuroraControlPanel	Other	(self)	value	-	file_io	Opt-in local presentation experiment; it starts no runtime or model.
-function	open_console	AuroraControlPanel.open_avatar_preview.<locals>.open_console	2497	2500	AuroraControlPanel.open_avatar_preview.<locals>	Other	()	implicit	-	file_io,model_api,ui_update	-
-method	_apply_header_layout	AuroraControlPanel._apply_header_layout	2505	2519	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue	Presentation preference only; keep the full header and every control reachable.
-method	_sync_refresh_health_visibility	AuroraControlPanel._sync_refresh_health_visibility	2521	2526	AuroraControlPanel	Refresh / State Load	(self, *_args)	implicit	-	ui_update	-
-method	_build_ui	AuroraControlPanel._build_ui	2528	2648	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_new_work_page	AuroraControlPanel._new_work_page	2650	2655	AuroraControlPanel	Other	(self, title)	value	-	pure_or_unknown	-
-method	_new_settings_section	AuroraControlPanel._new_settings_section	2657	2663	AuroraControlPanel	Other	(self, parent, title)	value	-	log_write	-
-method	_remember_section	AuroraControlPanel._remember_section	2665	2669	AuroraControlPanel	Other	(self, title, expanded)	implicit	-	pure_or_unknown	-
-method	_expand_all_settings	AuroraControlPanel._expand_all_settings	2671	2674	AuroraControlPanel	Other	(self, expanded)	implicit	-	pure_or_unknown	-
-method	_filter_settings_sections	AuroraControlPanel._filter_settings_sections	2676	2688	AuroraControlPanel	Other	(self, *_args)	implicit	-	pure_or_unknown	-
-method	_build_sidebar_runtime_details	AuroraControlPanel._build_sidebar_runtime_details	2690	2705	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	ui_update	-
-method	_build_quick_controls	AuroraControlPanel._build_quick_controls	2707	2774	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	command_queue,model_api,ui_update	-
-function	register_quick_button	AuroraControlPanel._build_quick_controls.<locals>.register_quick_button	2710	2711	AuroraControlPanel._build_quick_controls.<locals>	Other	(lock_name, widget)	implicit	-	ui_update	-
-function	add_quick_group	AuroraControlPanel._build_quick_controls.<locals>.add_quick_group	2713	2725	AuroraControlPanel._build_quick_controls.<locals>	Other	(parent, title, buttons, row, columns=4)	implicit	-	ui_update	-
-method	_on_main_mousewheel	AuroraControlPanel._on_main_mousewheel	2777	2784	AuroraControlPanel	Other	(self, event)	mixed	-	ui_update,gameplay_input	-
-method	_scroll_ancestor	AuroraControlPanel._scroll_ancestor	2786	2798	AuroraControlPanel	Other	(self, widget, event)	value	-	ui_update	-
-method	_protect_unfocused_combobox_wheel	AuroraControlPanel._protect_unfocused_combobox_wheel	2800	2804	AuroraControlPanel	Other	(self, parent)	implicit	-	ui_update	-
-method	_on_combobox_mousewheel	AuroraControlPanel._on_combobox_mousewheel	2806	2808	AuroraControlPanel	Other	(self, event)	value	-	gameplay_input	-
-method	_apply_settings_mode	AuroraControlPanel._apply_settings_mode	2810	2827	AuroraControlPanel	Command Sink / Actions	(self, mode)	none	-	command_queue	-
-method	toggle_settings_pane	AuroraControlPanel.toggle_settings_pane	2829	2831	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
-method	toggle_expanded_settings	AuroraControlPanel.toggle_expanded_settings	2833	2834	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_schedule_sash_clamp	AuroraControlPanel._schedule_sash_clamp	2836	2838	AuroraControlPanel	Other	(self, _event=None)	implicit	-	pure_or_unknown	-
-method	_clamp_settings_sash	AuroraControlPanel._clamp_settings_sash	2840	2852	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	_remember_sash	AuroraControlPanel._remember_sash	2854	2858	AuroraControlPanel	Other	(self, _event=None)	none	-	pure_or_unknown	-
-method	_navigate_from_selector	AuroraControlPanel._navigate_from_selector	2860	2867	AuroraControlPanel	Other	(self, _event=None)	value	-	ui_update	-
-method	_filter_view_choices	AuroraControlPanel._filter_view_choices	2869	2873	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
-method	_focus_view_selector	AuroraControlPanel._focus_view_selector	2875	2885	AuroraControlPanel	Other	(self, _event=None)	value	-	ui_update	-
-method	_build_settings_card	AuroraControlPanel._build_settings_card	2887	3764	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	state_export,file_io,log_write,command_queue,model_api,auth_oauth,ui_update,gameplay_input	-
-function	add_section	AuroraControlPanel._build_settings_card.<locals>.add_section	2911	2916	AuroraControlPanel._build_settings_card.<locals>	Other	(title, hint=None)	implicit	-	ui_update	-
-function	register_lock_widget	AuroraControlPanel._build_settings_card.<locals>.register_lock_widget	3060	3061	AuroraControlPanel._build_settings_card.<locals>	Other	(lock_name, widget)	implicit	-	ui_update	-
-function	register_lock_widgets	AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets	3063	3064	AuroraControlPanel._build_settings_card.<locals>	Other	(lock_names, widget)	implicit	-	ui_update	-
-function	add_labeled_combo	AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo	3477	3479	AuroraControlPanel._build_settings_card.<locals>	Other	(parent, label, variable, values, width)	implicit	-	ui_update	-
-function	add_labeled_entry	AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry	3481	3487	AuroraControlPanel._build_settings_card.<locals>	Other	(parent, label, variable, width=None, expand=False)	implicit	-	ui_update	-
-method	_build_feedback_card	AuroraControlPanel._build_feedback_card	3766	3785	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	command_queue,ui_update	-
-method	_build_overview_tab	AuroraControlPanel._build_overview_tab	3787	3822	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
-function	add_summary_card	AuroraControlPanel._build_overview_tab.<locals>.add_summary_card	3795	3807	AuroraControlPanel._build_overview_tab.<locals>	Layout / Tabs	(key, title, row, column)	implicit	-	ui_update	-
-method	_build_dashboard_tab	AuroraControlPanel._build_dashboard_tab	3824	3921	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,ui_update	-
-function	add_summary	AuroraControlPanel._build_dashboard_tab.<locals>.add_summary	3858	3873	AuroraControlPanel._build_dashboard_tab.<locals>	Other	(key, title, row, column)	implicit	-	log_write,ui_update	-
-method	open_execution_inspector	AuroraControlPanel.open_execution_inspector	3923	3925	AuroraControlPanel	Other	(self)	value	-	file_io	-
-method	show_activity_request	AuroraControlPanel.show_activity_request	3927	3955	AuroraControlPanel	Other	(self, identity)	value	-	file_io,ui_update	Inspect the shared recent-receipt view; never resend or adjudicate an effect.
-method	_dashboard_detail_widget	AuroraControlPanel._dashboard_detail_widget	3957	3972	AuroraControlPanel	Other	(self, parent, *, height=12)	value	-	ui_update	-
-method	_layout_dashboard_cards	AuroraControlPanel._layout_dashboard_cards	3974	3982	AuroraControlPanel	Layout / Tabs	(self, event)	implicit	-	ui_update	-
-method	_update_dashboard_wrap	AuroraControlPanel._update_dashboard_wrap	3984	3987	AuroraControlPanel	Other	(self)	implicit	-	ui_update	-
-method	_show_dashboard_receipt	AuroraControlPanel._show_dashboard_receipt	3989	3993	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,ui_update	-
-method	open_dashboard_receipt	AuroraControlPanel.open_dashboard_receipt	3995	4025	AuroraControlPanel	Other	(self, event=None, *, notice=None)	mixed	-	file_io,command_queue,ui_update	-
-method	_add_workflow_status_strip	AuroraControlPanel._add_workflow_status_strip	4027	4040	AuroraControlPanel	Other	(self, frame, key, title)	value	-	ui_update	-
-method	_build_memory_tab	AuroraControlPanel._build_memory_tab	4042	4055	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_episodic_tab	AuroraControlPanel._build_episodic_tab	4057	4176	AuroraControlPanel	Layout / Tabs	(self)	none	-	command_queue,ui_update	-
-function	label	AuroraControlPanel._build_episodic_tab.<locals>.label	4067	4071	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, text=None, variable=None)	value	-	ui_update	-
-function	field	AuroraControlPanel._build_episodic_tab.<locals>.field	4073	4078	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, title, variable, values=None)	value	-	ui_update	-
-function	evidence	AuroraControlPanel._build_episodic_tab.<locals>.evidence	4111	4122	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, title, height)	value	-	ui_update	-
-method	_build_episodic_stacked_tab	AuroraControlPanel._build_episodic_stacked_tab	4178	4379	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	state_export,command_queue,model_api,ui_update	-
-method	_build_pending_tab	AuroraControlPanel._build_pending_tab	4381	4450	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_command_drip_tab	AuroraControlPanel._build_command_drip_tab	4452	4470	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
-method	_build_chat_tab	AuroraControlPanel._build_chat_tab	4472	4482	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	log_write,command_queue,model_api,ui_update	-
-method	_build_conversation_tab	AuroraControlPanel._build_conversation_tab	4484	4550	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	external_bridge,ui_update	-
-method	inspect_conversation_card	AuroraControlPanel.inspect_conversation_card	4552	4561	AuroraControlPanel	Layout / Tabs	(self)	mixed	-	ui_update	-
-method	edit_conversation_policy	AuroraControlPanel.edit_conversation_policy	4563	4569	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
-method	edit_conversation_message	AuroraControlPanel.edit_conversation_message	4571	4582	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
-method	send_conversation_message	AuroraControlPanel.send_conversation_message	4584	4611	AuroraControlPanel	Other	(self, _event=None, *, composer=None)	value	-	log_write,external_bridge,ui_update	-
-method	open_conversation_outbox	AuroraControlPanel.open_conversation_outbox	4613	4620	AuroraControlPanel	Other	(self)	value	-	file_io,ui_update	-
-method	conversation_route_context	AuroraControlPanel.conversation_route_context	4622	4624	AuroraControlPanel	Other	(self)	value	-	process_lifecycle	-
-method	open_conversation_popout	AuroraControlPanel.open_conversation_popout	4626	4635	AuroraControlPanel	Dialogs / Popouts	(self)	value	-	file_io,log_write,model_api	-
-method	refresh_conversation_feedback	AuroraControlPanel.refresh_conversation_feedback	4637	4660	AuroraControlPanel	Refresh / State Load	(self, *, update_preview=True)	implicit	-	ui_update	-
-method	show_conversation_quick_start	AuroraControlPanel.show_conversation_quick_start	4662	4673	AuroraControlPanel	Other	(self)	implicit	-	file_io,log_write	-
-method	render_conversation	AuroraControlPanel.render_conversation	4675	4715	AuroraControlPanel	Other	(self)	none	-	state_export,file_io,model_api,ui_update	-
-method	_build_switchboard_tab	AuroraControlPanel._build_switchboard_tab	4717	4720	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
-method	_build_command_tab	AuroraControlPanel._build_command_tab	4722	4732	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,log_write,command_queue,ui_update	-
-method	_build_prompt_ledger_tab	AuroraControlPanel._build_prompt_ledger_tab	4734	4819	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_build_agents_tab	AuroraControlPanel._build_agents_tab	4821	4950	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,log_write,command_queue,model_api,process_lifecycle,ui_update,gameplay_input	-
-method	_build_history_context_tab	AuroraControlPanel._build_history_context_tab	4952	4979	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update,gameplay_input	-
-method	_build_portal_intake_tab	AuroraControlPanel._build_portal_intake_tab	4981	5005	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
-method	_build_visual_context_tab	AuroraControlPanel._build_visual_context_tab	5007	5026	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_build_image_context_index_tab	AuroraControlPanel._build_image_context_index_tab	5028	5055	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_live_harness_tab	AuroraControlPanel._build_live_harness_tab	5057	5089	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_build_responses_shadow_tab	AuroraControlPanel._build_responses_shadow_tab	5091	5131	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,model_api,ui_update	-
-method	_build_context_files_tab	AuroraControlPanel._build_context_files_tab	5133	5152	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_build_settings_safety_tab	AuroraControlPanel._build_settings_safety_tab	5154	5257	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
-method	_build_screenshots_tab	AuroraControlPanel._build_screenshots_tab	5259	5296	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_image_memory_tab	AuroraControlPanel._build_image_memory_tab	5298	5334	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_help_tab	AuroraControlPanel._build_help_tab	5336	5345	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
-method	_build_raw_tab	AuroraControlPanel._build_raw_tab	5347	5354	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
-method	_is_dashboard_popout_open	AuroraControlPanel._is_dashboard_popout_open	5356	5360	AuroraControlPanel	Dialogs / Popouts	(self)	value	-	file_io,log_write	-
-method	toggle_dashboard_popout	AuroraControlPanel.toggle_dashboard_popout	5362	5366	AuroraControlPanel	Dialogs / Popouts	(self)	implicit	-	file_io,log_write	-
-method	open_dashboard_popout	AuroraControlPanel.open_dashboard_popout	5368	5434	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	file_io,log_write,command_queue,ui_update	-
-method	close_dashboard_popout	AuroraControlPanel.close_dashboard_popout	5436	5443	AuroraControlPanel	Dialogs / Popouts	(self)	implicit	-	file_io,log_write	-
-method	refresh_dashboard	AuroraControlPanel.refresh_dashboard	5445	5527	AuroraControlPanel	Refresh / State Load	(self, state=None)	value	-	state_export,file_io,external_bridge,command_queue,model_api,ui_update	-
-function	observed_flag	AuroraControlPanel.refresh_dashboard.<locals>.observed_flag	5477	5478	AuroraControlPanel.refresh_dashboard.<locals>	Other	(value)	value	-	pure_or_unknown	-
-method	sanitize_operator_activity_command	AuroraControlPanel.sanitize_operator_activity_command	5530	5537	AuroraControlPanel	Other	(command)	value	-	command_queue	-
-method	mark_operator_activity	AuroraControlPanel.mark_operator_activity	5539	5541	AuroraControlPanel	Other	(self, message)	implicit	-	pure_or_unknown	-
-method	send_raw	AuroraControlPanel.send_raw	5543	5551	AuroraControlPanel	Command Sink / Actions	(self, command)	value	-	log_write,external_bridge,command_queue	-
-method	_collect_registered_settings_form_values	AuroraControlPanel._collect_registered_settings_form_values	5553	5578	AuroraControlPanel	Other	(self)	value	-	file_io,model_api,auth_oauth,gameplay_input	-
-method	_build_additional_settings_commands	AuroraControlPanel._build_additional_settings_commands	5580	5604	AuroraControlPanel	Layout / Tabs	(self)	value	-	log_write,command_queue,model_api,ui_update	-
-method	_build_advanced_context_commands	AuroraControlPanel._build_advanced_context_commands	5606	5634	AuroraControlPanel	Layout / Tabs	(self)	value	-	log_write,command_queue,ui_update,gameplay_input	-
-method	_get_control_panel_settings_snapshot	AuroraControlPanel._get_control_panel_settings_snapshot	5636	5662	AuroraControlPanel	Other	(self, require_effective=False)	value	-	state_export,file_io	-
-method	_set_settings_transaction_button_states	AuroraControlPanel._set_settings_transaction_button_states	5664	5682	AuroraControlPanel	Refresh / State Load	(self, state=None)	implicit	-	process_lifecycle,ui_update	-
-method	_update_settings_transaction_surface	AuroraControlPanel._update_settings_transaction_surface	5684	5700	AuroraControlPanel	Other	(self, state)	implicit	-	process_lifecycle	-
-method	_submit_settings_transaction	AuroraControlPanel._submit_settings_transaction	5702	5809	AuroraControlPanel	Other	(self, operation, *, changes=None, rollback_handle='', post_commands=None, show_confirmation=False, show_result_dialog=False, activity_label='registered settings', inline_results=False, expected_version=None, result_callback=None)	mixed	-	state_export,log_write,external_bridge,command_queue,process_lifecycle	-
-method	_wait_for_settings_transaction_receipt	AuroraControlPanel._wait_for_settings_transaction_receipt	5811	5827	AuroraControlPanel	Other	(self, request_id, offsets, client_id)	implicit	-	command_queue	-
-method	_drain_settings_transaction_results	AuroraControlPanel._drain_settings_transaction_results	5829	5835	AuroraControlPanel	Other	(self)	none	-	command_queue	-
-method	_handle_settings_transaction_result	AuroraControlPanel._handle_settings_transaction_result	5837	5926	AuroraControlPanel	Other	(self, result)	none	-	file_io,log_write,command_queue	-
-method	_open_settings_text_dialog	AuroraControlPanel._open_settings_text_dialog	5928	5948	AuroraControlPanel	Dialogs / Popouts	(self, title, text, *, font=None, height=640)	implicit	-	file_io,log_write,command_queue,ui_update	-
-method	show_settings_details	AuroraControlPanel.show_settings_details	5950	5959	AuroraControlPanel	Other	(self)	none	-	state_export,file_io,log_write	-
-method	preview_settings	AuroraControlPanel.preview_settings	5961	5966	AuroraControlPanel	Other	(self)	value	-	pure_or_unknown	-
-method	rollback_settings	AuroraControlPanel.rollback_settings	5968	5984	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
-method	insert_latest_agent_pending_dry_run	AuroraControlPanel.insert_latest_agent_pending_dry_run	5986	6019	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
-method	search_image_context_index	AuroraControlPanel.search_image_context_index	6021	6026	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	confirm_and_send_raw	AuroraControlPanel.confirm_and_send_raw	6028	6030	AuroraControlPanel	Command Sink / Actions	(self, command, prompt)	implicit	-	command_queue	-
-method	_draw_chat_head_toggle_button	AuroraControlPanel._draw_chat_head_toggle_button	6032	6056	AuroraControlPanel	Other	(self, pressed, canvas=None)	none	-	model_api,ui_update	-
-method	_set_panel_chat_head_requested	AuroraControlPanel._set_panel_chat_head_requested	6058	6066	AuroraControlPanel	Other	(self, enabled)	implicit	-	model_api	-
-method	_is_chat_head_strip_open	AuroraControlPanel._is_chat_head_strip_open	6068	6069	AuroraControlPanel	Other	(self)	value	-	file_io,model_api	-
-method	_is_chat_head_history_open	AuroraControlPanel._is_chat_head_history_open	6071	6072	AuroraControlPanel	Other	(self)	value	-	file_io,model_api	-
-method	toggle_chat_head_request	AuroraControlPanel.toggle_chat_head_request	6074	6082	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
-method	request_close_chat_head	AuroraControlPanel.request_close_chat_head	6084	6087	AuroraControlPanel	Other	(self, _event=None)	implicit	-	model_api	-
-method	sync_chat_head_visibility	AuroraControlPanel.sync_chat_head_visibility	6089	6098	AuroraControlPanel	Other	(self)	implicit	-	file_io,model_api,ui_update	-
-method	get_panel_chat_head_settings	AuroraControlPanel.get_panel_chat_head_settings	6100	6112	AuroraControlPanel	Other	(self)	value	-	model_api	-
-method	_build_chat_head_history_text	AuroraControlPanel._build_chat_head_history_text	6114	6125	AuroraControlPanel	Layout / Tabs	(self, state)	value	-	log_write,model_api,ui_update	-
-method	_draw_chat_head_expand_button	AuroraControlPanel._draw_chat_head_expand_button	6127	6147	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
-method	_blend_chat_head_color	AuroraControlPanel._blend_chat_head_color	6150	6157	AuroraControlPanel	Other	(start_hex, end_hex, mix)	value	-	model_api	-
-method	_restore_chat_head_strip_visual	AuroraControlPanel._restore_chat_head_strip_visual	6159	6169	AuroraControlPanel	Other	(self)	none	-	model_api	-
-method	_run_chat_head_send_animation_step	AuroraControlPanel._run_chat_head_send_animation_step	6171	6197	AuroraControlPanel	Other	(self, start_time, duration_seconds)	none	-	file_io,model_api	-
-method	start_chat_head_send_animation	AuroraControlPanel.start_chat_head_send_animation	6199	6217	AuroraControlPanel	Other	(self)	none	-	file_io,model_api	-
-method	submit_chat_head_message	AuroraControlPanel.submit_chat_head_message	6219	6237	AuroraControlPanel	Other	(self, _event=None)	value	-	log_write,external_bridge,model_api,ui_update	-
-method	_position_chat_head_strip	AuroraControlPanel._position_chat_head_strip	6239	6250	AuroraControlPanel	Other	(self)	none	-	file_io,model_api	-
-method	apply_chat_head_window_settings	AuroraControlPanel.apply_chat_head_window_settings	6252	6290	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	file_io,command_queue,model_api	-
-method	open_chat_head_strip	AuroraControlPanel.open_chat_head_strip	6292	6377	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
-method	open_chat_head_history	AuroraControlPanel.open_chat_head_history	6379	6449	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
-method	toggle_chat_head_history	AuroraControlPanel.toggle_chat_head_history	6451	6455	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
-method	close_chat_head_history	AuroraControlPanel.close_chat_head_history	6457	6463	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
-method	close_chat_head_windows	AuroraControlPanel.close_chat_head_windows	6465	6488	AuroraControlPanel	Other	(self, local_only=False)	implicit	-	file_io,model_api	-
-method	reposition_chat_head_history_window	AuroraControlPanel.reposition_chat_head_history_window	6490	6505	AuroraControlPanel	Other	(self, _event=None)	none	-	file_io,model_api	-
-method	refresh_chat_head_content	AuroraControlPanel.refresh_chat_head_content	6507	6525	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	file_io,model_api,ui_update	-
-method	send_command_entry	AuroraControlPanel.send_command_entry	6527	6532	AuroraControlPanel	Other	(self, _event=None)	value	-	command_queue	-
-method	send_note_entry	AuroraControlPanel.send_note_entry	6534	6542	AuroraControlPanel	Other	(self, _event=None)	value	-	log_write,external_bridge	-
-method	_build_episodic_memory_commands	AuroraControlPanel._build_episodic_memory_commands	6544	6555	AuroraControlPanel	Layout / Tabs	(self)	value	-	command_queue,model_api,ui_update	-
-method	apply_episodic_memory_settings	AuroraControlPanel.apply_episodic_memory_settings	6557	6566	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	implicit	-	command_queue,ui_update	-
-method	send_episodic_snapshot	AuroraControlPanel.send_episodic_snapshot	6568	6578	AuroraControlPanel	Other	(self, _event=None)	value	-	state_export	-
-method	send_episodic_list_recent	AuroraControlPanel.send_episodic_list_recent	6580	6584	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_build_episodic_search_filters	AuroraControlPanel._build_episodic_search_filters	6586	6633	AuroraControlPanel	Layout / Tabs	(self, parent, responsive=False)	implicit	-	ui_update	-
-method	_build_episodic_visual_search	AuroraControlPanel._build_episodic_visual_search	6635	6676	AuroraControlPanel	Layout / Tabs	(self, parent, responsive=False)	implicit	-	command_queue,ui_update	-
-method	_change_episodic_weight	AuroraControlPanel._change_episodic_weight	6678	6692	AuroraControlPanel	Other	(self, key, value)	none	-	ui_update	-
-method	_set_episodic_weight_preset	AuroraControlPanel._set_episodic_weight_preset	6694	6704	AuroraControlPanel	Other	(self, key=None)	implicit	-	ui_update	-
-method	_refresh_episodic_visuals	AuroraControlPanel._refresh_episodic_visuals	6706	6739	AuroraControlPanel	Refresh / State Load	(self)	none	-	ui_update	-
-function	point	AuroraControlPanel._refresh_episodic_visuals.<locals>.point	6727	6728	AuroraControlPanel._refresh_episodic_visuals.<locals>	Other	(row, field)	value	-	pure_or_unknown	-
-method	_draw_episodic_score_results	AuroraControlPanel._draw_episodic_score_results	6741	6775	AuroraControlPanel	Other	(self, results)	none	-	ui_update	-
-method	_episodic_retrieval_segments	AuroraControlPanel._episodic_retrieval_segments	6777	6829	AuroraControlPanel	Other	(self)	mixed	-	log_write,command_queue,model_api	-
-method	_update_episodic_feedback_token	AuroraControlPanel._update_episodic_feedback_token	6831	6834	AuroraControlPanel	Other	(self, search_info)	implicit	-	auth_oauth	-
-method	send_episodic_feedback	AuroraControlPanel.send_episodic_feedback	6836	6838	AuroraControlPanel	Other	(self, action)	value	-	pure_or_unknown	-
-method	send_episodic_retrieval	AuroraControlPanel.send_episodic_retrieval	6840	6846	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
-method	send_episodic_recall_shorthand	AuroraControlPanel.send_episodic_recall_shorthand	6848	6854	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
-method	_episodic_receipt_text	AuroraControlPanel._episodic_receipt_text	6857	6880	AuroraControlPanel	Other	(receipt)	value	-	pure_or_unknown	Explain the exact terminal result, never infer success from old state.
-method	_send_episodic_tracked	AuroraControlPanel._send_episodic_tracked	6882	6901	AuroraControlPanel	Other	(self, command, kind)	implicit	-	command_queue	One bounded observer per action type; execution remains runtime-owned.
-method	_poll_episodic_receipts	AuroraControlPanel._poll_episodic_receipts	6903	6914	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	_render_episodic_receipt_status	AuroraControlPanel._render_episodic_receipt_status	6916	6923	AuroraControlPanel	Other	(self, episodic=None)	implicit	-	pure_or_unknown	-
-method	_close_episodic_receipts	AuroraControlPanel._close_episodic_receipts	6925	6931	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	Stop only this window's observer; never cancel or replay runtime work.
-method	use_displayed_retrieval_handle	AuroraControlPanel.use_displayed_retrieval_handle	6933	6947	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	inspect_retained_retrieval	AuroraControlPanel.inspect_retained_retrieval	6949	6956	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	send_episodic_promotion	AuroraControlPanel.send_episodic_promotion	6958	6971	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
-method	set_operator_passcode	AuroraControlPanel.set_operator_passcode	6973	6980	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
-method	apply_operator_security_requirement	AuroraControlPanel.apply_operator_security_requirement	6982	6983	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue	-
-method	apply_passcode_command_visibility	AuroraControlPanel.apply_passcode_command_visibility	6985	6995	AuroraControlPanel	Command Sink / Actions	(self)	none	-	command_queue	-
-method	authorize_operator_access	AuroraControlPanel.authorize_operator_access	6997	7003	AuroraControlPanel	Other	(self)	none	-	auth_oauth	-
-method	clear_operator_passcode	AuroraControlPanel.clear_operator_passcode	7005	7009	AuroraControlPanel	Command Sink / Actions	(self)	none	-	command_queue	-
-method	_on_banner_autoscroll_toggle	AuroraControlPanel._on_banner_autoscroll_toggle	7011	7014	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_adjust_banner_offset	AuroraControlPanel._adjust_banner_offset	7016	7022	AuroraControlPanel	Other	(self, delta)	implicit	-	pure_or_unknown	-
-method	_set_runtime_banner_text	AuroraControlPanel._set_runtime_banner_text	7024	7030	AuroraControlPanel	Other	(self, text)	none	-	pure_or_unknown	-
-method	_render_runtime_banner	AuroraControlPanel._render_runtime_banner	7032	7070	AuroraControlPanel	Other	(self, reset=False)	none	-	ui_update	-
-method	_banner_tick	AuroraControlPanel._banner_tick	7072	7080	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	open_banner_dialog	AuroraControlPanel.open_banner_dialog	7082	7100	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	file_io,log_write,ui_update	-
-function	close_banner_window	AuroraControlPanel.open_banner_dialog.<locals>.close_banner_window	7091	7094	AuroraControlPanel.open_banner_dialog.<locals>	Other	(_event=None)	implicit	-	pure_or_unknown	-
-method	apply_turn_scheduler_profile_to_controls	AuroraControlPanel.apply_turn_scheduler_profile_to_controls	7102	7116	AuroraControlPanel	Command Sink / Actions	(self, profile_name)	none	-	file_io,command_queue	-
-method	on_turn_scheduler_profile_selected	AuroraControlPanel.on_turn_scheduler_profile_selected	7118	7125	AuroraControlPanel	Other	(self, _event=None)	none	-	file_io	-
-method	on_turn_scheduler_leaf_changed	AuroraControlPanel.on_turn_scheduler_leaf_changed	7127	7132	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io	-
-method	apply_model_preset	AuroraControlPanel.apply_model_preset	7134	7166	AuroraControlPanel	Command Sink / Actions	(self, preset_name)	none	-	file_io,command_queue,model_api	-
-method	apply_stateful_model_preset	AuroraControlPanel.apply_stateful_model_preset	7168	7179	AuroraControlPanel	Refresh / State Load	(self, profile_name)	none	-	file_io,model_api,ui_update	-
-method	apply_overlay_preset	AuroraControlPanel.apply_overlay_preset	7181	7198	AuroraControlPanel	Command Sink / Actions	(self, preset_name, apply_now=True)	none	-	command_queue,ui_update	-
-method	apply_operator_profile	AuroraControlPanel.apply_operator_profile	7200	7357	AuroraControlPanel	Command Sink / Actions	(self, profile_name)	none	-	file_io,log_write,command_queue,model_api,ui_update	-
-method	refresh_model_choice_widgets	AuroraControlPanel.refresh_model_choice_widgets	7359	7375	AuroraControlPanel	Refresh / State Load	(self, choices=None)	implicit	-	log_write,model_api,ui_update	-
-method	refresh_model_catalog	AuroraControlPanel.refresh_model_catalog	7377	7379	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	log_write,model_api,ui_update	-
-method	_run_model_catalog_cli	AuroraControlPanel._run_model_catalog_cli	7381	7409	AuroraControlPanel	Other	(self, *args)	value	-	file_io,log_write,model_api,process_lifecycle,ui_update	-
-method	add_model_dialog	AuroraControlPanel.add_model_dialog	7411	7434	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	log_write,model_api,ui_update	-
-method	remove_selected_model_dialog	AuroraControlPanel.remove_selected_model_dialog	7436	7463	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	log_write,model_api,ui_update	-
-method	apply_advanced_settings	AuroraControlPanel.apply_advanced_settings	7465	7472	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	value	-	command_queue	-
-method	apply_chat_head_settings	AuroraControlPanel.apply_chat_head_settings	7474	7491	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	implicit	-	command_queue,model_api	-
-method	apply_additional_settings	AuroraControlPanel.apply_additional_settings	7493	7503	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	value	-	command_queue	-
-method	apply_settings	AuroraControlPanel.apply_settings	7505	7511	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False, post_commands=None, activity_label='registered settings')	value	-	command_queue	-
-method	send_save_handoff	AuroraControlPanel.send_save_handoff	7513	7519	AuroraControlPanel	Other	(self)	implicit	-	file_io	-
-method	send_retrieve_handoff	AuroraControlPanel.send_retrieve_handoff	7521	7527	AuroraControlPanel	Other	(self)	implicit	-	file_io	-
-method	queue_next_inference_plan	AuroraControlPanel.queue_next_inference_plan	7529	7556	AuroraControlPanel	Command Sink / Actions	(self)	none	-	log_write,command_queue,model_api	-
-method	apply_runtime_locks	AuroraControlPanel.apply_runtime_locks	7558	7572	AuroraControlPanel	Command Sink / Actions	(self, locks)	implicit	-	command_queue,ui_update	-
-method	approve_selected_pending	AuroraControlPanel.approve_selected_pending	7574	7583	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
-method	clear_selected_pending	AuroraControlPanel.clear_selected_pending	7585	7594	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
-method	pending_selection_arguments	AuroraControlPanel.pending_selection_arguments	7596	7602	AuroraControlPanel	Pending Queue UI	(self, selection)	value	-	log_write,command_queue,ui_update	-
-method	reset_pending_filters	AuroraControlPanel.reset_pending_filters	7604	7608	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	command_queue	-
-method	filter_pending_rows	AuroraControlPanel.filter_pending_rows	7610	7627	AuroraControlPanel	Pending Queue UI	(self)	value	-	log_write,command_queue	-
-method	render_pending_current	AuroraControlPanel.render_pending_current	7629	7653	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	command_queue,ui_update	-
-method	build_pending_candidate_text	AuroraControlPanel.build_pending_candidate_text	7655	7793	AuroraControlPanel	Pending Queue UI	(self, agent_suggestions, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None)	value	-	log_write,command_queue	-
-method	get_pending_scope_summary	AuroraControlPanel.get_pending_scope_summary	7795	7820	AuroraControlPanel	Pending Queue UI	(self)	value	-	log_write,command_queue,ui_update	-
-method	update_pending_selection_status	AuroraControlPanel.update_pending_selection_status	7822	7845	AuroraControlPanel	Pending Queue UI	(self, _event=None)	none	-	command_queue	-
-method	_refresh_thumbnail_region	AuroraControlPanel._refresh_thumbnail_region	7847	7851	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
-method	_resize_thumbnail_window	AuroraControlPanel._resize_thumbnail_window	7853	7859	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
-method	_refresh_memory_thumbnail_region	AuroraControlPanel._refresh_memory_thumbnail_region	7861	7865	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
-method	_resize_memory_thumbnail_window	AuroraControlPanel._resize_memory_thumbnail_window	7867	7873	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
-method	set_screenshot_index	AuroraControlPanel.set_screenshot_index	7875	7880	AuroraControlPanel	Screenshot Viewer	(self, index)	none	-	pure_or_unknown	-
-method	set_image_memory_index	AuroraControlPanel.set_image_memory_index	7882	7886	AuroraControlPanel	Image Memory Viewer	(self, index)	none	-	pure_or_unknown	-
-method	step_screenshot	AuroraControlPanel.step_screenshot	7888	7893	AuroraControlPanel	Screenshot Viewer	(self, delta)	none	-	pure_or_unknown	-
-method	jump_to_latest_screenshot	AuroraControlPanel.jump_to_latest_screenshot	7895	7900	AuroraControlPanel	Screenshot Viewer	(self)	none	-	pure_or_unknown	-
-method	pause_screenshot_follow_latest	AuroraControlPanel.pause_screenshot_follow_latest	7902	7905	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	pure_or_unknown	-
-method	step_image_memory	AuroraControlPanel.step_image_memory	7907	7911	AuroraControlPanel	Image Memory Viewer	(self, delta)	none	-	pure_or_unknown	-
-method	jump_to_latest_image_memory	AuroraControlPanel.jump_to_latest_image_memory	7913	7917	AuroraControlPanel	Image Memory Viewer	(self)	none	-	pure_or_unknown	-
-method	_refresh_runtime_status_strip	AuroraControlPanel._refresh_runtime_status_strip	7919	7986	AuroraControlPanel	Refresh / State Load	(self, state)	implicit	-	state_export,model_api,process_lifecycle,ui_update	-
-method	refresh_loop	AuroraControlPanel.refresh_loop	7988	8000	AuroraControlPanel	Refresh / State Load	(self)	none	-	ui_update	-
-method	refresh_now	AuroraControlPanel.refresh_now	8002	8052	AuroraControlPanel	Refresh / State Load	(self)	value	-	file_io,log_write,process_lifecycle,ui_update	-
-method	_sync_setting_var	AuroraControlPanel._sync_setting_var	8054	8060	AuroraControlPanel	Other	(self, variable, observed_value)	implicit	-	pure_or_unknown	-
-method	reload_observed_settings	AuroraControlPanel.reload_observed_settings	8062	8064	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue,ui_update	-
-method	on_close	AuroraControlPanel.on_close	8066	8097	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
-method	refresh_overview_summary	AuroraControlPanel.refresh_overview_summary	8099	8481	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,process_lifecycle,ui_update,gameplay_input	-
-method	refresh_workflow_status	AuroraControlPanel.refresh_workflow_status	8483	8867	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,ui_update	-
-function	set_status	AuroraControlPanel.refresh_workflow_status.<locals>.set_status	8528	8531	AuroraControlPanel.refresh_workflow_status.<locals>	Other	(key, *parts)	implicit	-	pure_or_unknown	-
-function	format_limit	AuroraControlPanel.refresh_workflow_status.<locals>.format_limit	8533	8534	AuroraControlPanel.refresh_workflow_status.<locals>	Other	(limit)	value	-	pure_or_unknown	-
-method	render_state	AuroraControlPanel.render_state	8869	9120	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	file_io,log_write,command_queue,model_api,ui_update	-
-method	render_pending	AuroraControlPanel.render_pending	9122	9128	AuroraControlPanel	Pending Queue UI	(self, rows, agent_suggestions=None, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None, pending_queue=None)	implicit	-	state_export,file_io,command_queue	-
-method	render_memory	AuroraControlPanel.render_memory	9130	9192	AuroraControlPanel	Other	(self, state)	implicit	-	ui_update	-
-function	add_section	AuroraControlPanel.render_memory.<locals>.add_section	9136	9141	AuroraControlPanel.render_memory.<locals>	Other	(title, rows)	implicit	-	ui_update	-
-method	build_episodic_control_status	AuroraControlPanel.build_episodic_control_status	9194	9221	AuroraControlPanel	Other	(self, episodic, rehydration=None)	value	-	pure_or_unknown	-
-method	_episodic_planning_evidence	AuroraControlPanel._episodic_planning_evidence	9223	9240	AuroraControlPanel	Other	(self, episodic, rehydration=None)	value	-	pure_or_unknown	Keep planning identity/source labels in one published group, not the scored preview.
-method	build_episodic_tab_planning_status	AuroraControlPanel.build_episodic_tab_planning_status	9242	9256	AuroraControlPanel	Layout / Tabs	(self, episodic, rehydration=None)	value	-	ui_update	-
-method	build_episodic_retrieval_status	AuroraControlPanel.build_episodic_retrieval_status	9258	9268	AuroraControlPanel	Other	(self, episodic)	value	-	pure_or_unknown	-
-method	build_episodic_promotion_status	AuroraControlPanel.build_episodic_promotion_status	9270	9278	AuroraControlPanel	Other	(self, episodic)	value	-	pure_or_unknown	-
-method	render_episodic	AuroraControlPanel.render_episodic	9280	9452	AuroraControlPanel	Other	(self, state)	implicit	-	file_io,log_write,model_api,auth_oauth,ui_update,gameplay_input	-
-method	render_logs	AuroraControlPanel.render_logs	9454	9461	AuroraControlPanel	Other	(self, active_tab=None, force=False)	implicit	-	log_write,ui_update	-
-method	_render_log_widget	AuroraControlPanel._render_log_widget	9463	9472	AuroraControlPanel	Other	(self, log_name, widget, path, limit)	none	-	file_io,log_write,ui_update	-
-method	set_log_limit	AuroraControlPanel.set_log_limit	9474	9479	AuroraControlPanel	Other	(self, log_name, limit)	implicit	-	log_write	-
-method	_path_render_signature	AuroraControlPanel._path_render_signature	9482	9487	AuroraControlPanel	Other	(path)	value	-	file_io	-
-method	_get_thumbnail_photo	AuroraControlPanel._get_thumbnail_photo	9489	9510	AuroraControlPanel	Other	(self, path, size=THUMBNAIL_SIZE)	mixed	-	file_io,ui_update	-
-method	_get_inline_preview_bounds	AuroraControlPanel._get_inline_preview_bounds	9512	9525	AuroraControlPanel	Other	(self, widget)	value	-	ui_update	-
-method	invalidate_screenshot_preview	AuroraControlPanel.invalidate_screenshot_preview	9527	9529	AuroraControlPanel	Screenshot Viewer	(self, _event=None)	implicit	-	pure_or_unknown	-
-method	invalidate_image_memory_preview	AuroraControlPanel.invalidate_image_memory_preview	9531	9533	AuroraControlPanel	Image Memory Viewer	(self, _event=None)	implicit	-	pure_or_unknown	-
-method	_is_screenshot_popout_open	AuroraControlPanel._is_screenshot_popout_open	9535	9539	AuroraControlPanel	Screenshot Viewer	(self)	value	-	file_io	-
-method	_is_image_memory_popout_open	AuroraControlPanel._is_image_memory_popout_open	9541	9545	AuroraControlPanel	Image Memory Viewer	(self)	value	-	file_io	-
-method	refresh_screenshot_list	AuroraControlPanel.refresh_screenshot_list	9547	9580	AuroraControlPanel	Screenshot Viewer	(self, state)	none	-	file_io,ui_update	-
-method	refresh_image_memory_list	AuroraControlPanel.refresh_image_memory_list	9582	9617	AuroraControlPanel	Image Memory Viewer	(self, state)	none	-	file_io,ui_update	-
-method	render_screenshot	AuroraControlPanel.render_screenshot	9619	9657	AuroraControlPanel	Screenshot Viewer	(self)	none	-	file_io,ui_update	-
-method	render_thumbnail_strip	AuroraControlPanel.render_thumbnail_strip	9659	9691	AuroraControlPanel	Other	(self)	none	-	file_io,log_write,command_queue,ui_update	-
-method	highlight_active_thumbnail	AuroraControlPanel.highlight_active_thumbnail	9693	9701	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	open_screenshot_popout	AuroraControlPanel.open_screenshot_popout	9703	9747	AuroraControlPanel	Screenshot Viewer	(self)	none	-	file_io,command_queue,ui_update	-
-method	close_screenshot_popout	AuroraControlPanel.close_screenshot_popout	9749	9760	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	ui_update	-
-method	set_screenshot_popout_mode	AuroraControlPanel.set_screenshot_popout_mode	9762	9764	AuroraControlPanel	Screenshot Viewer	(self, mode)	implicit	-	ui_update	-
-method	toggle_screenshot_popout_mode	AuroraControlPanel.toggle_screenshot_popout_mode	9766	9767	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	pure_or_unknown	-
-method	refresh_popout_image	AuroraControlPanel.refresh_popout_image	9769	9797	AuroraControlPanel	Refresh / State Load	(self, reset_view=False)	none	-	file_io,ui_update	-
-method	open_image_memory_popout	AuroraControlPanel.open_image_memory_popout	9799	9843	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,command_queue,ui_update	-
-method	close_image_memory_popout	AuroraControlPanel.close_image_memory_popout	9845	9856	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	ui_update	-
-method	set_image_memory_popout_mode	AuroraControlPanel.set_image_memory_popout_mode	9858	9860	AuroraControlPanel	Image Memory Viewer	(self, mode)	implicit	-	ui_update	-
-method	toggle_image_memory_popout_mode	AuroraControlPanel.toggle_image_memory_popout_mode	9862	9863	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	pure_or_unknown	-
-method	refresh_image_memory_popout	AuroraControlPanel.refresh_image_memory_popout	9865	9898	AuroraControlPanel	Image Memory Viewer	(self, reset_view=False)	none	-	file_io,ui_update	-
-method	render_image_memory	AuroraControlPanel.render_image_memory	9900	9942	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,ui_update	-
-method	get_image_size	AuroraControlPanel.get_image_size	9945	9952	AuroraControlPanel	Other	(path)	mixed	-	file_io	-
-method	find_latest_renderable_index	AuroraControlPanel.find_latest_renderable_index	9954	9960	AuroraControlPanel	Other	(self, paths)	value	-	pure_or_unknown	-
-method	_get_canvas_bounds	AuroraControlPanel._get_canvas_bounds	9963	9968	AuroraControlPanel	Other	(canvas, fallback=(1600, 980))	value	-	ui_update	-
-method	_render_image_on_canvas	AuroraControlPanel._render_image_on_canvas	9970	9990	AuroraControlPanel	Other	(self, canvas, path, holder_attr, scale_mode='fit', reset_view=False)	none	-	file_io,ui_update	-
-method	render_image_memory_thumbnail_strip	AuroraControlPanel.render_image_memory_thumbnail_strip	9992	10025	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,log_write,command_queue,ui_update	-
-method	highlight_active_memory_thumbnail	AuroraControlPanel.highlight_active_memory_thumbnail	10027	10035	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	build_model_cost_status	AuroraControlPanel.build_model_cost_status	10037	10068	AuroraControlPanel	Other	(self, status)	value	-	file_io,log_write,model_api	-
-method	build_next_turn_status	AuroraControlPanel.build_next_turn_status	10070	10080	AuroraControlPanel	Other	(self, planning)	value	-	pure_or_unknown	-
-method	build_advanced_context_status	AuroraControlPanel.build_advanced_context_status	10082	10111	AuroraControlPanel	Other	(self, advanced)	value	-	pure_or_unknown	-
-method	get_state_path_value	AuroraControlPanel.get_state_path_value	10114	10120	AuroraControlPanel	Refresh / State Load	(state, path, default='-')	value	-	file_io,ui_update	-
-method	format_settings_safety_value	AuroraControlPanel.format_settings_safety_value	10123	10135	AuroraControlPanel	Other	(value)	value	-	pure_or_unknown	-
-method	format_settings_safety_item_value	AuroraControlPanel.format_settings_safety_item_value	10137	10148	AuroraControlPanel	Other	(self, state, item)	value	-	file_io,log_write	-
-method	count_settings_safety_classes	AuroraControlPanel.count_settings_safety_classes	10150	10155	AuroraControlPanel	Other	(self)	value	-	pure_or_unknown	-
-method	get_baseline_diff_totals	AuroraControlPanel.get_baseline_diff_totals	10157	10173	AuroraControlPanel	Other	(self, state)	value	-	state_export	-
-function	count_diffs	AuroraControlPanel.get_baseline_diff_totals.<locals>.count_diffs	10162	10166	AuroraControlPanel.get_baseline_diff_totals.<locals>	Other	(baseline, available=True)	mixed	-	pure_or_unknown	-
-method	build_recovery_home_snapshot	AuroraControlPanel.build_recovery_home_snapshot	10175	10330	AuroraControlPanel	Other	(self, state)	value	-	state_export,file_io,external_bridge,command_queue,model_api,gameplay_input	-
-function	read_count	AuroraControlPanel.build_recovery_home_snapshot.<locals>.read_count	10195	10199	AuroraControlPanel.build_recovery_home_snapshot.<locals>	Other	(mapping, key)	value	-	pure_or_unknown	-
-function	add_profile	AuroraControlPanel.build_recovery_home_snapshot.<locals>.add_profile	10239	10244	AuroraControlPanel.build_recovery_home_snapshot.<locals>	Other	(name, reason)	none	-	file_io,log_write	-
-method	refresh_recovery_home_vars	AuroraControlPanel.refresh_recovery_home_vars	10332	10357	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,ui_update	-
-method	build_recovery_home_text	AuroraControlPanel.build_recovery_home_text	10359	10389	AuroraControlPanel	Other	(self, state)	value	-	state_export,log_write	-
-method	build_operator_risk_summary_text	AuroraControlPanel.build_operator_risk_summary_text	10391	10437	AuroraControlPanel	Other	(self, risk_summary, limit_rows=6)	value	-	log_write	-
-method	build_settings_safety_summary	AuroraControlPanel.build_settings_safety_summary	10439	10475	AuroraControlPanel	Other	(self, state)	value	-	state_export	-
-method	collect_recovery_diagnostics	AuroraControlPanel.collect_recovery_diagnostics	10477	10625	AuroraControlPanel	Other	(self, state)	value	-	external_bridge,command_queue,model_api,auth_oauth	-
-function	add	AuroraControlPanel.collect_recovery_diagnostics.<locals>.add	10502	10510	AuroraControlPanel.collect_recovery_diagnostics.<locals>	Other	(level, title, detail, action)	implicit	-	log_write	-
-function	to_int	AuroraControlPanel.collect_recovery_diagnostics.<locals>.to_int	10512	10516	AuroraControlPanel.collect_recovery_diagnostics.<locals>	Other	(value, default=0)	value	-	pure_or_unknown	-
-method	build_recovery_diagnostics_text	AuroraControlPanel.build_recovery_diagnostics_text	10627	10634	AuroraControlPanel	Other	(self, state)	value	-	log_write	-
-method	normalize_preference_value	AuroraControlPanel.normalize_preference_value	10637	10660	AuroraControlPanel	Other	(value)	value	-	pure_or_unknown	-
-method	flatten_preferences	AuroraControlPanel.flatten_preferences	10663	10673	AuroraControlPanel	Other	(payload, prefix='')	value	-	pure_or_unknown	-
-method	build_current_preferences_snapshot_from_state	AuroraControlPanel.build_current_preferences_snapshot_from_state	10675	10753	AuroraControlPanel	Refresh / State Load	(self, state)	value	-	state_export,model_api,ui_update,gameplay_input	-
-method	diff_preferences_against_baseline	AuroraControlPanel.diff_preferences_against_baseline	10755	10764	AuroraControlPanel	Other	(self, current, baseline, limit=18)	value	-	log_write	-
-method	build_baseline_diff_text	AuroraControlPanel.build_baseline_diff_text	10766	10799	AuroraControlPanel	Other	(self, state)	value	-	state_export,log_write	-
-function	format_baseline	AuroraControlPanel.build_baseline_diff_text.<locals>.format_baseline	10771	10785	AuroraControlPanel.build_baseline_diff_text.<locals>	Other	(title, baseline, available=True)	value	-	log_write	-
-method	build_settings_safety_text	AuroraControlPanel.build_settings_safety_text	10801	10839	AuroraControlPanel	Other	(self, state)	value	-	log_write,ui_update	-
-method	build_cadence_status_lines	AuroraControlPanel.build_cadence_status_lines	10841	10887	AuroraControlPanel	Other	(self, state=None, status=None)	value	-	pure_or_unknown	-
-method	build_model_status_text	AuroraControlPanel.build_model_status_text	10889	10998	AuroraControlPanel	Other	(self, status)	value	-	file_io,log_write,command_queue,model_api	-
-function	format_profile	AuroraControlPanel.build_model_status_text.<locals>.format_profile	10898	10923	AuroraControlPanel.build_model_status_text.<locals>	Other	(label, profile)	value	-	file_io,log_write,model_api	-
-method	_format_next_inference	AuroraControlPanel._format_next_inference	11000	11013	AuroraControlPanel	Other	(self, next_plan)	value	-	log_write	-
-method	build_prompt_inclusion_readiness_text	AuroraControlPanel.build_prompt_inclusion_readiness_text	11015	11076	AuroraControlPanel	Other	(self, readiness, limit_rows=8)	value	-	log_write	-
-method	build_prompt_inclusion_preview_text	AuroraControlPanel.build_prompt_inclusion_preview_text	11078	11139	AuroraControlPanel	Other	(self, preview, limit_rows=8)	value	-	log_write	-
-method	build_prompt_inclusion_rehearsal_text	AuroraControlPanel.build_prompt_inclusion_rehearsal_text	11141	11192	AuroraControlPanel	Other	(self, rehearsal, limit_rows=8)	value	-	log_write	-
-method	build_prompt_inclusion_activation_checklist_text	AuroraControlPanel.build_prompt_inclusion_activation_checklist_text	11194	11250	AuroraControlPanel	Other	(self, checklist, limit_rows=8)	value	-	log_write	-
-method	build_prompt_inclusion_activation_text	AuroraControlPanel.build_prompt_inclusion_activation_text	11252	11310	AuroraControlPanel	Other	(self, activation_snapshot, limit_rows=8)	value	-	state_export,log_write	-
-method	build_prompt_inclusion_closure_text	AuroraControlPanel.build_prompt_inclusion_closure_text	11312	11365	AuroraControlPanel	Other	(self, closure, limit_rows=10)	value	-	log_write	-
-method	build_prompt_ledger_text	AuroraControlPanel.build_prompt_ledger_text	11367	11587	AuroraControlPanel	Other	(self, ledger, context_marks=None, prompt_inclusion_readiness=None, prompt_inclusion_preview=None, prompt_inclusion_rehearsal=None, prompt_inclusion_activation_checklist=None, prompt_inclusion_activation=None, prompt_inclusion_closure=None)	value	-	log_write	-
-method	build_agent_registry_text	AuroraControlPanel.build_agent_registry_text	11589	12056	AuroraControlPanel	Other	(self, registry, agent_suggestions=None, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None, agent_helper_closure=None)	value	-	log_write,command_queue	-
-method	build_portal_intake_text	AuroraControlPanel.build_portal_intake_text	12058	12665	AuroraControlPanel	Other	(self, portal_intake)	value	-	log_write,command_queue	-
-method	build_history_context_text	AuroraControlPanel.build_history_context_text	12667	13197	AuroraControlPanel	Other	(self, history_context, companion_readiness=None, companion_protocol=None, companion_receipt=None, companion_closure=None)	value	-	state_export,log_write	-
-method	build_visual_context_text	AuroraControlPanel.build_visual_context_text	13199	13259	AuroraControlPanel	Other	(self, visual_context)	value	-	file_io,log_write	-
-method	build_image_context_index_text	AuroraControlPanel.build_image_context_index_text	13261	13410	AuroraControlPanel	Other	(self, image_index, image_cost_posture=None)	value	-	log_write	-
-method	build_live_harness_text	AuroraControlPanel.build_live_harness_text	13412	13551	AuroraControlPanel	Other	(self, harness, rehearsal=None, probe=None)	value	-	log_write	-
-method	build_responses_shadow_text	AuroraControlPanel.build_responses_shadow_text	13553	13883	AuroraControlPanel	Other	(self, responses_shadow)	value	-	log_write,model_api,auth_oauth	-
-method	build_context_files_text	AuroraControlPanel.build_context_files_text	13885	13939	AuroraControlPanel	Other	(self, context_files)	value	-	file_io,log_write	-
-method	build_overview_text	AuroraControlPanel.build_overview_text	13941	14507	AuroraControlPanel	Other	(self, state)	value	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,gameplay_input	-
-method	_command_drip_lane_totals	AuroraControlPanel._command_drip_lane_totals	14510	14539	AuroraControlPanel	Other	(snapshot)	value	-	state_export,command_queue	-
-method	_format_command_drip_summary	AuroraControlPanel._format_command_drip_summary	14542	14549	AuroraControlPanel	Other	(cls, snapshot)	value	-	command_queue	-
-method	_summarize_command_drip_bucket	AuroraControlPanel._summarize_command_drip_bucket	14552	14559	AuroraControlPanel	Other	(bucket)	value	-	log_write,command_queue	-
-method	build_command_drip_text	AuroraControlPanel.build_command_drip_text	14561	14635	AuroraControlPanel	Other	(self, snapshot)	value	-	state_export,log_write,command_queue	-
-method	_write_text	AuroraControlPanel._write_text	14637	14660	AuroraControlPanel	Other	(self, widget, content)	none	-	file_io,ui_update	-
-method	show_tab	AuroraControlPanel.show_tab	14662	14677	AuroraControlPanel	Layout / Tabs	(self, tab_name)	value	-	ui_update	-
-method	_sync_focus_nav_state	AuroraControlPanel._sync_focus_nav_state	14679	14696	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
-method	show_help_tab	AuroraControlPanel.show_help_tab	14698	14703	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
-method	show_episodic_tab	AuroraControlPanel.show_episodic_tab	14705	14711	AuroraControlPanel	Layout / Tabs	(self)	none	-	ui_update	-
-method	show_command_list	AuroraControlPanel.show_command_list	14713	14720	AuroraControlPanel	Other	(self)	implicit	-	command_queue,ui_update	-
-method	_bind_navigation_shortcuts	AuroraControlPanel._bind_navigation_shortcuts	14722	14727	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
-method	_handle_global_navigation	AuroraControlPanel._handle_global_navigation	14729	14742	AuroraControlPanel	Other	(self, event, delta)	none	-	ui_update	-
-method	_focused_widget_blocks_navigation	AuroraControlPanel._focused_widget_blocks_navigation	14744	14751	AuroraControlPanel	Other	(self)	value	-	ui_update	-
-method	_get_active_tab_name	AuroraControlPanel._get_active_tab_name	14753	14758	AuroraControlPanel	Layout / Tabs	(self)	value	-	ui_update	-
-method	on_screenshot_preview_click	AuroraControlPanel.on_screenshot_preview_click	14760	14761	AuroraControlPanel	Screenshot Viewer	(self, event)	implicit	-	pure_or_unknown	-
-method	on_image_memory_preview_click	AuroraControlPanel.on_image_memory_preview_click	14763	14764	AuroraControlPanel	Image Memory Viewer	(self, event)	implicit	-	pure_or_unknown	-
-method	_handle_preview_edge_navigation	AuroraControlPanel._handle_preview_edge_navigation	14766	14781	AuroraControlPanel	Other	(self, event, target)	none	-	ui_update	-
-function	main	main	14784	14795		Other	()	none	-	file_io	-
+function	short	short	1273	1275		Other	(value, limit=120)	value	-	pure_or_unknown	-
+function	format_source_mix	format_source_mix	1278	1285		Other	(items, limit=10, item_limit=32)	value	-	pure_or_unknown	-
+function	format_pending_queue_mode_semantics	format_pending_queue_mode_semantics	1288	1295		Pending Queue UI	(mode)	value	-	command_queue	-
+function	has_effective_next_inference_plan	has_effective_next_inference_plan	1298	1316		Other	(next_plan)	value	-	pure_or_unknown	-
+function	build_queue_next_action_cue	build_queue_next_action_cue	1319	1355		Command Sink / Actions	(state)	value	-	external_bridge,command_queue	-
+function	format_monitor_summary	format_monitor_summary	1358	1366		Other	(monitors)	value	-	pure_or_unknown	-
+function	format_gameplay_monitor_summary	format_gameplay_monitor_summary	1369	1378		Other	(monitors, fallback_gameplay=None)	value	-	gameplay_input	-
+function	format_state_export_monitor_summary	format_state_export_monitor_summary	1381	1395		Refresh / State Load	(monitors, fallback_export=None)	value	-	state_export,log_write,ui_update	-
+function	format_queue_bridge_monitor_summary	format_queue_bridge_monitor_summary	1398	1415		Command Sink / Actions	(monitors, fallback_queue_bridge=None)	value	-	external_bridge,command_queue	-
+function	format_mutation_admission_summary	format_mutation_admission_summary	1418	1429		Other	(mutation_admission)	value	-	pure_or_unknown	-
+function	format_age_seconds	format_age_seconds	1432	1445		Other	(age)	value	-	pure_or_unknown	-
+function	parse_state_timestamp	parse_state_timestamp	1448	1457		Refresh / State Load	(value)	mixed	-	ui_update	-
+function	build_state_freshness_text	build_state_freshness_text	1460	1481		Refresh / State Load	(state)	value	-	file_io,ui_update	-
+function	format_timestamp_age_text	format_timestamp_age_text	1484	1489		Other	(value, label='timestamp')	value	-	pure_or_unknown	-
+function	format_file_age_text	format_file_age_text	1492	1502		Other	(path, label='file')	value	-	file_io	-
+function	format_price_value	format_price_value	1505	1511		Other	(value)	value	-	pure_or_unknown	-
+function	format_model_pricing_compact	format_model_pricing_compact	1514	1522		Other	(pricing)	value	-	model_api	-
+function	read_json	read_json	1525	1529		Other	(path, default)	value	-	file_io	-
+function	acquire_windows_single_instance_mutex	acquire_windows_single_instance_mutex	1532	1541		Other	(name)	mixed	-	pure_or_unknown	-
+function	release_windows_single_instance_mutex	release_windows_single_instance_mutex	1544	1547		Other	(handle)	none	-	pure_or_unknown	-
+function	is_windows_pid_running	is_windows_pid_running	1550	1567		Other	(pid)	value	-	file_io,process_lifecycle	-
+function	read_pid_file	read_pid_file	1570	1574		Other	(path)	value	-	file_io	-
+function	write_pid_file	write_pid_file	1577	1579		Other	(path, pid)	implicit	-	file_io	-
+function	remove_pid_file	remove_pid_file	1582	1592		Other	(path, expected_pid=None)	value	-	file_io	-
+function	decorate_state_processes	decorate_state_processes	1595	1615		Refresh / State Load	(state)	value	-	state_export,file_io,process_lifecycle,ui_update	-
+function	show_duplicate_instance_notice	show_duplicate_instance_notice	1618	1625		Other	(title, message)	implicit	-	ui_update	-
+function	format_runtime_seconds	format_runtime_seconds	1628	1639		Other	(value)	value	-	pure_or_unknown	-
+function	get_runtime_activation_plan	get_runtime_activation_plan	1642	1668		Other	(state)	value	-	state_export,process_lifecycle	-
+function	build_runtime_mode_spec	build_runtime_mode_spec	1671	1677		Other	(snapshot)	value	-	state_export,file_io,gameplay_input	-
+function	build_runtime_model_spec	build_runtime_model_spec	1680	1700		Other	(snapshot)	value	-	state_export,model_api	-
+function	paused_runtime_options	paused_runtime_options	1703	1716		Other	(init_mode='load', environment=None)	value	-	pure_or_unknown	Explicit next-launch recipe; legacy built-in/no-Init choices remain available.
+function	launch_runtime_process	launch_runtime_process	1719	1747		Other	(with_ui=True, paused=False, init_mode='load', direct_startup=None)	implicit	-	file_io,log_write,command_queue,process_lifecycle	-
+function	tail_lines	tail_lines	1750	1759		Other	(path, limit=40)	value	-	file_io	-
+function	read_jsonl_records	read_jsonl_records	1762	1782		Other	(path, limit=None)	value	-	file_io,log_write	-
+function	read_model_catalog	read_model_catalog	1785	1796		Other	()	value	-	log_write,model_api	-
+function	build_model_choices	build_model_choices	1799	1801		Other	(model_catalog=None)	value	-	log_write,model_api	-
+function	append_external_message	append_external_message	1804	1816		Other	(text, raw=False, source='control_panel', subject='[AURORA CONTROL PANEL]', metadata=None, request_id=None, message_id=None)	value	-	log_write,external_bridge	-
+function	build_control_panel_registered_changes	build_control_panel_registered_changes	1819	1835		Other	(values)	value	-	file_io,log_write	-
+function	filter_changed_control_panel_settings	filter_changed_control_panel_settings	1838	1850		Other	(changes, snapshot)	value	-	state_export,log_write	-
+function	_format_control_panel_setting_value	_format_control_panel_setting_value	1853	1860		Other	(value)	value	-	pure_or_unknown	-
+function	format_control_panel_settings_snapshot	format_control_panel_settings_snapshot	1863	1889		Other	(snapshot)	value	-	state_export	-
+function	format_control_panel_settings_receipt	format_control_panel_settings_receipt	1892	1940		Other	(receipt)	value	-	log_write	-
+function	_normalize_screenshot_limit	_normalize_screenshot_limit	1943	1947		Screenshot Viewer	(limit)	value	-	pure_or_unknown	-
+function	_recent_screenshot_cache_key	_recent_screenshot_cache_key	1950	1951		Screenshot Viewer	(directory, limit)	value	-	file_io	-
+function	_sort_recent_paths	_sort_recent_paths	1954	1964		Other	(paths, limit)	value	-	file_io,log_write	-
+function	_merge_forced_screenshot	_merge_forced_screenshot	1967	1981		Screenshot Viewer	(files, force_path, limit)	value	-	file_io,log_write	-
+function	_scan_recent_screenshots	_scan_recent_screenshots	1984	2008		Screenshot Viewer	(directory, limit)	value	-	file_io	-
+function	safe_list_screenshots	safe_list_screenshots	2011	2062		Screenshot Viewer	(screenshots_dir, limit=SCREENSHOT_LIST_DEFAULT_LIMIT, force_path=None)	value	-	file_io	-
+function	get_screenshot_list_cache_stats	get_screenshot_list_cache_stats	2065	2074		Screenshot Viewer	(screenshots_dir, limit=SCREENSHOT_LIST_DEFAULT_LIMIT)	value	-	pure_or_unknown	-
+class	AuroraControlPanel	AuroraControlPanel	2077	14841		Other	()	class	-	pure_or_unknown	-
+method	__init__	AuroraControlPanel.__init__	2078	2241	AuroraControlPanel	Other	(self)	implicit	-	command_queue,model_api,ui_update	-
+method	_configure_initial_window_geometry	AuroraControlPanel._configure_initial_window_geometry	2243	2253	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_restore_window_position	AuroraControlPanel._restore_window_position	2255	2268	AuroraControlPanel	Other	(self, geometry)	none	-	pure_or_unknown	-
+method	_remember_window_geometry	AuroraControlPanel._remember_window_geometry	2270	2277	AuroraControlPanel	Other	(self, event=None)	none	-	pure_or_unknown	-
+method	toggle_maximized	AuroraControlPanel.toggle_maximized	2279	2281	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
+method	_register_widget_locks	AuroraControlPanel._register_widget_locks	2283	2287	AuroraControlPanel	Other	(self, widget, lock_names, quick=False)	implicit	-	log_write,ui_update	-
+method	_build_styles	AuroraControlPanel._build_styles	2289	2332	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
+method	_configure_window_icon	AuroraControlPanel._configure_window_icon	2334	2336	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_load_runtime_orb_assets	AuroraControlPanel._load_runtime_orb_assets	2338	2356	AuroraControlPanel	Other	(self)	none	-	file_io,ui_update,gameplay_input	-
+method	_stop_runtime_orb_animation	AuroraControlPanel._stop_runtime_orb_animation	2358	2363	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_tick_runtime_orb_animation	AuroraControlPanel._tick_runtime_orb_animation	2365	2371	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	_start_runtime_orb_animation	AuroraControlPanel._start_runtime_orb_animation	2373	2379	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	_cancel_runtime_orb_click	AuroraControlPanel._cancel_runtime_orb_click	2381	2384	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_handle_runtime_orb_single_click	AuroraControlPanel._handle_runtime_orb_single_click	2386	2393	AuroraControlPanel	Other	(self)	implicit	-	state_export,process_lifecycle,ui_update	-
+method	_queue_runtime_orb_click	AuroraControlPanel._queue_runtime_orb_click	2395	2400	AuroraControlPanel	Command Sink / Actions	(self, _event=None)	value	-	command_queue	-
+method	_handle_runtime_orb_double_click	AuroraControlPanel._handle_runtime_orb_double_click	2402	2430	AuroraControlPanel	Other	(self, _event=None)	value	-	state_export,process_lifecycle	-
+method	start_or_enable_runtime	AuroraControlPanel.start_or_enable_runtime	2432	2447	AuroraControlPanel	Other	(self)	implicit	-	state_export,process_lifecycle	Start paused from the primary button; preserve the legacy orb profile path.
+method	_build_runtime_status_strip	AuroraControlPanel._build_runtime_status_strip	2449	2495	AuroraControlPanel	Layout / Tabs	(self, outer)	implicit	-	command_queue,ui_update	-
+method	open_little_buddy	AuroraControlPanel.open_little_buddy	2497	2511	AuroraControlPanel	Other	(self)	mixed	-	file_io	Share the standalone controller and keep every feed opt-in.
+method	open_markup	AuroraControlPanel.open_markup	2513	2522	AuroraControlPanel	Other	(self)	value	-	file_io	Open an inert local pad. Showing a desktop layer is a separate action.
+method	hide_markup	AuroraControlPanel.hide_markup	2524	2530	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	open_interaction_lab	AuroraControlPanel.open_interaction_lab	2532	2541	AuroraControlPanel	Other	(self)	value	-	file_io	Open or reveal a single offline practice scene without starting a runtime.
+method	open_avatar_preview	AuroraControlPanel.open_avatar_preview	2543	2554	AuroraControlPanel	Other	(self)	value	-	file_io	Opt-in local presentation experiment; it starts no runtime or model.
+function	open_console	AuroraControlPanel.open_avatar_preview.<locals>.open_console	2548	2551	AuroraControlPanel.open_avatar_preview.<locals>	Other	()	implicit	-	file_io,model_api,ui_update	-
+method	_apply_header_layout	AuroraControlPanel._apply_header_layout	2556	2570	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue	Presentation preference only; keep the full header and every control reachable.
+method	_sync_refresh_health_visibility	AuroraControlPanel._sync_refresh_health_visibility	2572	2577	AuroraControlPanel	Refresh / State Load	(self, *_args)	implicit	-	ui_update	-
+method	_build_ui	AuroraControlPanel._build_ui	2579	2699	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_new_work_page	AuroraControlPanel._new_work_page	2701	2706	AuroraControlPanel	Other	(self, title)	value	-	pure_or_unknown	-
+method	_new_settings_section	AuroraControlPanel._new_settings_section	2708	2714	AuroraControlPanel	Other	(self, parent, title)	value	-	log_write	-
+method	_remember_section	AuroraControlPanel._remember_section	2716	2720	AuroraControlPanel	Other	(self, title, expanded)	implicit	-	pure_or_unknown	-
+method	_expand_all_settings	AuroraControlPanel._expand_all_settings	2722	2725	AuroraControlPanel	Other	(self, expanded)	implicit	-	pure_or_unknown	-
+method	_filter_settings_sections	AuroraControlPanel._filter_settings_sections	2727	2739	AuroraControlPanel	Other	(self, *_args)	implicit	-	pure_or_unknown	-
+method	_build_sidebar_runtime_details	AuroraControlPanel._build_sidebar_runtime_details	2741	2756	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	ui_update	-
+method	_build_quick_controls	AuroraControlPanel._build_quick_controls	2758	2825	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	command_queue,model_api,ui_update	-
+function	register_quick_button	AuroraControlPanel._build_quick_controls.<locals>.register_quick_button	2761	2762	AuroraControlPanel._build_quick_controls.<locals>	Other	(lock_name, widget)	implicit	-	ui_update	-
+function	add_quick_group	AuroraControlPanel._build_quick_controls.<locals>.add_quick_group	2764	2776	AuroraControlPanel._build_quick_controls.<locals>	Other	(parent, title, buttons, row, columns=4)	implicit	-	ui_update	-
+method	_on_main_mousewheel	AuroraControlPanel._on_main_mousewheel	2828	2835	AuroraControlPanel	Other	(self, event)	mixed	-	ui_update,gameplay_input	-
+method	_scroll_ancestor	AuroraControlPanel._scroll_ancestor	2837	2849	AuroraControlPanel	Other	(self, widget, event)	value	-	ui_update	-
+method	_protect_unfocused_combobox_wheel	AuroraControlPanel._protect_unfocused_combobox_wheel	2851	2855	AuroraControlPanel	Other	(self, parent)	implicit	-	ui_update	-
+method	_on_combobox_mousewheel	AuroraControlPanel._on_combobox_mousewheel	2857	2859	AuroraControlPanel	Other	(self, event)	value	-	gameplay_input	-
+method	_apply_settings_mode	AuroraControlPanel._apply_settings_mode	2861	2878	AuroraControlPanel	Command Sink / Actions	(self, mode)	none	-	command_queue	-
+method	toggle_settings_pane	AuroraControlPanel.toggle_settings_pane	2880	2882	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
+method	toggle_expanded_settings	AuroraControlPanel.toggle_expanded_settings	2884	2885	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_schedule_sash_clamp	AuroraControlPanel._schedule_sash_clamp	2887	2889	AuroraControlPanel	Other	(self, _event=None)	implicit	-	pure_or_unknown	-
+method	_clamp_settings_sash	AuroraControlPanel._clamp_settings_sash	2891	2903	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	_remember_sash	AuroraControlPanel._remember_sash	2905	2909	AuroraControlPanel	Other	(self, _event=None)	none	-	pure_or_unknown	-
+method	_navigate_from_selector	AuroraControlPanel._navigate_from_selector	2911	2918	AuroraControlPanel	Other	(self, _event=None)	value	-	ui_update	-
+method	_filter_view_choices	AuroraControlPanel._filter_view_choices	2920	2924	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
+method	_focus_view_selector	AuroraControlPanel._focus_view_selector	2926	2936	AuroraControlPanel	Other	(self, _event=None)	value	-	ui_update	-
+method	_build_settings_card	AuroraControlPanel._build_settings_card	2938	3815	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	state_export,file_io,log_write,command_queue,model_api,auth_oauth,ui_update,gameplay_input	-
+function	add_section	AuroraControlPanel._build_settings_card.<locals>.add_section	2962	2967	AuroraControlPanel._build_settings_card.<locals>	Other	(title, hint=None)	implicit	-	ui_update	-
+function	register_lock_widget	AuroraControlPanel._build_settings_card.<locals>.register_lock_widget	3111	3112	AuroraControlPanel._build_settings_card.<locals>	Other	(lock_name, widget)	implicit	-	ui_update	-
+function	register_lock_widgets	AuroraControlPanel._build_settings_card.<locals>.register_lock_widgets	3114	3115	AuroraControlPanel._build_settings_card.<locals>	Other	(lock_names, widget)	implicit	-	ui_update	-
+function	add_labeled_combo	AuroraControlPanel._build_settings_card.<locals>.add_labeled_combo	3528	3530	AuroraControlPanel._build_settings_card.<locals>	Other	(parent, label, variable, values, width)	implicit	-	ui_update	-
+function	add_labeled_entry	AuroraControlPanel._build_settings_card.<locals>.add_labeled_entry	3532	3538	AuroraControlPanel._build_settings_card.<locals>	Other	(parent, label, variable, width=None, expand=False)	implicit	-	ui_update	-
+method	_build_feedback_card	AuroraControlPanel._build_feedback_card	3817	3836	AuroraControlPanel	Layout / Tabs	(self, parent)	implicit	-	command_queue,ui_update	-
+method	_build_overview_tab	AuroraControlPanel._build_overview_tab	3838	3873	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
+function	add_summary_card	AuroraControlPanel._build_overview_tab.<locals>.add_summary_card	3846	3858	AuroraControlPanel._build_overview_tab.<locals>	Layout / Tabs	(key, title, row, column)	implicit	-	ui_update	-
+method	_build_dashboard_tab	AuroraControlPanel._build_dashboard_tab	3875	3972	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,ui_update	-
+function	add_summary	AuroraControlPanel._build_dashboard_tab.<locals>.add_summary	3909	3924	AuroraControlPanel._build_dashboard_tab.<locals>	Other	(key, title, row, column)	implicit	-	log_write,ui_update	-
+method	open_execution_inspector	AuroraControlPanel.open_execution_inspector	3974	3976	AuroraControlPanel	Other	(self)	value	-	file_io	-
+method	show_activity_request	AuroraControlPanel.show_activity_request	3978	4006	AuroraControlPanel	Other	(self, identity)	value	-	file_io,ui_update	Inspect the shared recent-receipt view; never resend or adjudicate an effect.
+method	_dashboard_detail_widget	AuroraControlPanel._dashboard_detail_widget	4008	4023	AuroraControlPanel	Other	(self, parent, *, height=12)	value	-	ui_update	-
+method	_layout_dashboard_cards	AuroraControlPanel._layout_dashboard_cards	4025	4033	AuroraControlPanel	Layout / Tabs	(self, event)	implicit	-	ui_update	-
+method	_update_dashboard_wrap	AuroraControlPanel._update_dashboard_wrap	4035	4038	AuroraControlPanel	Other	(self)	implicit	-	ui_update	-
+method	_show_dashboard_receipt	AuroraControlPanel._show_dashboard_receipt	4040	4044	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,ui_update	-
+method	open_dashboard_receipt	AuroraControlPanel.open_dashboard_receipt	4046	4076	AuroraControlPanel	Other	(self, event=None, *, notice=None)	mixed	-	file_io,command_queue,ui_update	-
+method	_add_workflow_status_strip	AuroraControlPanel._add_workflow_status_strip	4078	4091	AuroraControlPanel	Other	(self, frame, key, title)	value	-	ui_update	-
+method	_build_memory_tab	AuroraControlPanel._build_memory_tab	4093	4106	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_episodic_tab	AuroraControlPanel._build_episodic_tab	4108	4227	AuroraControlPanel	Layout / Tabs	(self)	none	-	command_queue,ui_update	-
+function	label	AuroraControlPanel._build_episodic_tab.<locals>.label	4118	4122	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, text=None, variable=None)	value	-	ui_update	-
+function	field	AuroraControlPanel._build_episodic_tab.<locals>.field	4124	4129	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, title, variable, values=None)	value	-	ui_update	-
+function	evidence	AuroraControlPanel._build_episodic_tab.<locals>.evidence	4162	4173	AuroraControlPanel._build_episodic_tab.<locals>	Other	(parent, title, height)	value	-	ui_update	-
+method	_build_episodic_stacked_tab	AuroraControlPanel._build_episodic_stacked_tab	4229	4430	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	state_export,command_queue,model_api,ui_update	-
+method	_build_pending_tab	AuroraControlPanel._build_pending_tab	4432	4501	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_command_drip_tab	AuroraControlPanel._build_command_drip_tab	4503	4521	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
+method	_build_chat_tab	AuroraControlPanel._build_chat_tab	4523	4533	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	log_write,command_queue,model_api,ui_update	-
+method	_build_conversation_tab	AuroraControlPanel._build_conversation_tab	4535	4601	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	external_bridge,ui_update	-
+method	inspect_conversation_card	AuroraControlPanel.inspect_conversation_card	4603	4612	AuroraControlPanel	Layout / Tabs	(self)	mixed	-	ui_update	-
+method	edit_conversation_policy	AuroraControlPanel.edit_conversation_policy	4614	4620	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
+method	edit_conversation_message	AuroraControlPanel.edit_conversation_message	4622	4633	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
+method	send_conversation_message	AuroraControlPanel.send_conversation_message	4635	4662	AuroraControlPanel	Other	(self, _event=None, *, composer=None)	value	-	log_write,external_bridge,ui_update	-
+method	open_conversation_outbox	AuroraControlPanel.open_conversation_outbox	4664	4671	AuroraControlPanel	Other	(self)	value	-	file_io,ui_update	-
+method	conversation_route_context	AuroraControlPanel.conversation_route_context	4673	4675	AuroraControlPanel	Other	(self)	value	-	process_lifecycle	-
+method	open_conversation_popout	AuroraControlPanel.open_conversation_popout	4677	4686	AuroraControlPanel	Dialogs / Popouts	(self)	value	-	file_io,log_write,model_api	-
+method	refresh_conversation_feedback	AuroraControlPanel.refresh_conversation_feedback	4688	4711	AuroraControlPanel	Refresh / State Load	(self, *, update_preview=True)	implicit	-	ui_update	-
+method	show_conversation_quick_start	AuroraControlPanel.show_conversation_quick_start	4713	4724	AuroraControlPanel	Other	(self)	implicit	-	file_io,log_write	-
+method	render_conversation	AuroraControlPanel.render_conversation	4726	4766	AuroraControlPanel	Other	(self)	none	-	state_export,file_io,model_api,ui_update	-
+method	_build_switchboard_tab	AuroraControlPanel._build_switchboard_tab	4768	4771	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
+method	_build_command_tab	AuroraControlPanel._build_command_tab	4773	4783	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,log_write,command_queue,ui_update	-
+method	_build_prompt_ledger_tab	AuroraControlPanel._build_prompt_ledger_tab	4785	4870	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_build_agents_tab	AuroraControlPanel._build_agents_tab	4872	5001	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,log_write,command_queue,model_api,process_lifecycle,ui_update,gameplay_input	-
+method	_build_history_context_tab	AuroraControlPanel._build_history_context_tab	5003	5030	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update,gameplay_input	-
+method	_build_portal_intake_tab	AuroraControlPanel._build_portal_intake_tab	5032	5056	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
+method	_build_visual_context_tab	AuroraControlPanel._build_visual_context_tab	5058	5077	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_build_image_context_index_tab	AuroraControlPanel._build_image_context_index_tab	5079	5106	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_live_harness_tab	AuroraControlPanel._build_live_harness_tab	5108	5140	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_build_responses_shadow_tab	AuroraControlPanel._build_responses_shadow_tab	5142	5182	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,model_api,ui_update	-
+method	_build_context_files_tab	AuroraControlPanel._build_context_files_tab	5184	5203	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_build_settings_safety_tab	AuroraControlPanel._build_settings_safety_tab	5205	5308	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,model_api,ui_update	-
+method	_build_screenshots_tab	AuroraControlPanel._build_screenshots_tab	5310	5347	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_image_memory_tab	AuroraControlPanel._build_image_memory_tab	5349	5385	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_help_tab	AuroraControlPanel._build_help_tab	5387	5396	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	file_io,command_queue,ui_update	-
+method	_build_raw_tab	AuroraControlPanel._build_raw_tab	5398	5405	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	command_queue,ui_update	-
+method	_is_dashboard_popout_open	AuroraControlPanel._is_dashboard_popout_open	5407	5411	AuroraControlPanel	Dialogs / Popouts	(self)	value	-	file_io,log_write	-
+method	toggle_dashboard_popout	AuroraControlPanel.toggle_dashboard_popout	5413	5417	AuroraControlPanel	Dialogs / Popouts	(self)	implicit	-	file_io,log_write	-
+method	open_dashboard_popout	AuroraControlPanel.open_dashboard_popout	5419	5485	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	file_io,log_write,command_queue,ui_update	-
+method	close_dashboard_popout	AuroraControlPanel.close_dashboard_popout	5487	5494	AuroraControlPanel	Dialogs / Popouts	(self)	implicit	-	file_io,log_write	-
+method	refresh_dashboard	AuroraControlPanel.refresh_dashboard	5496	5578	AuroraControlPanel	Refresh / State Load	(self, state=None)	value	-	state_export,file_io,external_bridge,command_queue,model_api,ui_update	-
+function	observed_flag	AuroraControlPanel.refresh_dashboard.<locals>.observed_flag	5528	5529	AuroraControlPanel.refresh_dashboard.<locals>	Other	(value)	value	-	pure_or_unknown	-
+method	sanitize_operator_activity_command	AuroraControlPanel.sanitize_operator_activity_command	5581	5588	AuroraControlPanel	Other	(command)	value	-	command_queue	-
+method	mark_operator_activity	AuroraControlPanel.mark_operator_activity	5590	5592	AuroraControlPanel	Other	(self, message)	implicit	-	pure_or_unknown	-
+method	send_raw	AuroraControlPanel.send_raw	5594	5602	AuroraControlPanel	Command Sink / Actions	(self, command)	value	-	log_write,external_bridge,command_queue	-
+method	_collect_registered_settings_form_values	AuroraControlPanel._collect_registered_settings_form_values	5604	5629	AuroraControlPanel	Other	(self)	value	-	file_io,model_api,auth_oauth,gameplay_input	-
+method	_build_additional_settings_commands	AuroraControlPanel._build_additional_settings_commands	5631	5655	AuroraControlPanel	Layout / Tabs	(self)	value	-	log_write,command_queue,model_api,ui_update	-
+method	_build_advanced_context_commands	AuroraControlPanel._build_advanced_context_commands	5657	5685	AuroraControlPanel	Layout / Tabs	(self)	value	-	log_write,command_queue,ui_update,gameplay_input	-
+method	_get_control_panel_settings_snapshot	AuroraControlPanel._get_control_panel_settings_snapshot	5687	5713	AuroraControlPanel	Other	(self, require_effective=False)	value	-	state_export,file_io	-
+method	_set_settings_transaction_button_states	AuroraControlPanel._set_settings_transaction_button_states	5715	5733	AuroraControlPanel	Refresh / State Load	(self, state=None)	implicit	-	process_lifecycle,ui_update	-
+method	_update_settings_transaction_surface	AuroraControlPanel._update_settings_transaction_surface	5735	5751	AuroraControlPanel	Other	(self, state)	implicit	-	process_lifecycle	-
+method	_submit_settings_transaction	AuroraControlPanel._submit_settings_transaction	5753	5860	AuroraControlPanel	Other	(self, operation, *, changes=None, rollback_handle='', post_commands=None, show_confirmation=False, show_result_dialog=False, activity_label='registered settings', inline_results=False, expected_version=None, result_callback=None)	mixed	-	state_export,log_write,external_bridge,command_queue,process_lifecycle	-
+method	_wait_for_settings_transaction_receipt	AuroraControlPanel._wait_for_settings_transaction_receipt	5862	5878	AuroraControlPanel	Other	(self, request_id, offsets, client_id)	implicit	-	command_queue	-
+method	_drain_settings_transaction_results	AuroraControlPanel._drain_settings_transaction_results	5880	5886	AuroraControlPanel	Other	(self)	none	-	command_queue	-
+method	_handle_settings_transaction_result	AuroraControlPanel._handle_settings_transaction_result	5888	5977	AuroraControlPanel	Other	(self, result)	none	-	file_io,log_write,command_queue	-
+method	_open_settings_text_dialog	AuroraControlPanel._open_settings_text_dialog	5979	5999	AuroraControlPanel	Dialogs / Popouts	(self, title, text, *, font=None, height=640)	implicit	-	file_io,log_write,command_queue,ui_update	-
+method	show_settings_details	AuroraControlPanel.show_settings_details	6001	6010	AuroraControlPanel	Other	(self)	none	-	state_export,file_io,log_write	-
+method	preview_settings	AuroraControlPanel.preview_settings	6012	6017	AuroraControlPanel	Other	(self)	value	-	pure_or_unknown	-
+method	rollback_settings	AuroraControlPanel.rollback_settings	6019	6035	AuroraControlPanel	Other	(self)	mixed	-	pure_or_unknown	-
+method	insert_latest_agent_pending_dry_run	AuroraControlPanel.insert_latest_agent_pending_dry_run	6037	6070	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
+method	search_image_context_index	AuroraControlPanel.search_image_context_index	6072	6077	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	confirm_and_send_raw	AuroraControlPanel.confirm_and_send_raw	6079	6081	AuroraControlPanel	Command Sink / Actions	(self, command, prompt)	implicit	-	command_queue	-
+method	_draw_chat_head_toggle_button	AuroraControlPanel._draw_chat_head_toggle_button	6083	6107	AuroraControlPanel	Other	(self, pressed, canvas=None)	none	-	model_api,ui_update	-
+method	_set_panel_chat_head_requested	AuroraControlPanel._set_panel_chat_head_requested	6109	6117	AuroraControlPanel	Other	(self, enabled)	implicit	-	model_api	-
+method	_is_chat_head_strip_open	AuroraControlPanel._is_chat_head_strip_open	6119	6120	AuroraControlPanel	Other	(self)	value	-	file_io,model_api	-
+method	_is_chat_head_history_open	AuroraControlPanel._is_chat_head_history_open	6122	6123	AuroraControlPanel	Other	(self)	value	-	file_io,model_api	-
+method	toggle_chat_head_request	AuroraControlPanel.toggle_chat_head_request	6125	6133	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
+method	request_close_chat_head	AuroraControlPanel.request_close_chat_head	6135	6138	AuroraControlPanel	Other	(self, _event=None)	implicit	-	model_api	-
+method	sync_chat_head_visibility	AuroraControlPanel.sync_chat_head_visibility	6140	6149	AuroraControlPanel	Other	(self)	implicit	-	file_io,model_api,ui_update	-
+method	get_panel_chat_head_settings	AuroraControlPanel.get_panel_chat_head_settings	6151	6163	AuroraControlPanel	Other	(self)	value	-	model_api	-
+method	_build_chat_head_history_text	AuroraControlPanel._build_chat_head_history_text	6165	6176	AuroraControlPanel	Layout / Tabs	(self, state)	value	-	log_write,model_api,ui_update	-
+method	_draw_chat_head_expand_button	AuroraControlPanel._draw_chat_head_expand_button	6178	6198	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
+method	_blend_chat_head_color	AuroraControlPanel._blend_chat_head_color	6201	6208	AuroraControlPanel	Other	(start_hex, end_hex, mix)	value	-	model_api	-
+method	_restore_chat_head_strip_visual	AuroraControlPanel._restore_chat_head_strip_visual	6210	6220	AuroraControlPanel	Other	(self)	none	-	model_api	-
+method	_run_chat_head_send_animation_step	AuroraControlPanel._run_chat_head_send_animation_step	6222	6248	AuroraControlPanel	Other	(self, start_time, duration_seconds)	none	-	file_io,model_api	-
+method	start_chat_head_send_animation	AuroraControlPanel.start_chat_head_send_animation	6250	6268	AuroraControlPanel	Other	(self)	none	-	file_io,model_api	-
+method	submit_chat_head_message	AuroraControlPanel.submit_chat_head_message	6270	6288	AuroraControlPanel	Other	(self, _event=None)	value	-	log_write,external_bridge,model_api,ui_update	-
+method	_position_chat_head_strip	AuroraControlPanel._position_chat_head_strip	6290	6301	AuroraControlPanel	Other	(self)	none	-	file_io,model_api	-
+method	apply_chat_head_window_settings	AuroraControlPanel.apply_chat_head_window_settings	6303	6341	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	file_io,command_queue,model_api	-
+method	open_chat_head_strip	AuroraControlPanel.open_chat_head_strip	6343	6428	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
+method	open_chat_head_history	AuroraControlPanel.open_chat_head_history	6430	6500	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
+method	toggle_chat_head_history	AuroraControlPanel.toggle_chat_head_history	6502	6506	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
+method	close_chat_head_history	AuroraControlPanel.close_chat_head_history	6508	6514	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io,model_api	-
+method	close_chat_head_windows	AuroraControlPanel.close_chat_head_windows	6516	6539	AuroraControlPanel	Other	(self, local_only=False)	implicit	-	file_io,model_api	-
+method	reposition_chat_head_history_window	AuroraControlPanel.reposition_chat_head_history_window	6541	6556	AuroraControlPanel	Other	(self, _event=None)	none	-	file_io,model_api	-
+method	refresh_chat_head_content	AuroraControlPanel.refresh_chat_head_content	6558	6576	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	file_io,model_api,ui_update	-
+method	send_command_entry	AuroraControlPanel.send_command_entry	6578	6583	AuroraControlPanel	Other	(self, _event=None)	value	-	command_queue	-
+method	send_note_entry	AuroraControlPanel.send_note_entry	6585	6593	AuroraControlPanel	Other	(self, _event=None)	value	-	log_write,external_bridge	-
+method	_build_episodic_memory_commands	AuroraControlPanel._build_episodic_memory_commands	6595	6606	AuroraControlPanel	Layout / Tabs	(self)	value	-	command_queue,model_api,ui_update	-
+method	apply_episodic_memory_settings	AuroraControlPanel.apply_episodic_memory_settings	6608	6617	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	implicit	-	command_queue,ui_update	-
+method	send_episodic_snapshot	AuroraControlPanel.send_episodic_snapshot	6619	6629	AuroraControlPanel	Other	(self, _event=None)	value	-	state_export	-
+method	send_episodic_list_recent	AuroraControlPanel.send_episodic_list_recent	6631	6635	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_build_episodic_search_filters	AuroraControlPanel._build_episodic_search_filters	6637	6684	AuroraControlPanel	Layout / Tabs	(self, parent, responsive=False)	implicit	-	ui_update	-
+method	_build_episodic_visual_search	AuroraControlPanel._build_episodic_visual_search	6686	6727	AuroraControlPanel	Layout / Tabs	(self, parent, responsive=False)	implicit	-	command_queue,ui_update	-
+method	_change_episodic_weight	AuroraControlPanel._change_episodic_weight	6729	6743	AuroraControlPanel	Other	(self, key, value)	none	-	ui_update	-
+method	_set_episodic_weight_preset	AuroraControlPanel._set_episodic_weight_preset	6745	6755	AuroraControlPanel	Other	(self, key=None)	implicit	-	ui_update	-
+method	_refresh_episodic_visuals	AuroraControlPanel._refresh_episodic_visuals	6757	6790	AuroraControlPanel	Refresh / State Load	(self)	none	-	ui_update	-
+function	point	AuroraControlPanel._refresh_episodic_visuals.<locals>.point	6778	6779	AuroraControlPanel._refresh_episodic_visuals.<locals>	Other	(row, field)	value	-	pure_or_unknown	-
+method	_draw_episodic_score_results	AuroraControlPanel._draw_episodic_score_results	6792	6826	AuroraControlPanel	Other	(self, results)	none	-	ui_update	-
+method	_episodic_retrieval_segments	AuroraControlPanel._episodic_retrieval_segments	6828	6880	AuroraControlPanel	Other	(self)	mixed	-	log_write,command_queue,model_api	-
+method	_update_episodic_feedback_token	AuroraControlPanel._update_episodic_feedback_token	6882	6885	AuroraControlPanel	Other	(self, search_info)	implicit	-	auth_oauth	-
+method	send_episodic_feedback	AuroraControlPanel.send_episodic_feedback	6887	6889	AuroraControlPanel	Other	(self, action)	value	-	pure_or_unknown	-
+method	send_episodic_retrieval	AuroraControlPanel.send_episodic_retrieval	6891	6897	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
+method	send_episodic_recall_shorthand	AuroraControlPanel.send_episodic_recall_shorthand	6899	6905	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
+method	_episodic_receipt_text	AuroraControlPanel._episodic_receipt_text	6908	6931	AuroraControlPanel	Other	(receipt)	value	-	pure_or_unknown	Explain the exact terminal result, never infer success from old state.
+method	_send_episodic_tracked	AuroraControlPanel._send_episodic_tracked	6933	6952	AuroraControlPanel	Other	(self, command, kind)	implicit	-	command_queue	One bounded observer per action type; execution remains runtime-owned.
+method	_poll_episodic_receipts	AuroraControlPanel._poll_episodic_receipts	6954	6965	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	_render_episodic_receipt_status	AuroraControlPanel._render_episodic_receipt_status	6967	6974	AuroraControlPanel	Other	(self, episodic=None)	implicit	-	pure_or_unknown	-
+method	_close_episodic_receipts	AuroraControlPanel._close_episodic_receipts	6976	6982	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	Stop only this window's observer; never cancel or replay runtime work.
+method	use_displayed_retrieval_handle	AuroraControlPanel.use_displayed_retrieval_handle	6984	6998	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	inspect_retained_retrieval	AuroraControlPanel.inspect_retained_retrieval	7000	7007	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	send_episodic_promotion	AuroraControlPanel.send_episodic_promotion	7009	7022	AuroraControlPanel	Other	(self, _event=None)	value	-	pure_or_unknown	-
+method	set_operator_passcode	AuroraControlPanel.set_operator_passcode	7024	7031	AuroraControlPanel	Other	(self)	none	-	pure_or_unknown	-
+method	apply_operator_security_requirement	AuroraControlPanel.apply_operator_security_requirement	7033	7034	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue	-
+method	apply_passcode_command_visibility	AuroraControlPanel.apply_passcode_command_visibility	7036	7046	AuroraControlPanel	Command Sink / Actions	(self)	none	-	command_queue	-
+method	authorize_operator_access	AuroraControlPanel.authorize_operator_access	7048	7054	AuroraControlPanel	Other	(self)	none	-	auth_oauth	-
+method	clear_operator_passcode	AuroraControlPanel.clear_operator_passcode	7056	7060	AuroraControlPanel	Command Sink / Actions	(self)	none	-	command_queue	-
+method	_on_banner_autoscroll_toggle	AuroraControlPanel._on_banner_autoscroll_toggle	7062	7065	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_adjust_banner_offset	AuroraControlPanel._adjust_banner_offset	7067	7073	AuroraControlPanel	Other	(self, delta)	implicit	-	pure_or_unknown	-
+method	_set_runtime_banner_text	AuroraControlPanel._set_runtime_banner_text	7075	7081	AuroraControlPanel	Other	(self, text)	none	-	pure_or_unknown	-
+method	_render_runtime_banner	AuroraControlPanel._render_runtime_banner	7083	7121	AuroraControlPanel	Other	(self, reset=False)	none	-	ui_update	-
+method	_banner_tick	AuroraControlPanel._banner_tick	7123	7131	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	open_banner_dialog	AuroraControlPanel.open_banner_dialog	7133	7151	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	file_io,log_write,ui_update	-
+function	close_banner_window	AuroraControlPanel.open_banner_dialog.<locals>.close_banner_window	7142	7145	AuroraControlPanel.open_banner_dialog.<locals>	Other	(_event=None)	implicit	-	pure_or_unknown	-
+method	apply_turn_scheduler_profile_to_controls	AuroraControlPanel.apply_turn_scheduler_profile_to_controls	7153	7167	AuroraControlPanel	Command Sink / Actions	(self, profile_name)	none	-	file_io,command_queue	-
+method	on_turn_scheduler_profile_selected	AuroraControlPanel.on_turn_scheduler_profile_selected	7169	7176	AuroraControlPanel	Other	(self, _event=None)	none	-	file_io	-
+method	on_turn_scheduler_leaf_changed	AuroraControlPanel.on_turn_scheduler_leaf_changed	7178	7183	AuroraControlPanel	Other	(self, _event=None)	implicit	-	file_io	-
+method	apply_model_preset	AuroraControlPanel.apply_model_preset	7185	7217	AuroraControlPanel	Command Sink / Actions	(self, preset_name)	none	-	file_io,command_queue,model_api	-
+method	apply_stateful_model_preset	AuroraControlPanel.apply_stateful_model_preset	7219	7230	AuroraControlPanel	Refresh / State Load	(self, profile_name)	none	-	file_io,model_api,ui_update	-
+method	apply_overlay_preset	AuroraControlPanel.apply_overlay_preset	7232	7249	AuroraControlPanel	Command Sink / Actions	(self, preset_name, apply_now=True)	none	-	command_queue,ui_update	-
+method	apply_operator_profile	AuroraControlPanel.apply_operator_profile	7251	7408	AuroraControlPanel	Command Sink / Actions	(self, profile_name)	none	-	file_io,log_write,command_queue,model_api,ui_update	-
+method	refresh_model_choice_widgets	AuroraControlPanel.refresh_model_choice_widgets	7410	7426	AuroraControlPanel	Refresh / State Load	(self, choices=None)	implicit	-	log_write,model_api,ui_update	-
+method	refresh_model_catalog	AuroraControlPanel.refresh_model_catalog	7428	7430	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	log_write,model_api,ui_update	-
+method	_run_model_catalog_cli	AuroraControlPanel._run_model_catalog_cli	7432	7460	AuroraControlPanel	Other	(self, *args)	value	-	file_io,log_write,model_api,process_lifecycle,ui_update	-
+method	add_model_dialog	AuroraControlPanel.add_model_dialog	7462	7485	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	log_write,model_api,ui_update	-
+method	remove_selected_model_dialog	AuroraControlPanel.remove_selected_model_dialog	7487	7514	AuroraControlPanel	Dialogs / Popouts	(self)	none	-	log_write,model_api,ui_update	-
+method	apply_advanced_settings	AuroraControlPanel.apply_advanced_settings	7516	7523	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	value	-	command_queue	-
+method	apply_chat_head_settings	AuroraControlPanel.apply_chat_head_settings	7525	7542	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	implicit	-	command_queue,model_api	-
+method	apply_additional_settings	AuroraControlPanel.apply_additional_settings	7544	7554	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False)	value	-	command_queue	-
+method	apply_settings	AuroraControlPanel.apply_settings	7556	7562	AuroraControlPanel	Command Sink / Actions	(self, show_confirmation=False, post_commands=None, activity_label='registered settings')	value	-	command_queue	-
+method	send_save_handoff	AuroraControlPanel.send_save_handoff	7564	7570	AuroraControlPanel	Other	(self)	implicit	-	file_io	-
+method	send_retrieve_handoff	AuroraControlPanel.send_retrieve_handoff	7572	7578	AuroraControlPanel	Other	(self)	implicit	-	file_io	-
+method	queue_next_inference_plan	AuroraControlPanel.queue_next_inference_plan	7580	7607	AuroraControlPanel	Command Sink / Actions	(self)	none	-	log_write,command_queue,model_api	-
+method	apply_runtime_locks	AuroraControlPanel.apply_runtime_locks	7609	7623	AuroraControlPanel	Command Sink / Actions	(self, locks)	implicit	-	command_queue,ui_update	-
+method	approve_selected_pending	AuroraControlPanel.approve_selected_pending	7625	7634	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
+method	clear_selected_pending	AuroraControlPanel.clear_selected_pending	7636	7645	AuroraControlPanel	Pending Queue UI	(self)	none	-	command_queue,ui_update	-
+method	pending_selection_arguments	AuroraControlPanel.pending_selection_arguments	7647	7653	AuroraControlPanel	Pending Queue UI	(self, selection)	value	-	log_write,command_queue,ui_update	-
+method	reset_pending_filters	AuroraControlPanel.reset_pending_filters	7655	7659	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	command_queue	-
+method	filter_pending_rows	AuroraControlPanel.filter_pending_rows	7661	7678	AuroraControlPanel	Pending Queue UI	(self)	value	-	log_write,command_queue	-
+method	render_pending_current	AuroraControlPanel.render_pending_current	7680	7704	AuroraControlPanel	Pending Queue UI	(self)	implicit	-	command_queue,ui_update	-
+method	build_pending_candidate_text	AuroraControlPanel.build_pending_candidate_text	7706	7844	AuroraControlPanel	Pending Queue UI	(self, agent_suggestions, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None)	value	-	log_write,command_queue	-
+method	get_pending_scope_summary	AuroraControlPanel.get_pending_scope_summary	7846	7871	AuroraControlPanel	Pending Queue UI	(self)	value	-	log_write,command_queue,ui_update	-
+method	update_pending_selection_status	AuroraControlPanel.update_pending_selection_status	7873	7896	AuroraControlPanel	Pending Queue UI	(self, _event=None)	none	-	command_queue	-
+method	_refresh_thumbnail_region	AuroraControlPanel._refresh_thumbnail_region	7898	7902	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
+method	_resize_thumbnail_window	AuroraControlPanel._resize_thumbnail_window	7904	7910	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
+method	_refresh_memory_thumbnail_region	AuroraControlPanel._refresh_memory_thumbnail_region	7912	7916	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
+method	_resize_memory_thumbnail_window	AuroraControlPanel._resize_memory_thumbnail_window	7918	7924	AuroraControlPanel	Other	(self, event=None)	none	-	ui_update	-
+method	set_screenshot_index	AuroraControlPanel.set_screenshot_index	7926	7931	AuroraControlPanel	Screenshot Viewer	(self, index)	none	-	pure_or_unknown	-
+method	set_image_memory_index	AuroraControlPanel.set_image_memory_index	7933	7937	AuroraControlPanel	Image Memory Viewer	(self, index)	none	-	pure_or_unknown	-
+method	step_screenshot	AuroraControlPanel.step_screenshot	7939	7944	AuroraControlPanel	Screenshot Viewer	(self, delta)	none	-	pure_or_unknown	-
+method	jump_to_latest_screenshot	AuroraControlPanel.jump_to_latest_screenshot	7946	7951	AuroraControlPanel	Screenshot Viewer	(self)	none	-	pure_or_unknown	-
+method	pause_screenshot_follow_latest	AuroraControlPanel.pause_screenshot_follow_latest	7953	7956	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	pure_or_unknown	-
+method	step_image_memory	AuroraControlPanel.step_image_memory	7958	7962	AuroraControlPanel	Image Memory Viewer	(self, delta)	none	-	pure_or_unknown	-
+method	jump_to_latest_image_memory	AuroraControlPanel.jump_to_latest_image_memory	7964	7968	AuroraControlPanel	Image Memory Viewer	(self)	none	-	pure_or_unknown	-
+method	_refresh_runtime_status_strip	AuroraControlPanel._refresh_runtime_status_strip	7970	8037	AuroraControlPanel	Refresh / State Load	(self, state)	implicit	-	state_export,model_api,process_lifecycle,ui_update	-
+method	refresh_loop	AuroraControlPanel.refresh_loop	8039	8051	AuroraControlPanel	Refresh / State Load	(self)	none	-	ui_update	-
+method	refresh_now	AuroraControlPanel.refresh_now	8053	8106	AuroraControlPanel	Refresh / State Load	(self)	value	-	file_io,log_write,process_lifecycle,ui_update	-
+method	_sync_setting_var	AuroraControlPanel._sync_setting_var	8108	8114	AuroraControlPanel	Other	(self, variable, observed_value)	implicit	-	pure_or_unknown	-
+method	reload_observed_settings	AuroraControlPanel.reload_observed_settings	8116	8118	AuroraControlPanel	Command Sink / Actions	(self)	implicit	-	command_queue,ui_update	-
+method	on_close	AuroraControlPanel.on_close	8120	8157	AuroraControlPanel	Other	(self)	none	-	file_io,model_api,ui_update	-
+method	refresh_overview_summary	AuroraControlPanel.refresh_overview_summary	8159	8541	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,process_lifecycle,ui_update,gameplay_input	-
+method	refresh_workflow_status	AuroraControlPanel.refresh_workflow_status	8543	8927	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,ui_update	-
+function	set_status	AuroraControlPanel.refresh_workflow_status.<locals>.set_status	8588	8591	AuroraControlPanel.refresh_workflow_status.<locals>	Other	(key, *parts)	implicit	-	pure_or_unknown	-
+function	format_limit	AuroraControlPanel.refresh_workflow_status.<locals>.format_limit	8593	8594	AuroraControlPanel.refresh_workflow_status.<locals>	Other	(limit)	value	-	pure_or_unknown	-
+method	render_state	AuroraControlPanel.render_state	8929	9180	AuroraControlPanel	Refresh / State Load	(self)	implicit	-	file_io,log_write,command_queue,model_api,ui_update	-
+method	render_pending	AuroraControlPanel.render_pending	9182	9188	AuroraControlPanel	Pending Queue UI	(self, rows, agent_suggestions=None, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None, pending_queue=None)	implicit	-	state_export,file_io,command_queue	-
+method	render_memory	AuroraControlPanel.render_memory	9190	9252	AuroraControlPanel	Other	(self, state)	implicit	-	ui_update	-
+function	add_section	AuroraControlPanel.render_memory.<locals>.add_section	9196	9201	AuroraControlPanel.render_memory.<locals>	Other	(title, rows)	implicit	-	ui_update	-
+method	build_episodic_control_status	AuroraControlPanel.build_episodic_control_status	9254	9281	AuroraControlPanel	Other	(self, episodic, rehydration=None)	value	-	pure_or_unknown	-
+method	_episodic_planning_evidence	AuroraControlPanel._episodic_planning_evidence	9283	9300	AuroraControlPanel	Other	(self, episodic, rehydration=None)	value	-	pure_or_unknown	Keep planning identity/source labels in one published group, not the scored preview.
+method	build_episodic_tab_planning_status	AuroraControlPanel.build_episodic_tab_planning_status	9302	9316	AuroraControlPanel	Layout / Tabs	(self, episodic, rehydration=None)	value	-	ui_update	-
+method	build_episodic_retrieval_status	AuroraControlPanel.build_episodic_retrieval_status	9318	9328	AuroraControlPanel	Other	(self, episodic)	value	-	pure_or_unknown	-
+method	build_episodic_promotion_status	AuroraControlPanel.build_episodic_promotion_status	9330	9338	AuroraControlPanel	Other	(self, episodic)	value	-	pure_or_unknown	-
+method	render_episodic	AuroraControlPanel.render_episodic	9340	9512	AuroraControlPanel	Other	(self, state)	implicit	-	file_io,log_write,model_api,auth_oauth,ui_update,gameplay_input	-
+method	render_logs	AuroraControlPanel.render_logs	9514	9521	AuroraControlPanel	Other	(self, active_tab=None, force=False)	implicit	-	log_write,ui_update	-
+method	_render_log_widget	AuroraControlPanel._render_log_widget	9523	9532	AuroraControlPanel	Other	(self, log_name, widget, path, limit)	none	-	file_io,log_write,ui_update	-
+method	set_log_limit	AuroraControlPanel.set_log_limit	9534	9539	AuroraControlPanel	Other	(self, log_name, limit)	implicit	-	log_write	-
+method	_path_render_signature	AuroraControlPanel._path_render_signature	9542	9547	AuroraControlPanel	Other	(path)	value	-	file_io	-
+method	_get_thumbnail_photo	AuroraControlPanel._get_thumbnail_photo	9549	9570	AuroraControlPanel	Other	(self, path, size=THUMBNAIL_SIZE)	mixed	-	file_io,ui_update	-
+method	_get_inline_preview_bounds	AuroraControlPanel._get_inline_preview_bounds	9572	9585	AuroraControlPanel	Other	(self, widget)	value	-	ui_update	-
+method	invalidate_screenshot_preview	AuroraControlPanel.invalidate_screenshot_preview	9587	9589	AuroraControlPanel	Screenshot Viewer	(self, _event=None)	implicit	-	pure_or_unknown	-
+method	invalidate_image_memory_preview	AuroraControlPanel.invalidate_image_memory_preview	9591	9593	AuroraControlPanel	Image Memory Viewer	(self, _event=None)	implicit	-	pure_or_unknown	-
+method	_is_screenshot_popout_open	AuroraControlPanel._is_screenshot_popout_open	9595	9599	AuroraControlPanel	Screenshot Viewer	(self)	value	-	file_io	-
+method	_is_image_memory_popout_open	AuroraControlPanel._is_image_memory_popout_open	9601	9605	AuroraControlPanel	Image Memory Viewer	(self)	value	-	file_io	-
+method	refresh_screenshot_list	AuroraControlPanel.refresh_screenshot_list	9607	9640	AuroraControlPanel	Screenshot Viewer	(self, state)	none	-	file_io,ui_update	-
+method	refresh_image_memory_list	AuroraControlPanel.refresh_image_memory_list	9642	9677	AuroraControlPanel	Image Memory Viewer	(self, state)	none	-	file_io,ui_update	-
+method	render_screenshot	AuroraControlPanel.render_screenshot	9679	9717	AuroraControlPanel	Screenshot Viewer	(self)	none	-	file_io,ui_update	-
+method	render_thumbnail_strip	AuroraControlPanel.render_thumbnail_strip	9719	9751	AuroraControlPanel	Other	(self)	none	-	file_io,log_write,command_queue,ui_update	-
+method	highlight_active_thumbnail	AuroraControlPanel.highlight_active_thumbnail	9753	9761	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	open_screenshot_popout	AuroraControlPanel.open_screenshot_popout	9763	9807	AuroraControlPanel	Screenshot Viewer	(self)	none	-	file_io,command_queue,ui_update	-
+method	close_screenshot_popout	AuroraControlPanel.close_screenshot_popout	9809	9820	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	ui_update	-
+method	set_screenshot_popout_mode	AuroraControlPanel.set_screenshot_popout_mode	9822	9824	AuroraControlPanel	Screenshot Viewer	(self, mode)	implicit	-	ui_update	-
+method	toggle_screenshot_popout_mode	AuroraControlPanel.toggle_screenshot_popout_mode	9826	9827	AuroraControlPanel	Screenshot Viewer	(self)	implicit	-	pure_or_unknown	-
+method	refresh_popout_image	AuroraControlPanel.refresh_popout_image	9829	9857	AuroraControlPanel	Refresh / State Load	(self, reset_view=False)	none	-	file_io,ui_update	-
+method	open_image_memory_popout	AuroraControlPanel.open_image_memory_popout	9859	9903	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,command_queue,ui_update	-
+method	close_image_memory_popout	AuroraControlPanel.close_image_memory_popout	9905	9916	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	ui_update	-
+method	set_image_memory_popout_mode	AuroraControlPanel.set_image_memory_popout_mode	9918	9920	AuroraControlPanel	Image Memory Viewer	(self, mode)	implicit	-	ui_update	-
+method	toggle_image_memory_popout_mode	AuroraControlPanel.toggle_image_memory_popout_mode	9922	9923	AuroraControlPanel	Image Memory Viewer	(self)	implicit	-	pure_or_unknown	-
+method	refresh_image_memory_popout	AuroraControlPanel.refresh_image_memory_popout	9925	9958	AuroraControlPanel	Image Memory Viewer	(self, reset_view=False)	none	-	file_io,ui_update	-
+method	render_image_memory	AuroraControlPanel.render_image_memory	9960	10002	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,ui_update	-
+method	get_image_size	AuroraControlPanel.get_image_size	10005	10012	AuroraControlPanel	Other	(path)	mixed	-	file_io	-
+method	find_latest_renderable_index	AuroraControlPanel.find_latest_renderable_index	10014	10020	AuroraControlPanel	Other	(self, paths)	value	-	pure_or_unknown	-
+method	_get_canvas_bounds	AuroraControlPanel._get_canvas_bounds	10023	10028	AuroraControlPanel	Other	(canvas, fallback=(1600, 980))	value	-	ui_update	-
+method	_render_image_on_canvas	AuroraControlPanel._render_image_on_canvas	10030	10050	AuroraControlPanel	Other	(self, canvas, path, holder_attr, scale_mode='fit', reset_view=False)	none	-	file_io,ui_update	-
+method	render_image_memory_thumbnail_strip	AuroraControlPanel.render_image_memory_thumbnail_strip	10052	10085	AuroraControlPanel	Image Memory Viewer	(self)	none	-	file_io,log_write,command_queue,ui_update	-
+method	highlight_active_memory_thumbnail	AuroraControlPanel.highlight_active_memory_thumbnail	10087	10095	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	build_model_cost_status	AuroraControlPanel.build_model_cost_status	10097	10128	AuroraControlPanel	Other	(self, status)	value	-	file_io,log_write,model_api	-
+method	build_next_turn_status	AuroraControlPanel.build_next_turn_status	10130	10140	AuroraControlPanel	Other	(self, planning)	value	-	pure_or_unknown	-
+method	build_advanced_context_status	AuroraControlPanel.build_advanced_context_status	10142	10171	AuroraControlPanel	Other	(self, advanced)	value	-	pure_or_unknown	-
+method	get_state_path_value	AuroraControlPanel.get_state_path_value	10174	10180	AuroraControlPanel	Refresh / State Load	(state, path, default='-')	value	-	file_io,ui_update	-
+method	format_settings_safety_value	AuroraControlPanel.format_settings_safety_value	10183	10195	AuroraControlPanel	Other	(value)	value	-	pure_or_unknown	-
+method	format_settings_safety_item_value	AuroraControlPanel.format_settings_safety_item_value	10197	10208	AuroraControlPanel	Other	(self, state, item)	value	-	file_io,log_write	-
+method	count_settings_safety_classes	AuroraControlPanel.count_settings_safety_classes	10210	10215	AuroraControlPanel	Other	(self)	value	-	pure_or_unknown	-
+method	get_baseline_diff_totals	AuroraControlPanel.get_baseline_diff_totals	10217	10233	AuroraControlPanel	Other	(self, state)	value	-	state_export	-
+function	count_diffs	AuroraControlPanel.get_baseline_diff_totals.<locals>.count_diffs	10222	10226	AuroraControlPanel.get_baseline_diff_totals.<locals>	Other	(baseline, available=True)	mixed	-	pure_or_unknown	-
+method	build_recovery_home_snapshot	AuroraControlPanel.build_recovery_home_snapshot	10235	10390	AuroraControlPanel	Other	(self, state)	value	-	state_export,file_io,external_bridge,command_queue,model_api,gameplay_input	-
+function	read_count	AuroraControlPanel.build_recovery_home_snapshot.<locals>.read_count	10255	10259	AuroraControlPanel.build_recovery_home_snapshot.<locals>	Other	(mapping, key)	value	-	pure_or_unknown	-
+function	add_profile	AuroraControlPanel.build_recovery_home_snapshot.<locals>.add_profile	10299	10304	AuroraControlPanel.build_recovery_home_snapshot.<locals>	Other	(name, reason)	none	-	file_io,log_write	-
+method	refresh_recovery_home_vars	AuroraControlPanel.refresh_recovery_home_vars	10392	10417	AuroraControlPanel	Refresh / State Load	(self, state)	none	-	state_export,file_io,ui_update	-
+method	build_recovery_home_text	AuroraControlPanel.build_recovery_home_text	10419	10449	AuroraControlPanel	Other	(self, state)	value	-	state_export,log_write	-
+method	build_operator_risk_summary_text	AuroraControlPanel.build_operator_risk_summary_text	10451	10497	AuroraControlPanel	Other	(self, risk_summary, limit_rows=6)	value	-	log_write	-
+method	build_settings_safety_summary	AuroraControlPanel.build_settings_safety_summary	10499	10535	AuroraControlPanel	Other	(self, state)	value	-	state_export	-
+method	collect_recovery_diagnostics	AuroraControlPanel.collect_recovery_diagnostics	10537	10685	AuroraControlPanel	Other	(self, state)	value	-	external_bridge,command_queue,model_api,auth_oauth	-
+function	add	AuroraControlPanel.collect_recovery_diagnostics.<locals>.add	10562	10570	AuroraControlPanel.collect_recovery_diagnostics.<locals>	Other	(level, title, detail, action)	implicit	-	log_write	-
+function	to_int	AuroraControlPanel.collect_recovery_diagnostics.<locals>.to_int	10572	10576	AuroraControlPanel.collect_recovery_diagnostics.<locals>	Other	(value, default=0)	value	-	pure_or_unknown	-
+method	build_recovery_diagnostics_text	AuroraControlPanel.build_recovery_diagnostics_text	10687	10694	AuroraControlPanel	Other	(self, state)	value	-	log_write	-
+method	normalize_preference_value	AuroraControlPanel.normalize_preference_value	10697	10720	AuroraControlPanel	Other	(value)	value	-	pure_or_unknown	-
+method	flatten_preferences	AuroraControlPanel.flatten_preferences	10723	10733	AuroraControlPanel	Other	(payload, prefix='')	value	-	pure_or_unknown	-
+method	build_current_preferences_snapshot_from_state	AuroraControlPanel.build_current_preferences_snapshot_from_state	10735	10813	AuroraControlPanel	Refresh / State Load	(self, state)	value	-	state_export,model_api,ui_update,gameplay_input	-
+method	diff_preferences_against_baseline	AuroraControlPanel.diff_preferences_against_baseline	10815	10824	AuroraControlPanel	Other	(self, current, baseline, limit=18)	value	-	log_write	-
+method	build_baseline_diff_text	AuroraControlPanel.build_baseline_diff_text	10826	10859	AuroraControlPanel	Other	(self, state)	value	-	state_export,log_write	-
+function	format_baseline	AuroraControlPanel.build_baseline_diff_text.<locals>.format_baseline	10831	10845	AuroraControlPanel.build_baseline_diff_text.<locals>	Other	(title, baseline, available=True)	value	-	log_write	-
+method	build_settings_safety_text	AuroraControlPanel.build_settings_safety_text	10861	10899	AuroraControlPanel	Other	(self, state)	value	-	log_write,ui_update	-
+method	build_cadence_status_lines	AuroraControlPanel.build_cadence_status_lines	10901	10947	AuroraControlPanel	Other	(self, state=None, status=None)	value	-	pure_or_unknown	-
+method	build_model_status_text	AuroraControlPanel.build_model_status_text	10949	11058	AuroraControlPanel	Other	(self, status)	value	-	file_io,log_write,command_queue,model_api	-
+function	format_profile	AuroraControlPanel.build_model_status_text.<locals>.format_profile	10958	10983	AuroraControlPanel.build_model_status_text.<locals>	Other	(label, profile)	value	-	file_io,log_write,model_api	-
+method	_format_next_inference	AuroraControlPanel._format_next_inference	11060	11073	AuroraControlPanel	Other	(self, next_plan)	value	-	log_write	-
+method	build_prompt_inclusion_readiness_text	AuroraControlPanel.build_prompt_inclusion_readiness_text	11075	11136	AuroraControlPanel	Other	(self, readiness, limit_rows=8)	value	-	log_write	-
+method	build_prompt_inclusion_preview_text	AuroraControlPanel.build_prompt_inclusion_preview_text	11138	11199	AuroraControlPanel	Other	(self, preview, limit_rows=8)	value	-	log_write	-
+method	build_prompt_inclusion_rehearsal_text	AuroraControlPanel.build_prompt_inclusion_rehearsal_text	11201	11252	AuroraControlPanel	Other	(self, rehearsal, limit_rows=8)	value	-	log_write	-
+method	build_prompt_inclusion_activation_checklist_text	AuroraControlPanel.build_prompt_inclusion_activation_checklist_text	11254	11310	AuroraControlPanel	Other	(self, checklist, limit_rows=8)	value	-	log_write	-
+method	build_prompt_inclusion_activation_text	AuroraControlPanel.build_prompt_inclusion_activation_text	11312	11370	AuroraControlPanel	Other	(self, activation_snapshot, limit_rows=8)	value	-	state_export,log_write	-
+method	build_prompt_inclusion_closure_text	AuroraControlPanel.build_prompt_inclusion_closure_text	11372	11425	AuroraControlPanel	Other	(self, closure, limit_rows=10)	value	-	log_write	-
+method	build_prompt_ledger_text	AuroraControlPanel.build_prompt_ledger_text	11427	11647	AuroraControlPanel	Other	(self, ledger, context_marks=None, prompt_inclusion_readiness=None, prompt_inclusion_preview=None, prompt_inclusion_rehearsal=None, prompt_inclusion_activation_checklist=None, prompt_inclusion_activation=None, prompt_inclusion_closure=None)	value	-	log_write	-
+method	build_agent_registry_text	AuroraControlPanel.build_agent_registry_text	11649	12116	AuroraControlPanel	Other	(self, registry, agent_suggestions=None, agent_tasks=None, agent_pending_gate=None, agent_pending_insert_dry_run=None, agent_helper_closure=None)	value	-	log_write,command_queue	-
+method	build_portal_intake_text	AuroraControlPanel.build_portal_intake_text	12118	12725	AuroraControlPanel	Other	(self, portal_intake)	value	-	log_write,command_queue	-
+method	build_history_context_text	AuroraControlPanel.build_history_context_text	12727	13257	AuroraControlPanel	Other	(self, history_context, companion_readiness=None, companion_protocol=None, companion_receipt=None, companion_closure=None)	value	-	state_export,log_write	-
+method	build_visual_context_text	AuroraControlPanel.build_visual_context_text	13259	13319	AuroraControlPanel	Other	(self, visual_context)	value	-	file_io,log_write	-
+method	build_image_context_index_text	AuroraControlPanel.build_image_context_index_text	13321	13470	AuroraControlPanel	Other	(self, image_index, image_cost_posture=None)	value	-	log_write	-
+method	build_live_harness_text	AuroraControlPanel.build_live_harness_text	13472	13611	AuroraControlPanel	Other	(self, harness, rehearsal=None, probe=None)	value	-	log_write	-
+method	build_responses_shadow_text	AuroraControlPanel.build_responses_shadow_text	13613	13943	AuroraControlPanel	Other	(self, responses_shadow)	value	-	log_write,model_api,auth_oauth	-
+method	build_context_files_text	AuroraControlPanel.build_context_files_text	13945	13999	AuroraControlPanel	Other	(self, context_files)	value	-	file_io,log_write	-
+method	build_overview_text	AuroraControlPanel.build_overview_text	14001	14567	AuroraControlPanel	Other	(self, state)	value	-	state_export,file_io,log_write,external_bridge,command_queue,model_api,gameplay_input	-
+method	_command_drip_lane_totals	AuroraControlPanel._command_drip_lane_totals	14570	14599	AuroraControlPanel	Other	(snapshot)	value	-	state_export,command_queue	-
+method	_format_command_drip_summary	AuroraControlPanel._format_command_drip_summary	14602	14609	AuroraControlPanel	Other	(cls, snapshot)	value	-	command_queue	-
+method	_summarize_command_drip_bucket	AuroraControlPanel._summarize_command_drip_bucket	14612	14619	AuroraControlPanel	Other	(bucket)	value	-	log_write,command_queue	-
+method	build_command_drip_text	AuroraControlPanel.build_command_drip_text	14621	14695	AuroraControlPanel	Other	(self, snapshot)	value	-	state_export,log_write,command_queue	-
+method	_write_text	AuroraControlPanel._write_text	14697	14720	AuroraControlPanel	Other	(self, widget, content)	none	-	file_io,ui_update	-
+method	show_tab	AuroraControlPanel.show_tab	14722	14737	AuroraControlPanel	Layout / Tabs	(self, tab_name)	value	-	ui_update	-
+method	_sync_focus_nav_state	AuroraControlPanel._sync_focus_nav_state	14739	14756	AuroraControlPanel	Refresh / State Load	(self, _event=None)	implicit	-	ui_update	-
+method	show_help_tab	AuroraControlPanel.show_help_tab	14758	14763	AuroraControlPanel	Layout / Tabs	(self)	implicit	-	ui_update	-
+method	show_episodic_tab	AuroraControlPanel.show_episodic_tab	14765	14771	AuroraControlPanel	Layout / Tabs	(self)	none	-	ui_update	-
+method	show_command_list	AuroraControlPanel.show_command_list	14773	14780	AuroraControlPanel	Other	(self)	implicit	-	command_queue,ui_update	-
+method	_bind_navigation_shortcuts	AuroraControlPanel._bind_navigation_shortcuts	14782	14787	AuroraControlPanel	Other	(self)	implicit	-	pure_or_unknown	-
+method	_handle_global_navigation	AuroraControlPanel._handle_global_navigation	14789	14802	AuroraControlPanel	Other	(self, event, delta)	none	-	ui_update	-
+method	_focused_widget_blocks_navigation	AuroraControlPanel._focused_widget_blocks_navigation	14804	14811	AuroraControlPanel	Other	(self)	value	-	ui_update	-
+method	_get_active_tab_name	AuroraControlPanel._get_active_tab_name	14813	14818	AuroraControlPanel	Layout / Tabs	(self)	value	-	ui_update	-
+method	on_screenshot_preview_click	AuroraControlPanel.on_screenshot_preview_click	14820	14821	AuroraControlPanel	Screenshot Viewer	(self, event)	implicit	-	pure_or_unknown	-
+method	on_image_memory_preview_click	AuroraControlPanel.on_image_memory_preview_click	14823	14824	AuroraControlPanel	Image Memory Viewer	(self, event)	implicit	-	pure_or_unknown	-
+method	_handle_preview_edge_navigation	AuroraControlPanel._handle_preview_edge_navigation	14826	14841	AuroraControlPanel	Other	(self, event, target)	none	-	ui_update	-
+function	main	main	14844	14855		Other	()	none	-	file_io	-

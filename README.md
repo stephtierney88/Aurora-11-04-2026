@@ -1,8 +1,22 @@
-# Aurora 2 · Preview 388
+# Aurora 2 · Preview 441
 
 Aurora is a Windows workspace for running and reviewing AI tasks. Keep independent Chats, inspect what a request will include, read selected files and review a proposed edit before applying it.
 
-**December 26, 2026** · `preview-2026.12.26-r388`
+**December 30, 2026** · `preview-2026.12.30-r441`
+
+## New to Little Buddy?
+
+[**Start here for Windows**](README_LITTLE_BUDDY.md) · [Open the turbine lesson after extraction](assets/little_buddy/Riverlight.html)
+
+Download the ZIP and extract it first. The included HTML lesson runs locally with no installation. The beginner guide includes a copyable AI setup prompt, a small standalone install, and instructions for Codex, Aurora subscription and Aurora API.
+
+## Try a local lesson
+
+For live teaching, try Medium reasoning, brief captions and fresh images on request. See [pacing, screenshot defaults and Skydive usage](docs/notes/aurora_buddy_live_settings.md) before choosing a route.
+
+[Little Buddy](docs/notes/aurora_buddy_live_ink.md) ships with Aurora. On Windows it also runs by itself. After [setup](README_FOR_HUMANS.md), open [Cinder](launch_cinder.cmd). Choose **Show** and **Guide**. The transparent layer passes clicks through. Choose **Hide** or press **Esc** in the bar to disarm it.
+
+Try [window-relative pointers](docs/notes/aurora_buddy_window_tracking.md) or open [Orbit Lab](assets/little_buddy/orbit-lab.scene.json) in **Scenes**. In the [20-second lesson](docs/notes/aurora_buddy_rotation_lab.md), Cinder follows a pink station light while three graphs plot the same point. The optional local 3D renderer needs Playwright, Chrome and WebGL2. Cinder can run these commands offline without a model account.
 
 ## Start here
 

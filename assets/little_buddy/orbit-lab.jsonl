@@ -1,0 +1,54 @@
+{"at":0,"line":"s1 sketch 49 48 66"}
+{"at":0,"line":"s2 view -24 19"}
+{"at":0,"line":"s3 rod mast 0 -38 0 0 38 0 3.1 @white"}
+{"at":0,"line":"s4 hoop halo 0 0 0 26 1.2 @mint"}
+{"at":0,"line":"s5 orient halo 90 0 0"}
+{"at":0,"line":"s6 block fin 0 31 0 12 7 8 @sky"}
+{"at":0,"line":"s7 repeat fin 2 z"}
+{"at":0,"line":"s8 ball dock 0 39 0 4 @gold"}
+{"at":0,"line":"s9 repeat dock 2 z"}
+{"at":0,"line":"s10 rod hull 0 0 -11 0 0 11 12 @white"}
+{"at":0,"line":"s11 rod band 0 0 -5 0 0 5 12.6 @ink"}
+{"at":0,"line":"s12 hoop trim 0 0 9 12 1.9 @gold"}
+{"at":0,"line":"s13 ball iris 0 0 10 9 @sky"}
+{"at":0,"line":"s14 rod spar -84 0 0 84 0 0 1.9 @gold"}
+{"at":0,"line":"s15 pivot spar origin"}
+{"at":0,"line":"s16 block frame 51 0 0 55 23 2.5 @white"}
+{"at":0,"line":"s17 block wing 51 0 0 53 21 3.2 @sky"}
+{"at":0,"line":"s18 block rail 51 0 0 53 1.2 3.7 @ink"}
+{"at":0,"line":"s19 block seam 51 0 0 1 22 3.7 @white"}
+{"at":0,"line":"s20 block seam_a 38 0 0 1 22 3.7 @white"}
+{"at":0,"line":"s21 block seam_b 64 0 0 1 22 3.7 @white"}
+{"at":0,"line":"s22 block base 20 0 0 4 8 6 @gold"}
+{"at":0,"line":"s23 ball tip 84 0 0 5 @pink"}
+{"at":0,"line":"s24 repeat frame 2 z"}
+{"at":0,"line":"s25 parent frame spar"}
+{"at":0,"line":"s26 repeat wing 2 z"}
+{"at":0,"line":"s27 parent wing spar"}
+{"at":0,"line":"s28 repeat rail 2 z"}
+{"at":0,"line":"s29 parent rail spar"}
+{"at":0,"line":"s30 repeat seam 2 z"}
+{"at":0,"line":"s31 parent seam spar"}
+{"at":0,"line":"s32 repeat seam_a 2 z"}
+{"at":0,"line":"s33 parent seam_a spar"}
+{"at":0,"line":"s34 repeat seam_b 2 z"}
+{"at":0,"line":"s35 parent seam_b spar"}
+{"at":0,"line":"s36 repeat base 2 z"}
+{"at":0,"line":"s37 parent base spar"}
+{"at":0,"line":"s38 parent tip spar"}
+{"at":0,"line":"s39 fly 16 72"}
+{"at":0,"line":"s40 face happy"}
+{"at":0,"line":"s41 say | Can one moving light draw three different shapes?"}
+{"at":0,"line":"s44 trace tip 10"}
+{"at":1.8,"line":"s42 motor spar z 36"}
+{"at":1.8,"line":"s43 omega all 0 36 0"}
+{"at":1.8,"line":"s45 focus tip"}
+{"at":4,"line":"s46 say | The panels spin around Z. The whole station turns around Y."}
+{"at":8.1,"line":"s47 face curious"}
+{"at":8.1,"line":"s48 say | Follow the pink light. Each graph leaves out one coordinate."}
+{"at":12.1,"line":"s49 pause"}
+{"at":12.1,"line":"s50 say | XY shows a parabola, XZ a circle, and YZ a figure eight."}
+{"at":16,"line":"s51 play"}
+{"at":16,"line":"s52 face happy"}
+{"at":16,"line":"s53 say | Three views of the very same trip."}
+{"at":20}

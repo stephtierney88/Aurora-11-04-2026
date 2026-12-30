@@ -35,16 +35,27 @@ def _file_id(path, *, directory=True):
     return [info.st_dev, info.st_ino]
 
 
-def _read(path):
-    if not 0 < ordinary(path).st_size <= MAX_RECORD_BYTES:
+def _read(path, *, exact=False):
+    """Read a bounded record. Opt-in immutable seals also require canonical bytes."""
+    observed = ordinary(path)
+    if not 0 < observed.st_size <= MAX_RECORD_BYTES:
         raise AgentStorageBlocked('Ownership record size is invalid.')
     with path.open('rb') as stream:
+        if exact:
+            opened = os.fstat(stream.fileno())
+            if not os.path.samestat(observed, opened) or opened.st_nlink != 1:
+                raise AgentStorageBlocked('A sealed record changed ownership or has multiple links.')
         raw = stream.read(MAX_RECORD_BYTES + 1)
     if len(raw) > MAX_RECORD_BYTES:
         raise AgentStorageBlocked('Ownership record exceeds the read bound.')
     value = json.loads(raw, object_pairs_hook=_unique_object)
     if type(value) is not dict:
         raise AgentStorageBlocked('Ownership record must be an object.')
+    if exact:
+        current = ordinary(path)
+        if (not os.path.samestat(opened, current) or current.st_nlink != 1
+                or current.st_size != len(raw) or raw != canonical(value)):
+            raise AgentStorageBlocked('A sealed record changed or has noncanonical bytes.')
     return value
 
 

@@ -1,14 +1,16 @@
-# Aurora roadmap · Preview 388
+# Aurora roadmap · Preview 441
 
-The December 26, 2026 release includes independent Chats, workspace reading, a reviewed single-file edit flow, source-linked context inspection, optional verified recovery archives, and a shared docked or pop-out console.
+The Windows preview includes independent Chats, supervised temporary reviewers, project and conversation context, recovery inspection, reviewed single-file editing and Little Buddy. Cinder can run as a local standalone controller. The portable examples use a separate browser surface. Native Mac support is a separate project.
 
-| Area | Next work | How to tell it works |
+## Current queue
+
+| Area | Next work | What to verify |
 | --- | --- | --- |
-| Temporary reviewers | Create a child Chat from a previewed copy of selected text. Add explicit Run, Stop, expiry and result inspection. | The child only sees its approved material. An interrupted run can be inspected safely without submitting it twice. |
-| Agent workspaces | Give each participant independent focus, selection, virtual pointers and view state. Route subscribed events to that participant. | A pending color choice still applies to the original object when another participant changes selection. Stale edits are detected before commit. |
-| Live cues | Prototype optional overlay markup, gestures and timed poses from selected events. | The local renderer stays responsive during delayed replies. Human dismissal and takeover win. |
-| Recovery and context | Improve long-session continuity, search coverage and provenance. | Original evidence stays reachable, with gaps and delivery uncertainty visible. |
-| Desktop workers | Evaluate isolated environments and explicit control transfer. | Human input, agent input and observations stay bound to the intended environment. |
-| Qualification | Expand keyboard, display scaling, provider endurance and clean-install coverage. | Results identify the environment and workflow actually tested. |
+| [Object tracking](aurora_buddy_window_tracking.md) | Bind a selected object within a moving window. | Verify real mouse pick, scroll, zoom, replacement and foreground loss without guessing a new identity. |
+| Cross-window lesson | Rehearse an explanation and correction on owned offline surfaces. | Check DPI, click-through, timing, stale receipts, Hide and Stop. Keep any supervised provider trial separate. |
+| [Motion](aurora_buddy_rotation_lab.md) | Explore coordinate frames, axis guides and ratio comparisons. | Match the displayed marker to its measured coordinates. Bound the history and keep pause and reduced motion useful. |
+| Optional backdrop | Consider paper, dark and grid boards with independent bounds and scoped listeners. | Retain normal click-through. Keep input interception outside this preview. |
+| Review and recovery | Expand long-session, cancellation and restart checks. | Preserve references to source material. Keep interrupted work visible without silent resubmission. |
+| Shared workspaces | Broaden participant isolation, conflict handling and supervised handoff. | Preserve ownership and reviewed changes. Continue to use one shared admission authority. |
 
-Existing commands, aliases, legacy modes and advanced controls remain supported. The initial reviewer will use the shared sequential model slot. Concurrent execution and multi-file editing require additional work.
+Existing commands, aliases, legacy modes and advanced controls remain available. Qualification of additional displays, providers and isolated desktop environments is ongoing.

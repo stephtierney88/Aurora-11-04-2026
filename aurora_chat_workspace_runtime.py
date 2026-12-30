@@ -13,7 +13,7 @@ from aurora_chat_catalog import ChatCatalog,ChatCatalogBlocked
 from aurora_chat_workspace_policy import workspace_selection,checked_workspace_selection
 from aurora_chat_workspace_lifecycle import ChatWorkspaceTurn,final_answer,MAX_REQUEST_BYTES
 from aurora_chat_workspace_results import WorkspaceDeadlineExpired
-from aurora_direct_files import retain_direct_directory
+from aurora_direct_files import retain_direct_directory, ScopedChecks
 from aurora_direct_runtime import RuntimeDirectTools
 from aurora_execution_history import canonical
 from aurora_message_routes import message_route_intent
@@ -56,6 +56,7 @@ def check_workspace_association(runtime,catalog,service,selection):
 def prepare_workspace_selection(runtime,catalog,chat_id,*,sources,policy,revision,check=lambda:None):
     """Freeze operator declarations/current root identities; no source-content reads."""
     if not isinstance(catalog,ChatCatalog):raise TypeError('Use the existing ChatCatalog owner.')
+    catalog.require_ordinary(chat_id)
     check()
     with catalog._lock:
         catalog.open_inputs(chat_id);scope=dict(catalog_id=catalog._marker['catalog_id'],chat_id=chat_id)
@@ -108,6 +109,7 @@ def run_workspace_edit_input(runtime,catalog,chat_id,entry_id,version,*,timeout=
 def _run_workspace_input(runtime,catalog,chat_id,entry_id,version,*,timeout,edit):
     """Shared sequential consumer; profile chosen by the trusted explicit entry."""
     if not isinstance(catalog,ChatCatalog):raise TypeError('Use the existing ChatCatalog owner.')
+    catalog.require_ordinary(chat_id)
     if type(timeout) not in (int,float) or not math.isfinite(timeout) or not .05<=timeout<=120:raise ValueError('Use timeout .05..120 seconds.')
     if not runtime.MODEL_TURN_LOCK.acquire(blocking=False):raise ChatCatalogBlocked('A model turn already owns the runtime.')
     token=runtime.MODEL_WORK.current();claim=None;turn=None;io_owned=False
@@ -162,12 +164,12 @@ def _run_workspace_input(runtime,catalog,chat_id,entry_id,version,*,timeout,edit
                     if edit:
                         from aurora_chat_workspace_edit import ChatWorkspaceEditTurn
                         binding=channel.workspace_edit_binding(entry_id,version)
-                        claim=channel.claim(entry_id,version,workspace_edit_binding=binding)
-                        turn=ChatWorkspaceEditTurn(history,claim,check=ready)
+                        claim=channel.claim(entry_id,version,workspace_edit_binding=binding,work_token=token)
+                        turn=ChatWorkspaceEditTurn(history,claim,check=ready,work_token=token)
                     else:
                         binding=channel.workspace_binding(entry_id,version)
-                        claim=channel.claim(entry_id,version,workspace_binding=binding)
-                        turn=ChatWorkspaceTurn(history,claim,check=ready)
+                        claim=channel.claim(entry_id,version,workspace_binding=binding,work_token=token)
+                        turn=ChatWorkspaceTurn(history,claim,check=ready,work_token=token)
                     turn.deadline=min(turn.deadline,deadline)
                 requests=[];results=[];verification_bytes=0
                 for number in range(1,policy['limits']['model_requests']+1):
@@ -225,7 +227,8 @@ def _run_workspace_input(runtime,catalog,chat_id,entry_id,version,*,timeout,edit
                         else:
                             delivery=service.run_scoped_read(canonical(admitted['direct_request']),token,
                                 expected_service_id=selection['direct_service_id'],expected_binding_sha256=selection['direct_binding_sha256'],
-                                workspace_identity=selection['workspace_identity'],receipt_identity=selection['receipt_identity'],check_association=current,service_control=control)
+                                workspace_identity=selection['workspace_identity'],receipt_identity=selection['receipt_identity'],
+                                check_association=ScopedChecks(current,turn._check_ancestor),service_control=control)
                             result=turn.publish_result(reference,delivery=delivery,direct_service=service,sanitize=lambda text:sanitizer(text,visible=False))
                             verification_bytes+=next(s['source_bytes'] for s in selection['manifest']['entries'] if s['source_id']==call['arguments']['source_id'])
                         results.append(result)

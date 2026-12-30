@@ -27,6 +27,9 @@ CONTROL_PLANE_PATHS = (
     ROOT / "aurora_worker_scratch.py",
     ROOT / "aurora_worker_scratch_panel.py",
     ROOT / "aurora_environment_lab.py",
+    ROOT / "aurora_environment_canvas.py",
+    ROOT / "aurora_environment_events.py",
+    ROOT / "aurora_environment_sessions.py",
     ROOT / "aurora_environment_worker.py",
     ROOT / "aurora_worker_admission.py",
     ROOT / "aurora_worker_admission_owner.py",
@@ -43,6 +46,17 @@ CONTROL_PLANE_PATHS = (
     ROOT / "aurora_model_job_history.py",
     ROOT / "aurora_agent_storage.py",
     ROOT / "aurora_chat_catalog.py",
+    ROOT / "aurora_chat_worker_material.py",
+    ROOT / "aurora_chat_worker_records.py",
+    ROOT / "aurora_chat_worker_runtime.py",
+    ROOT / "aurora_chat_workers.py",
+    ROOT / "aurora_chat_reviewer_handoff.py",
+    ROOT / "aurora_chat_reviewer_handoff_panel.py",
+    ROOT / "aurora_chat_recovery_overview.py",
+    ROOT / "aurora_chat_recovery_panel.py",
+    ROOT / "aurora_chat_recovery_target_panel.py",
+    ROOT / "aurora_chat_reviewer_panel.py",
+    ROOT / "aurora_chat_reviewer_material_panel.py",
     ROOT / "aurora_chat_settings.py",
     ROOT / "aurora_chat_inputs.py",
     ROOT / "aurora_chat_reader_policy.py",
@@ -70,9 +84,101 @@ CONTROL_PLANE_PATHS = (
     ROOT / "aurora_chat_console_panel.py",
     ROOT / "aurora_chat_console_views.py",
     ROOT / "aurora_avatar_preview.py",
+    ROOT / "aurora_buddy.py",
+    ROOT / "aurora_buddy_audio.py",
+    ROOT / "aurora_buddy_bubble.py",
+    ROOT / "aurora_buddy_feed.py",
+    ROOT / "aurora_buddy_direct.py",
+    ROOT / "aurora_buddy_card.py",
+    ROOT / "aurora_buddy_recording.py",
+    ROOT / "aurora_buddy_targets.py",
+    ROOT / "aurora_buddy_dom.py",
+    ROOT / "aurora_buddy_dom_practice.py",
+    ROOT / "aurora_buddy_guide.py",
+    ROOT / "aurora_buddy_correction.py",
+    ROOT / "aurora_buddy_correction_card.py",
+    ROOT / "aurora_buddy_overlay_check.py",
+    ROOT / "aurora_buddy_overlay_marker.py",
+    ROOT / "aurora_buddy_overlay_scene.py",
+    ROOT / "aurora_buddy_point_trial.py",
+    ROOT / "aurora_buddy_focus.py",
+    ROOT / "aurora_buddy_stage.py",
+    ROOT / "aurora_buddy_lesson.py",
+    ROOT / "aurora_buddy_lesson_controls.py",
+    ROOT / "aurora_buddy_tour.py",
+    ROOT / "aurora_buddy_tour_export.py",
+    ROOT / "aurora_buddy_harbor.py",
+    ROOT / "aurora_buddy_live_tour.py",
+    ROOT / "aurora_buddy_show.py",
+    ROOT / "aurora_buddy_desktop.py",
+    ROOT / "aurora_buddy_pet.py",
+    ROOT / "aurora_buddy_live_ink.py",
+    ROOT / "aurora_buddy_window.py",
+    ROOT / "aurora_buddy_window_win32.py",
+    ROOT / "aurora_buddy_projection.py",
+    ROOT / "aurora_buddy_ink_layers.py",
+    ROOT / "aurora_buddy_ink_guide.py",
+    ROOT / "aurora_buddy_ink_entry.py",
+    ROOT / "aurora_buddy_ink_edits.py",
+    ROOT / "aurora_buddy_ink_links.py",
+    ROOT / "aurora_buddy_ink_follow.py",
+    ROOT / "aurora_buddy_ink_parts.py",
+    ROOT / "aurora_buddy_ink_map.py",
+    ROOT / "aurora_buddy_ink_panel.py",
+    ROOT / "aurora_buddy_ink_render.py",
+    ROOT / "aurora_buddy_ink_cues.py",
+    ROOT / "aurora_buddy_scene_file.py",
+    ROOT / "aurora_buddy_scene_snapshot.py",
+    ROOT / "aurora_buddy_scene_player.py",
+    ROOT / "aurora_buddy_scene_panel.py",
+    ROOT / "aurora_buddy_ink_bar.py",
+    ROOT / "aurora_buddy_alpha.py",
+    ROOT / "aurora_buddy_turbine.py",
+    ROOT / "aurora_buddy_solids.py",
+    ROOT / "aurora_buddy_motion3d.py",
+    ROOT / "aurora_buddy_water.py",
+    ROOT / "aurora_buddy_vision.py",
+    ROOT / "aurora_buddy_visual_scene.py",
+    ROOT / "aurora_buddy_visual_practice.py",
+    ROOT / "aurora_buddy_visual_panel.py",
+    ROOT / "aurora_buddy_uia.py",
+    ROOT / "aurora_buddy_uia_practice.py",
+    ROOT / "aurora_buddy_uia_reader.py",
+    ROOT / "aurora_buddy_win32.py",
+    ROOT / "aurora_buddy_tracking.py",
+    ROOT / "aurora_buddy_playback.py",
+    ROOT / "aurora_buddy_link.py",
+    ROOT / "aurora_buddy_panel.py",
+    ROOT / "aurora_buddy_speech.py",
+    ROOT / "aurora_little_buddy.py",
+    ROOT / "aurora_avatar_state.py",
+    ROOT / "aurora_avatar_gestures.py",
+    ROOT / "aurora_avatar_effects.py",
+    ROOT / "aurora_avatar_guidance.py",
+    ROOT / "aurora_avatar_motion.py",
+    ROOT / "aurora_avatar_cast.py",
+    ROOT / "aurora_avatar_phantom.py",
+    ROOT / "aurora_avatar_ink.py",
+    ROOT / "aurora_avatar_raster.py",
+    ROOT / "aurora_avatar_markup.py",
+    ROOT / "aurora_avatar_markup_view.py",
+    ROOT / "aurora_avatar_pixel_owl.py",
+    ROOT / "aurora_avatar_markup_panel.py",
+    ROOT / "aurora_avatar_canvas_panel.py",
+    ROOT / "aurora_avatar_lab_controls.py",
+    ROOT / "aurora_avatar_scene_panel.py",
+    ROOT / "aurora_avatar_scene.py",
     ROOT / "aurora_chat_context.py",
     ROOT / "aurora_chat_context_projection.py",
     ROOT / "aurora_chat_context_preview.py",
+    ROOT / "aurora_chat_context_sharing.py",
+    ROOT / "aurora_chat_project_shelves.py",
+    ROOT / "aurora_chat_project_references.py",
+    ROOT / "aurora_chat_project_copy.py",
+    ROOT / "aurora_chat_project_panel.py",
+    ROOT / "aurora_chat_project_editor.py",
+    ROOT / "aurora_chat_project_views.py",
+    ROOT / "aurora_chat_context_sharing_panel.py",
     ROOT / "aurora_chat_context_preview_panel.py",
     ROOT / "aurora_support.py",
     ROOT / "aurora_support_panel.py",
@@ -283,8 +389,8 @@ def scoped_nodes(node: ast.AST) -> Iterable[ast.AST]:
         pending.extend(reversed(list(ast.iter_child_nodes(child))))
 
 
-def iter_calls(node: ast.AST) -> Iterable[str]:
-    for child in scoped_nodes(node):
+def iter_calls(node: ast.AST, *, nodes=None) -> Iterable[str]:
+    for child in scoped_nodes(node) if nodes is None else nodes:
         if isinstance(child, ast.Call):
             func = child.func
             if isinstance(func, ast.Name):
@@ -377,12 +483,12 @@ def signature_truncated(node):
     return any(value is not None and len(' '.join(ast.unparse(value).strip().split()))>120 for value in values)
 
 
-def infer_return_style(node: ast.AST) -> tuple[str, bool]:
+def infer_return_style(node: ast.AST, *, nodes=None) -> tuple[str, bool]:
     if isinstance(node, ast.ClassDef):
         return "class", False
     if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         return "unknown", False
-    own_nodes=list(scoped_nodes(node))
+    own_nodes = list(scoped_nodes(node)) if nodes is None else nodes
     returns = [child for child in own_nodes if isinstance(child, ast.Return)]
     value_returns = [
         child for child in returns
@@ -464,8 +570,9 @@ def classify_ui(name: str) -> str:
     return "Other"
 
 
-def collect_symbols(path: Path, classifier) -> list[Symbol]:
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+def collect_symbols(path: Path, classifier, *, tree=None) -> list[Symbol]:
+    if tree is None:
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     symbols: list[Symbol] = []
 
     def add_symbol(node: ast.AST, kind: str, container: str = "") -> str:
@@ -473,6 +580,9 @@ def collect_symbols(path: Path, classifier) -> list[Symbol]:
             return
         simple_name = node.name
         qualname = f"{container}.{simple_name}" if container else simple_name
+        # Reuse a single bounded body walk for calls, returns and local names.
+        # No parse tree or symbol state survives the source file.
+        body = [] if isinstance(node, ast.ClassDef) else list(scoped_nodes(node))
         if isinstance(node, ast.ClassDef):
             calls = []
             args = []
@@ -480,10 +590,10 @@ def collect_symbols(path: Path, classifier) -> list[Symbol]:
             return_style = "class"
             yields_value = False
         else:
-            calls = sorted(set(iter_calls(node)))
+            calls = sorted(set(iter_calls(node, nodes=body)))
             args = build_arg_rows(node)
             return_annotation = safe_unparse(getattr(node, "returns", None))
-            return_style, yields_value = infer_return_style(node)
+            return_style, yields_value = infer_return_style(node, nodes=body)
         domain = classifier(simple_name)
         symbols.append(
             Symbol(
@@ -503,9 +613,9 @@ def collect_symbols(path: Path, classifier) -> list[Symbol]:
                 side_effect_hints=infer_side_effect_hints(simple_name, calls, domain),
                 signature_truncated=signature_truncated(node),
                 shadowed_names=({a['name'] for a in args} | {
-                    child.id for child in scoped_nodes(node)
+                    child.id for child in body
                     if isinstance(child,ast.Name) and isinstance(child.ctx,ast.Store)
-                } | {a.asname or a.name.split('.')[0] for child in scoped_nodes(node)
+                } | {a.asname or a.name.split('.')[0] for child in body
                      if isinstance(child,(ast.Import,ast.ImportFrom)) for a in child.names}) if args or not isinstance(node,ast.ClassDef) else set(),
             )
         )
@@ -517,23 +627,28 @@ def collect_symbols(path: Path, classifier) -> list[Symbol]:
             qualname=add_symbol(node,'class' if is_class else 'method' if owner=='class' else 'function',container)
             for child in node.body:visit(child,qualname if is_class else qualname+'.<locals>','class' if is_class else 'function')
         else:
-            for child in ast.iter_child_nodes(node):visit(child,container,owner)
+            # Named definitions are statements. Calls, literals and expressions are
+            # already handled by scoped_nodes and cannot contain a def or class.
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, (ast.stmt, ast.ExceptHandler, ast.match_case)):
+                    visit(child,container,owner)
     visit(tree)
 
     return symbols
 
 
-def parse_command_dispatch(path: Path) -> dict[str, str]:
+def parse_command_dispatch(path: Path, *, tree=None) -> dict[str, str]:
     from aurora_command_catalog import parse_dispatch
-    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+    if tree is None:
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     dispatch = parse_dispatch(tree, "command_dispatch")
     dispatch.update({"pyag:" + name: handler for name, handler in parse_dispatch(tree, "pyautogui_dispatch").items()})
     return dispatch
 
 
-def attach_runtime_command_bindings(symbols: list[Symbol]) -> None:
+def attach_runtime_command_bindings(symbols: list[Symbol], *, tree=None) -> None:
     commands_by_handler: dict[str, list[str]] = defaultdict(list)
-    for command_name, handler_name in parse_command_dispatch(RUNTIME_PATH).items():
+    for command_name, handler_name in parse_command_dispatch(RUNTIME_PATH, tree=tree).items():
         commands_by_handler[handler_name].append(command_name)
     for symbol in symbols:
         symbol.commands = sorted(commands_by_handler.get(symbol.simple_name, []))
@@ -715,13 +830,15 @@ def call_tree_lines(
     return "\n".join(lines) + "\n"
 
 
-def generate_maps() -> None:
+def generate_maps(*, runtime_tree=None) -> None:
     RUNTIME_REF_DIR.mkdir(parents=True, exist_ok=True)
     UI_REF_DIR.mkdir(parents=True, exist_ok=True)
 
-    runtime_symbols = collect_symbols(RUNTIME_PATH, classify_runtime)
+    if runtime_tree is None:
+        runtime_tree = ast.parse(RUNTIME_PATH.read_text(encoding="utf-8-sig"))
+    runtime_symbols = collect_symbols(RUNTIME_PATH, classify_runtime, tree=runtime_tree)
     ui_symbols = collect_symbols(UI_PATH, classify_ui)
-    attach_runtime_command_bindings(runtime_symbols)
+    attach_runtime_command_bindings(runtime_symbols, tree=runtime_tree)
 
     write_index(RUNTIME_OUTPUTS[0], runtime_symbols)
     write_grouped_map(RUNTIME_OUTPUTS[1], "Aurora 2 Runtime Generated Map", runtime_symbols)

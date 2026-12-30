@@ -41,6 +41,7 @@ class ChatResponses:
     def prepare(self, payload, context, value, credential):
         """Reserve a request only on the same route, context and accepted prefix."""
         self._ensure()
+        self.history.catalog._authorize_chat(self.history.chat_id, 'responses')
         effective={key:item['value'] for key,item in value['plan']['effective'].items()}
         if effective['auth.mode']!='api_key':
             raise ValueError('Scoped retained Responses requires explicit API auth; subscription stays on Chat Completions. No fallback.')
@@ -74,6 +75,7 @@ class ChatResponses:
         with self.history.catalog._lock:
             if check:check()
             before=self.snapshot()
+            self.history.catalog._authorize_chat(self.history.chat_id, 'responses')
             if before['version']!=expected_version:raise ValueError('Chat Responses changed; inspect its current version.')
             if before['session']['status']=='in_flight':raise ResponsesReasoningError('Cancel and wait for the active turn before reset.')
             if before['session']['completion_uncertain'] and not acknowledge_uncertain:

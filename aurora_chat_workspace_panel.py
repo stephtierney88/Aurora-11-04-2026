@@ -33,6 +33,8 @@ class ChatWorkspacePane(ttk.Frame):
         self.app=app;self.preferences=app.ui_preferences;self.scale=ui_scale(self)
         self.client=client or RecoveryReceiptClient(root or Path(__file__).resolve().parent,app.send_raw)
         self.owner=None;self.rows={};self.selected=None;self.plan=None;self.context=None;self.shelf_view=None
+        self.recovery_view=None
+        self.reviewer_views={}
         self.pending=None;self._after=None;self._closed=False;self.offset=0;self.total=0
         self.status=tk.StringVar(value='Refresh status to connect to the running controller. Nothing opens automatically.')
         self.location=tk.StringVar();self.title=tk.StringVar();self.mode=tk.StringVar(value=self.preferences.get('chat_browser_mode','Chats'))
@@ -76,6 +78,8 @@ class ChatWorkspacePane(ttk.Frame):
         title=ttk.Label(self.main,textvariable=self.selected_title,style='CardTitle.TLabel');title.pack(fill='x');bind_label_wrap(title)
         actions=FlowBar(self.main);actions.pack(fill='x',pady=6)
         self.inspect_button=actions.add(ttk.Button(actions,text='Inspect selected',command=self.inspect_selected))
+        self.reviewers_button=actions.add(ttk.Button(actions,text='Reviewers…',command=self.open_reviewers))
+        self.recovery_button=actions.add(ttk.Button(actions,text='Restart overview…',command=self.open_recovery))
         self.pin_button=actions.add(ttk.Button(actions,text='Pin / unpin',command=self.pin_selected))
         self.legacy_button=actions.add(ttk.Button(actions,text='Legacy conversation',command=lambda:app.show_tab('Conversation')))
         notice=ttk.Label(self.main,text='Actions target the selected Chat. The legacy conversation and its composer remain separate.',style='Muted.TLabel',justify='left')
@@ -124,6 +128,52 @@ class ChatWorkspacePane(ttk.Frame):
         if hasattr(self,'context_editor'):self.context_editor.controls()
         if hasattr(self,'console'):self.console.controls()
         if self.shelf_view is not None:self.shelf_view.controls()
+        self.recovery_button.configure(state='normal' if idle and self.recovery_available() else 'disabled')
+        if self.recovery_view is not None:self.recovery_view.controls()
+        self.reviewers_button.configure(state='normal' if self.reviewers_available() else 'disabled')
+        for window in list(self.reviewer_views.values()):window.controls()
+
+    def managed(self):
+        return self.rows.get(self.selected,{}).get('managed_reviewer')
+
+    def reviewers_available(self):
+        row=self.rows.get(self.selected,{})
+        return bool(not self._closed and self.owner and self.owner.get('owner_id') and
+            not self.owner.get('owner_faulted') and 'temporary_reviewer_run' in self.owner.get('capabilities',[]) and
+            (row.get('status')=='created' or self.managed()))
+
+    def open_reviewers(self, *, client=None, stop_client=None):
+        if not self.reviewers_available():return None
+        from aurora_chat_reviewer_panel import ReviewerWindow
+        managed=self.managed()
+        parent=managed['parent_id'] if managed else self.selected
+        window=self.reviewer_views.get(parent)
+        if window is not None and not window.current():
+            window.destroy()
+            window=None
+        if window is None:
+            window=ReviewerWindow(self,parent,client=client,stop_client=stop_client)
+            self.reviewer_views[parent]=window
+        window.deiconify()
+        window.lift()
+        if managed and not window.pending:
+            window.selected=window.answer=None
+            window.tabs.select(window.reviews)
+            window.submit('reviewer_status',worker_id=managed['worker_id'])
+        return window
+
+    def recovery_available(self):
+        return bool(not self._closed and self.owner and self.owner.get('owner_id') and
+            not self.owner.get('owner_faulted') and 'recovery_overview' in self.owner.get('capabilities',[]) and
+            self.rows.get(self.selected,{}).get('status')=='created' and not self.managed())
+
+    def open_recovery(self):
+        if self.pending or not self.recovery_available():return None
+        from aurora_chat_recovery_panel import ChatRecoveryWindow
+        if self.recovery_view is not None and not self.recovery_view.current():self.recovery_view.destroy()
+        if self.recovery_view is None:self.recovery_view=ChatRecoveryWindow(self)
+        self.recovery_view.deiconify();self.recovery_view.lift()
+        return self.recovery_view
 
     def context_preview_available(self):
         return bool(not self._closed and self.owner and not self.owner.get('owner_faulted')
@@ -149,6 +199,11 @@ class ChatWorkspacePane(ttk.Frame):
 
     def submit(self,action,*,_scope=None,_callback=None,_key=None,**fields):
         if self._closed or self.pending:return False
+        row=self.rows.get(fields.get('chat_id'),{})
+        if row.get('managed_reviewer') and action not in ('inputs','context','read_original','history','reader_status','responses',
+                                                         'inspect_context_save','inspect_preferences_save','preferences'):
+            self.status.set('This temporary Chat is read-only here. Open Reviewers for its frozen plan and controls.')
+            return False
         if not self.available():
             self.owner=None;self.status.set('Runtime unavailable or stale. Start a paused runtime, then Refresh status. No command queued.');self.controls();return False
         try:
@@ -161,7 +216,8 @@ class ChatWorkspacePane(ttk.Frame):
         self.pending=dict(action=action,fields=deepcopy(fields),ids=ids,scope=deepcopy(_scope),callback=_callback,key=_key)
         try:
             if action in ('run_reader','run_workspace','run_edit'):self.client.start(command,receipt_timeout=135)
-            elif action in ('browse_workspace','discover_workspace','prepare_edit','preview_edit','apply_edit'):self.client.start(command,receipt_timeout=45)
+            elif action in ('browse_workspace','discover_workspace','prepare_edit','preview_edit','apply_edit','project_shelf','preview_project_shelf',
+                            'save_project_shelf','preview_project_copy','apply_project_copy'):self.client.start(command,receipt_timeout=45)
             elif action=='run':self.client.start(command,receipt_timeout=fields['timeout']+15)
             else:self.client.start(command)
             self.status.set('Waiting for '+action+' receipt.'+(' One exact input may be running.' if action in ('run','run_reader','run_workspace','run_edit') else ' No inference is started by this command.'))
@@ -234,6 +290,10 @@ class ChatWorkspacePane(ttk.Frame):
 
     def inspect_selected(self):
         if self.selected in self.rows:
+            if self.managed():return self.open_reviewers()
+            if not self.rows[self.selected].get('metadata'):
+                self.status.set('Chat setup is incomplete. Inspect the catalog receipts before continuing.')
+                return
             self.tabs.select(self.detail_tab);self.submit('plan',chat_id=self.selected,request_overrides={})
 
     def pinned(self):
@@ -252,20 +312,27 @@ class ChatWorkspacePane(ttk.Frame):
 
     def render_tree(self):
         self.preferences['chat_browser_mode']=self.mode.get()
-        expanded={item for item in self.tree.get_children() if self.tree.item(item,'open')}
+        expanded={item for item in self.rows if self.tree.exists(item) and self.tree.item(item,'open')}
         self.tree.delete(*self.tree.get_children());self.pins.delete(*self.pins.get_children())
         for chat,row in self.rows.items():
-            title=row.get('metadata',{}).get('title') or chat
-            self.tree.insert('','end',iid=chat,text=title,open=chat in expanded)
+            metadata=row.get('metadata') or {}
+            title=metadata.get('title') or 'Unconfirmed · '+chat[-8:]
+            parent=''
+            if row.get('managed_reviewer'):
+                title='Temporary · '+title
+                target=row['managed_reviewer']['parent_id']
+                if self.tree.exists(target):parent=target
+            self.tree.insert(parent,'end',iid=chat,text=title,open=chat in expanded)
             if chat in self.pinned():self.pins.insert('','end',iid=chat,text=title)
-            metadata=row.get('metadata',{})
             if self.mode.get()=='Files':
                 for slot in metadata.get('slots',{}):self.tree.insert(chat,'end',iid=chat+'|slot|'+slot,text=slot+' · storage location')
                 if chat==self.selected and self.context:
                     for index,ref in enumerate(self.context['config']['references']):
                         self.tree.insert(chat,'end',iid=chat+'|ref|'+str(index),text=ref['label']+' · saved text')
             else:self.tree.insert(chat,'end',iid=chat+'|info',text='Location / route / context')
-        if self.selected in self.rows:self.tree.selection_set(self.selected)
+        if self.selected in self.rows:
+            self.tree.selection_set(self.selected)
+            if self.managed():self.tree.see(self.selected)
         self.page_text.set(f'{self.offset+1 if self.rows else 0}–{self.offset+len(self.rows)} of {self.total} Chats; pins show this page')
 
     def select_pin(self,_event=None):
@@ -284,8 +351,12 @@ class ChatWorkspacePane(ttk.Frame):
     def render_detail(self,item=None):
         row=self.rows.get(self.selected);lines=['Select a Chat to inspect its location, effective route and saved reference text.']
         if row:
-            meta=row.get('metadata',{});self.selected_title.set(meta.get('title') or self.selected)
+            meta=row.get('metadata') or {}
+            self.selected_title.set(('Temporary · ' if self.managed() else '')+(meta.get('title') or 'Unconfirmed · '+self.selected[-8:]))
             lines=[meta.get('title') or self.selected,'Chat: '+self.selected,'Location: '+str(meta.get('root','unknown'))]
+            if self.managed():
+                lines+=['This child retains its original evidence. Use Reviewers for Run, Stop and answers.',
+                        'Parent Chat '+self.managed()['parent_id']]
             if not self.owner:lines+=['Historical selection — Refresh status before use.']
             if self.plan:
                 effective=self.plan['effective'];route=effective['auth.mode']
@@ -323,7 +394,11 @@ class ChatWorkspacePane(ttk.Frame):
         return self.console_views.focus()
 
     def destroy(self):
+        for window in list(self.reviewer_views.values()):window.destroy()
+        if self.context_editor.project_window is not None:self.context_editor.project_window.destroy()
+        if self.context_editor.copy_window is not None:self.context_editor.copy_window.destroy()
         if self.shelf_view is not None:self.shelf_view.destroy()
+        if self.recovery_view is not None:self.recovery_view.destroy()
         if hasattr(self,'console_views'):self.console_views.close()
         super().destroy()
 

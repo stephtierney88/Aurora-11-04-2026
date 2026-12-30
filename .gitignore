@@ -35,3 +35,16 @@ __pycache__/
 !/aurora_portal_spinner.png
 !/aurora_flow_emblem.png
 !/aurora_openai_signin_reference.png
+*.wav
+!/assets/little_buddy/done.wav
+!/assets/little_buddy/earth-moon-dscovr.png
+!/assets/little_buddy/got_it.wav
+!/assets/little_buddy/here.wav
+!/assets/little_buddy/hey.wav
+!/assets/little_buddy/hmm.wav
+!/assets/little_buddy/look.wav
+!/assets/little_buddy/nice.wav
+!/assets/little_buddy/one_sec.wav
+!/assets/little_buddy/oops.wav
+!/assets/little_buddy/orrery.png
+!/assets/little_buddy/your_turn.wav

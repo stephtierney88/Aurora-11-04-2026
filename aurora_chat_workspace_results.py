@@ -236,9 +236,12 @@ class ChatWorkspaceResults:
     cancellation/association check, not a model argument. History owns all durable
     counters; this object owns one deadline/head and cannot restore an old attempt.
     """
-    def __init__(self,history,entry_id,version,*,check,clock=time.monotonic,edit=False):
+    def __init__(self,history,entry_id,version,*,check,clock=time.monotonic,edit=False,work_token=None):
         from aurora_chat_history import ChatHistory
+        from aurora_runtime_work import WorkToken
         if not isinstance(history,ChatHistory) or not callable(check):raise TypeError('Existing history and trusted check required.')
+        if work_token is not None and not isinstance(work_token,WorkToken):raise TypeError('Expected the active work token.')
+        self._work_token=work_token
         self.history=history;self.check=check;self.clock=clock;self.closed=False;self.failed=False;self.publishing=False
         self.entry_id=entry_id;self.version=version
         with history.catalog._lock:
@@ -257,31 +260,58 @@ class ChatWorkspaceResults:
             self.deadline=clock()+value['workspace_task']['selection']['policy']['limits']['deadline_seconds']
             self.head=history._load()['head_hash']
 
-    def _input_row(self):
-        row=self.channel._row(self.entry_id,self.version)
+    def _input_after_history(self):
+        row=self.channel._row_after_history(self.history,self.entry_id,self.version)
         if row['phase'] not in {'queued','claimed','preparing','prepared','submitted'}:
             raise ChatCatalogBlocked('Workspace input is no longer active.')
         return row
 
-    def _ready(self):
+    def _check_ancestor(self):
+        """Cancellation, current permissions and deadline during metadata walks."""
+        if (self.closed or self.failed or self.history.closed or self.history.faulted
+                or self.channel.closed or self.channel.faulted):
+            raise ChatCatalogBlocked('Publisher closed/failed; inspect saved evidence.')
+        self.check()
+        self._check_limit()
+
+    def _check_limit(self):
+        """Sample cancellation and time without rerunning an operator callback."""
         if self.closed or self.failed:raise ChatCatalogBlocked('Publisher closed/failed; inspect saved evidence.')
-        self.check();row=self._input_row();value=json.loads(row['text'])
-        if canonical(workspace_attempt(self.history.scope,value,row,self.channel._recovery.epoch))!=self.binding:
-            raise ChatCatalogBlocked('Workspace association changed.')
+        if self._work_token is not None:self._work_token.check()
         if self.clock()>=self.deadline:raise WorkspaceDeadlineExpired('Workspace publication deadline expired.')
-        state=self.history._load()
-        if state['head_hash']!=self.head:raise ChatCatalogBlocked('History changed outside this publisher.')
-        return state
+
+    def _ready(self, *, check_only=False, absent_event_id=None):
+        if self.closed or self.failed:raise ChatCatalogBlocked('Publisher closed/failed; inspect saved evidence.')
+        self.check()
+        self._check_limit()
+        with self.history.catalog._lock:
+            # Both reads fully refresh the catalog. Check the input lease, version
+            # and claim in the same critical section, with no intervening callback.
+            state=None
+            if check_only:
+                matches=self.history._matches_head(self.head, absent_event_id=absent_event_id)
+            else:
+                state=self.history._load()
+                matches=state['head_hash']==self.head
+            if not matches:raise ChatCatalogBlocked('History changed outside this publisher.')
+            row=self._input_after_history();value=json.loads(row['text'])
+            if canonical(workspace_attempt(self.history.scope,value,row,self.channel._recovery.epoch))!=self.binding:
+                raise ChatCatalogBlocked('Workspace association changed.')
+            self._check_limit()
+            return state
 
     def check_current(self):
-        with self.history.catalog._lock:self._ready()
+        with self.history.catalog._lock:self._ready(check_only=True)
 
     def _publish(self,kind,fields,key,operation):
         from aurora_chat_history import SCHEMA
         state=self._ready()
         try:
             receipt=self.history._publish_event(state,kind,dict(schema=SCHEMA,scope=self.history.scope,**fields),key,operation)
-            self.head=self.history._load()['head_hash'];return receipt
+            # A fresh receipt is the verified tail from _publish_event's full
+            # readback. Never adopt an unrelated later append as our own head.
+            if not receipt['duplicate']:self.head=receipt['event_hash']
+            return receipt
         except BaseException:self.failed=True;raise
 
     def record_response(self,request_id,request_sha256,content):
@@ -350,18 +380,19 @@ class ChatWorkspaceResults:
             from aurora_direct_runtime import RuntimeDirectTools
             selection=task['selection']
             if not isinstance(direct_service,RuntimeDirectTools) or not callable(sanitize):raise TypeError('Selected service and trusted sanitizer required.')
-            def current_service():
-                self.check_current();status=direct_service.status()
+            def current_service(probe=self.check_current):
+                probe();status=direct_service.status()
                 if (direct_service.closed or status['service_id']!=selection['direct_service_id']
                         or _sha(canonical(status['binding']))!=selection['direct_binding_sha256']
                         or str(direct_service.directory)!=selection['receipt_root'] or direct_service.commands is None
                         or not direct_service.owner.summary()['accepting']
                         or direct_service.commands.routes.binding(status['binding']['agent_id'])!=selection['direct_binding']):
                     raise ValueError('Selected direct service changed.')
-            from aurora_direct_files import retain_direct_directory
+            from aurora_direct_files import retain_direct_directory,ScopedChecks
+            probes=ScopedChecks(current_service,lambda:current_service(self._check_ancestor))
             current_service()
-            leases.enter_context(retain_direct_directory(selection['receipt_root'],expected_identity=selection['receipt_identity'],check=current_service))
-            leases.enter_context(retain_direct_directory(selection['direct_binding']['workspace_root'],expected_identity=selection['workspace_identity'],check=current_service))
+            leases.enter_context(retain_direct_directory(selection['receipt_root'],expected_identity=selection['receipt_identity'],check=probes))
+            leases.enter_context(retain_direct_directory(selection['direct_binding']['workspace_root'],expected_identity=selection['workspace_identity'],check=probes))
             if (type(delivery) is not dict or set(delivery)!={'receipt','output','output_destination','durable_chat_publication'}
                     or delivery['output_destination']!='scoped_caller_only' or delivery['durable_chat_publication'] is not False
                     or type(delivery['output']) is not bytes):raise ValueError('Exact scoped output unavailable; preserve gap.')

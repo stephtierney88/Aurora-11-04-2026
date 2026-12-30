@@ -11,6 +11,7 @@ from aurora_chat_catalog import ChatCatalogBlocked
 from aurora_chat_edit_application_history import (completed_candidate,admission_identity,verified_outcome,INTENT,RESULT)
 from aurora_chat_workspace_runtime import prepare_workspace_selection,check_workspace_association,_selected_service
 from aurora_direct_edit_scope import inspect_record
+from aurora_direct_files import ScopedChecks
 from aurora_direct_write_guard import target_key
 from aurora_execution_history import canonical
 
@@ -33,39 +34,67 @@ class ChatEditApplications:
     def __init__(self,runtime,catalog,*,clock=time.monotonic):
         self.runtime=runtime;self.catalog=catalog;self.clock=clock;self.previews=OrderedDict();self.closed=False
 
-    def close(self):self.closed=True;self.previews.clear()
+    def close(self):
+        with self.catalog._lock:
+            self.closed=True
+            self.previews.clear()
 
-    def _permission(self,execute=False):
+    def _operator(self,execute):
         if self.closed or not self.runtime.is_operator_authorized():raise ValueError('Current operator/catalog owner required.')
         if execute:self.runtime.require_runtime_setting_unlocked('execution','Edit Preview/Apply')
-        self.catalog._refresh()
+
+    def _permission(self,execute=False):
+        self._operator(execute)
+        with self.catalog._lock:
+            self.catalog._refresh()
 
     def _capture(self,chat,reference):
         self._permission()
         with self.catalog._lock:
+            self.catalog._authorize_chat(chat, 'edit')
             history=self.catalog.open_history(chat);state=history._load()
             event,selection,plan=completed_candidate(state,history.scope,reference)
             return history,deepcopy(event),deepcopy(selection),plan,state['head_hash']
 
-    def _check(self,ticket):
-        self._permission(True)
+    def _check_owner(self,ticket):
+        self._operator(True)
+        if ticket['history'].catalog is not self.catalog:
+            raise ChatCatalogBlocked('Review history owner changed.')
+        if ticket['history'].closed or ticket['history'].faulted:
+            raise ChatCatalogBlocked('Review history owner closed/faulted.')
         if not ticket['used'] and self.clock()>=ticket['expires']:raise ValueError('Preview expired; review again.')
         service=ticket['service']
         check_workspace_association(self.runtime,self.catalog,service,ticket['selection'])
         if service.disk_only!=ticket['effective_disk_only'] or service.commands is not None and service.commands.disk_only_writes!=ticket['effective_disk_only']:
             raise ValueError('Effective editor policy changed; review again.')
+
+    def _check(self,ticket):
+        self._check_owner(ticket)
+        # History always refreshes this exact catalog under lock.
         with self.catalog._lock:
-            state=ticket['history']._load()
-            if state['head_hash']!=ticket['head']:raise ChatCatalogBlocked('History changed since this review; no late application.')
+            if not ticket['history']._matches_head(ticket['head']):
+                raise ChatCatalogBlocked('History changed since this review; no late application.')
+
+    def _checks(self,ticket,check,token):
+        def current():
+            token.check();check();self._check(ticket);token.check()
+        def ancestor():
+            token.check();check();self._check_owner(ticket);token.check()
+        return ScopedChecks(current,ancestor)
 
     def _ticket(self,preview_id,review_sha256=None):
-        ticket=self.previews.get(preview_id)
-        if ticket is None or self.clock()>=ticket['expires']:raise ValueError('Preview unavailable or expired; no permission restored.')
-        if review_sha256 is not None and ticket['view']['review_sha256']!=review_sha256:raise ValueError('Exact preview digest required.')
-        return ticket
+        with self.catalog._lock:
+            now=self.clock()
+            ticket=self.previews.get(preview_id)
+            if self.closed or ticket is None or now>=ticket['expires']:
+                raise ValueError('Preview unavailable or expired; no permission restored.')
+            if review_sha256 is not None and ticket['view']['review_sha256']!=review_sha256:
+                raise ValueError('Exact preview digest required.')
+            return ticket
 
     def preview(self,chat,reference,*,editor_policy,check=lambda:None):
-        self._permission(True);check()
+        token=self.runtime.COMMAND_WORK.current()
+        self._permission(True);check();token.check()
         if editor_policy not in ('unknown','disk_only_authorized'):raise ValueError('Choose unknown or explicit disk-only policy.')
         history,event,old,plan,head=self._capture(chat,reference);candidate=event['payload']['candidate'];service=_selected_service(self.runtime)
         # Inspect before any target read: repeats after commit never reread or mutate.
@@ -76,8 +105,9 @@ class ChatEditApplications:
             if canonical(prepared[field])!=canonical(old[field]):raise ValueError('Selected policy/root changed; no silent proposal rebind.')
         ticket=dict(history=history,event=event,original_selection=old,selection=prepared,plan=plan,service=service,head=head,
             expires=self.clock()+300,effective_disk_only=service.disk_only,editor_policy=editor_policy,used=False)
-        def current():check();self._check(ticket)
-        observed=service.run_scoped_edit(canonical(candidate['direct_request']),self.runtime.COMMAND_WORK.current(),
+        current=self._checks(ticket,check,token)
+        token.check()
+        observed=service.run_scoped_edit(canonical(candidate['direct_request']),token,
             selection=prepared,target_identity=candidate['target_identity'],source_bytes=candidate['before_bytes'],check_association=current,
             service_control=self.runtime.service_runtime_control_during_model_wait)
         current();before=observed['before'];after=candidate['proposal']['replacement_text']
@@ -94,14 +124,19 @@ class ChatEditApplications:
             no_change=candidate['status']=='no_change',application_available=editor_policy=='disk_only_authorized' and service.disk_only and candidate['status']!='no_change',
             preview_available=True,write_dispatched=False)
         view['review_sha256']=_sha(view);ticket.update(view=view,sections=dict(before=before,after=after,diff=diff))
-        for key in list(self.previews):
-            if self.clock()>=self.previews[key]['expires']:del self.previews[key]
-        while len(self.previews)>=16:self.previews.popitem(last=False)
-        self.previews[preview_id]=ticket
+        with self.catalog._lock:
+            now=self.clock()
+            token.check()
+            if self.closed or now>=ticket['expires']:
+                raise ValueError('Review closed or expired during preview; review again.')
+            for key in list(self.previews):
+                if now>=self.previews[key]['expires']:del self.previews[key]
+            while len(self.previews)>=16:self.previews.popitem(last=False)
+            self.previews[preview_id]=ticket
         return deepcopy(view)
 
     def read_preview(self,preview_id,section,offset,limit):
-        ticket=self._ticket(preview_id);self._permission()
+        self._permission();ticket=self._ticket(preview_id)
         if section not in ('before','after','diff') or type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=2048:
             raise ValueError('Choose bounded before/after/diff characters.')
         text=ticket['sections'][section]
@@ -110,7 +145,9 @@ class ChatEditApplications:
             review_sha256=ticket['view']['review_sha256'],historical_preview=True,use_time_recheck_required=True,reread_source=False,write_dispatched=False)
 
     def discard(self,preview_id):
-        self._permission();self.previews.pop(preview_id,None)
+        self._permission()
+        with self.catalog._lock:
+            self.previews.pop(preview_id,None)
         return dict(preview_id=preview_id,discarded=True,write_dispatched=False)
 
     def status(self,chat,reference):
@@ -143,22 +180,44 @@ class ChatEditApplications:
                     candidate_reference=deepcopy(reference),application_reference=_ref(saved['intent']),direct_record=record,outcome=outcome),
                     candidate['application_id'],candidate['application_id'])
         return self.status(chat,reference)
+    def _consume(self, ticket, preview_id, review_sha256, token):
+        """Consume one live review under the registry's existing catalog lock.
 
-    def apply(self,preview_id,review_sha256,*,check=lambda:None):
-        self._permission(True);check();ticket=self._ticket(preview_id,review_sha256)
-        event=ticket['event'];candidate=event['payload']['candidate'];reference=_ref(event);chat=ticket['history'].chat_id
-        if ticket['used']:return dict(self.status(chat,reference),duplicate_suppressed=True)
-        self._check(ticket)
-        if not ticket['view']['application_available']:raise ValueError('Explicit reviewed effective disk-only policy required; no-change proposals are not writes.')
-        from aurora_chat_history import SCHEMA,MAX_EVENTS,MAX_BYTES
+        Owner checks can yield and capacity checks can take time. At the point
+        of use, require the same unexpired ticket, digest, history and first use.
+        Never retain this lock across dispatch or duplicate receipt inspection.
+        """
+        from aurora_chat_history import MAX_EVENTS,MAX_BYTES
+        if ticket['used']:return False
+        self._check_owner(ticket)
         with self.catalog._lock:
+            if ticket['used']:return False
+            if not ticket['view']['application_available']:
+                raise ValueError('Explicit reviewed effective disk-only policy required; no-change proposals are not writes.')
             state=ticket['history']._load()
-            # Reserve both bounded linkage records before the shared journal can fence
-            # the target. Later head/capacity changes still fail closed at publication.
+            if state['head_hash']!=ticket['head']:
+                raise ChatCatalogBlocked('History changed since this review; no late application.')
             if len(state['events'])+2>MAX_EVENTS or state['bytes']+49152>MAX_BYTES:
                 raise ValueError('Reserve application history capacity before direct admission.')
-        ticket['used']=True
-        def current():check();self._check(ticket)
+            if self._ticket(preview_id,review_sha256) is not ticket:
+                raise ValueError('This preview was replaced; review again.')
+            token.check()
+            if ticket['used']:return False
+            ticket['used']=True
+            return True
+
+    def apply(self,preview_id,review_sha256,*,check=lambda:None):
+        from aurora_chat_history import SCHEMA
+        # A long capacity scan can straddle a cancellation and the next
+        # generation. The original token owns this handoff all the way to I/O.
+        token=self.runtime.COMMAND_WORK.current()
+        self._permission(True);check();token.check()
+        if type(review_sha256) is not str:raise ValueError('Exact preview digest required.')
+        ticket=self._ticket(preview_id,review_sha256)
+        event=ticket['event'];candidate=event['payload']['candidate'];reference=_ref(event);chat=ticket['history'].chat_id
+        if not self._consume(ticket,preview_id,review_sha256,token):
+            return dict(self.status(chat,reference),duplicate_suppressed=True)
+        current=self._checks(ticket,check,token)
         def admitted(decision):
             current();expected=admission_identity(ticket['plan'])
             if any(decision.get(k)!=v for k,v in expected.items()):raise ValueError('Direct admission differs from reviewed candidate.')
@@ -171,9 +230,10 @@ class ChatEditApplications:
                     candidate['application_id'],candidate['application_id'])
                 ticket['head']=ticket['history']._load()['head_hash']
         try:
-            ticket['service'].run_scoped_edit(canonical(candidate['direct_request']),self.runtime.COMMAND_WORK.current(),
+            ticket['service'].run_scoped_edit(canonical(candidate['direct_request']),token,
                 selection=ticket['selection'],target_identity=candidate['target_identity'],source_bytes=candidate['before_bytes'],
-                check_association=current,service_control=self.runtime.service_runtime_control_during_model_wait,write=True,before_dispatch=admitted)
+                check_association=current,service_control=self.runtime.service_runtime_control_during_model_wait,
+                write=True,before_dispatch=admitted)
         except Exception as error:
             from aurora_runtime_work import WorkCancelled
             if isinstance(error,WorkCancelled):raise

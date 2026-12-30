@@ -1,8 +1,10 @@
 # Aurora public developer preview
 
-## Preview 388 identity
+For a Windows companion setup start with [Little Buddy](README_LITTLE_BUDDY.md). Its offline install, direct connections and Aurora listeners are separate choices. Read [the field guide](for_skydiver.md) before composing local cues.
 
-Read VERSIONING.md and verify `preview-2026.12.26-r388` against the panel/runtime and SNAPSHOT.json. Public guides are intentionally concise; do not infer that omitted private evidence is missing runtime functionality. Recovery archive preview is read-only. Activation requires explicit operator acknowledgement and verified support on later starts. See UPGRADING.md before changing storage formats. Preserve identity hashes and require explicit retry of uncertain inputs.
+## Preview 441 identity
+
+Read VERSIONING.md and verify `preview-2026.12.30-r441` against the panel/runtime and SNAPSHOT.json. Public guides are intentionally concise; do not infer that omitted private evidence is missing runtime functionality. Recovery archive preview is read-only. Activation requires explicit operator acknowledgement and verified support on later starts. See UPGRADING.md before changing storage formats. Preserve identity hashes and require explicit retry of uncertain inputs.
 
 Read README.md, README_FOR_HUMANS.md, README_FOR_AI.md, UPGRADING.md, RELEASE_NOTES.md and docs/notes/aurora_capability_compatibility.md first. The current queue is docs/notes/aurora_runtime_roadmap.md. Use generated catalogs/maps/function skeletons to locate implementations.
 

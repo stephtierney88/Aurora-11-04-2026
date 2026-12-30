@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import hashlib
 import io
@@ -15,11 +16,11 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT))
-from aurora_command_catalog import build_command_catalog
+from aurora_command_catalog import _catalog_from_source
 from tools.aurora_maps import generate_maps as mapper
 from tools.aurora_maps import navigation
 
-GENERATOR_VERSION = "1.1.0"
+GENERATOR_VERSION = "1.2.0"
 
 
 def normalized_bytes(path: Path) -> bytes:
@@ -149,9 +150,17 @@ def generate(root: Path, *, check: bool = False, if_needed: bool = False) -> dic
         if stage.parent != root:
             raise ValueError("Unexpected staging directory")
         mapper.configure(root, stage)
-        mapper.generate_maps()
+        # Share one parse for this generation only. Re-read the input on every run,
+        # and fail before publication if it changed during this pass.
+        source = (root / "aurora2.py").read_text(encoding="utf-8-sig")
+        tree = ast.parse(source)
+        mapper.generate_maps(runtime_tree=tree)
+        catalog = _catalog_from_source(root, source, tree)
+        del source, tree
+        if (catalog["source_sha256"] != inputs["aurora2.py"]
+                or catalog["source_hashes"]["aurora2.py"] != inputs["aurora2.py"]):
+            raise ValueError("The runtime changed during reference generation. Run again.")
         derived=navigation.generate(root,stage,(mapper.RUNTIME_PATH,mapper.UI_PATH,*mapper.CONTROL_PLANE_PATHS))
-        catalog = build_command_catalog(root)
         write_catalog(stage / "commands", catalog)
         expected = {value for entries in layout.values() for value in entries.values()} | derived
         if not generated_paths().issubset(expected):
@@ -172,8 +181,10 @@ def generate(root: Path, *, check: bool = False, if_needed: bool = False) -> dic
                     "desktop_binding_count": catalog["desktop_binding_count"]}
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         expected.add("manifest.json")
+        digests = dict(output_hashes)
+        digests["manifest.json"] = hashlib.sha256(normalized_bytes(stage / "manifest.json")).hexdigest()
         changed = [name for name in sorted(expected) if not (destination / name).exists()
-                   or normalized_bytes(destination / name) != normalized_bytes(stage / name)]
+                   or hashlib.sha256(normalized_bytes(destination / name)).hexdigest() != digests[name]]
         if not check:
             obsolete=obsolete_navigation(destination,expected)
             # Publish manifest last, so any interrupted publication is detectable by --check.

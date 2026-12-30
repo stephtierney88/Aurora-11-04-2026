@@ -8,10 +8,10 @@ from unittest.mock import patch
 from aurora_chat_catalog import ChatCatalog,ChatCatalogBlocked
 from aurora_chat_runtime import prepare_plan
 from aurora_chat_workspace_policy import workspace_policy,PROPOSAL_SCHEMA
-from aurora_chat_workspace_results import ChatWorkspaceResults
+from aurora_chat_workspace_results import ChatWorkspaceResults,WorkspaceDeadlineExpired
 from aurora_chat_workspace_lifecycle import ChatWorkspaceTurn,FINAL_SCHEMA,inspect_workspace_turn
 from aurora_execution_history import canonical
-from aurora_runtime_work import WorkCancelled
+from aurora_runtime_work import WorkCancelled,WorkToken
 from tests import test_chat_runtime as chats
 from tests import test_chat_workspace_results as direct_fixtures
 from tests.test_chat_workspace_policy import selected
@@ -178,6 +178,99 @@ class WorkspaceLifecycleTests(unittest.TestCase):
         with patch('aurora_chat_workspace_lifecycle.MAX_REQUEST_BYTES',10):
             with self.assertRaises(ValueError):self.prepare(s)
         self.assertEqual(self.h.inspect()['total_events'],before);self.assertFalse(self.row(s)['request_started'])
+
+    def test_poll_checks_terminal_event_for_exact_attempt(self):
+        first=self.start()
+        first.check_current()
+        first.stop(cancelled=True,reason='user')
+        with self.assertRaisesRegex(ChatCatalogBlocked,'terminal'):first.check_current()
+        first.close();first.claim.close()
+        next_turn=self.start()
+        self.assertIsNone(next_turn.check_current())
+
+    def test_poll_detects_history_change_inside_live_callback(self):
+        s=self.start()
+        s.check_current()
+        def append():
+            self.h.save_context(dict(instructions='unrelated',references=[]),
+                                expected_version=self.h.context()['version'],request_id='other')
+        s.check=append
+        with self.assertRaisesRegex(ChatCatalogBlocked,'outside this publisher'):s.check_current()
+
+    def test_single_fresh_catalog_per_guard_still_validates_exact_claim_and_lease(self):
+        s=self.start()
+        with patch.object(self.b.catalog,'_refresh',wraps=self.b.catalog._refresh) as refresh, \
+                patch.object(self.q,'_check_lease',wraps=self.q._check_lease) as lease, \
+                patch.object(s.claim,'_validate_claim',wraps=s.claim._validate_claim) as claim:
+            for n in (1,2):
+                s.check_current()
+                self.assertEqual((refresh.call_count,lease.call_count,claim.call_count),(n,n,n))
+        with patch.object(self.q,'_guard_id',[0,0]),self.assertRaisesRegex(ChatCatalogBlocked,'lease'):
+            s.check_current()
+        with patch.object(self.q,'_active_claim',None),self.assertRaisesRegex(ChatCatalogBlocked,'claim expired'):
+            s.request_context()
+        with patch.object(s.claim,'_workspace_edit_task',b'{}'),self.assertRaisesRegex(ChatCatalogBlocked,'profile changed'):
+            s.check_current()
+        self.assertFalse(self.row(s)['request_started'])
+
+    def test_clock_crossing_during_a_verified_read_withholds_poll_context_and_submission(self):
+        now=[0];s=self.start(limits={'deadline_seconds':1},clock=lambda:now[0])
+        prepared=self.prepare(s)
+        for method,action in (('_matches_head',s.check_current),('_load',s.request_context),
+                              ('_load',lambda:self.submit(s,prepared))):
+            now[0]=0
+            original=getattr(self.h,method)
+            def late(*a,**kw):
+                state=original(*a,**kw);now[0]=1;return state
+            with patch.object(self.h,method,side_effect=late),self.assertRaises(WorkspaceDeadlineExpired):
+                action()
+        self.assertFalse(self.row(s)['request_started'])
+        self.assertEqual(self.inspect(s)['submission_count'],0)
+        self.assertEqual(s.stop(cancelled=True)['status'],'cancelled')
+
+    def test_token_cancelled_during_poll_does_not_reenter_the_permission_callback(self):
+        calls=[];token=WorkToken(1)
+        s=self.start(work_token=token,check=lambda:calls.append(1))
+        calls.clear();verify=self.h._matches_head
+        def during(*args,**kw):
+            matched=verify(*args,**kw)
+            token.event.set()
+            return matched
+        with patch.object(self.h,'_matches_head',side_effect=during),self.assertRaises(WorkCancelled):
+            s.check_current()
+        self.assertEqual(calls,[1])
+        self.assertFalse(self.row(s)['request_started'])
+        self.assertEqual(s.stop(cancelled=True)['status'],'cancelled')
+
+    def test_cancel_during_submission_readback_never_reissues_a_ticket(self):
+        token=WorkToken(1);s=self.start(work_token=token)
+        prepared=self.prepare(s);publish=self.h._publish_event
+        def during(state,kind,*args,**kwargs):
+            receipt=publish(state,kind,*args,**kwargs)
+            if kind=='chat_workspace_submitted':token.event.set()
+            return receipt
+        with patch.object(self.h,'_publish_event',side_effect=during),self.assertRaises(WorkCancelled):
+            self.submit(s,prepared)
+        with self.assertRaises(WorkCancelled):self.submit(s,prepared)
+        self.assertTrue(self.row(s)['request_started'])
+        self.assertEqual(self.inspect(s)['submission_count'],1)
+        self.assertEqual(s.stop(cancelled=True)['status'],'cancelled')
+        self.assertTrue(s.stop(cancelled=True)['duplicate'])
+
+    def test_publisher_cannot_adopt_later_unrelated_append_as_its_own_head(self):
+        s=self.start()
+        original=self.h._publish_event
+        def append_between(state,kind,*args,**kwargs):
+            receipt=original(state,kind,*args,**kwargs)
+            if kind=='chat_workspace_request':
+                self.h.save_context(dict(instructions='other',references=[]),
+                    expected_version=self.h.context()['version'],request_id='later')
+            return receipt
+        with patch.object(self.h,'_publish_event',side_effect=append_between):
+            prepared=self.prepare(s)
+        self.assertEqual(s.head,prepared['receipt']['event_hash'])
+        with self.assertRaisesRegex(ChatCatalogBlocked,'outside this publisher'):self.submit(s,prepared)
+        self.assertFalse(self.row(s)['request_started'])
 
     def test_external_history_change_blocks_submission(self):
         s=self.start();p=self.prepare(s);self.h.save_context(dict(instructions='other',references=[]),expected_version=self.h.context()['version'],request_id='external')

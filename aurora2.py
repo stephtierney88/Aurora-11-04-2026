@@ -242,6 +242,7 @@ LIVE_VISUAL_HARNESS_PROBE_PROMPT = (
 )
 BUILTIN_MULTIMODAL_MODELS = [
     "gpt-6.1-sol",
+    "gpt-6.3-astra",
     "gpt-6.1-terra",
     "gpt-6-astra",
     "gpt-6-sol",
@@ -4011,7 +4012,7 @@ def get_supported_reasoning_efforts(model_name):
     normalized_model = normalize_memory_item(model_name).strip().lower()
     if not supports_reasoning_effort(normalized_model):
         return set()
-    if normalized_model in {ASTRA_MODEL, "gpt-6.1-sol"}:
+    if normalized_model in {ASTRA_MODEL, "gpt-6.3-astra", "gpt-6.1-sol"}:
         return set(ASTRA_EFFORTS)
     if normalized_model in {"gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna"}:
         return set(ASTRA_EFFORTS) | {"none"}
@@ -4178,7 +4179,9 @@ def save_custom_model_catalog(catalog):
 
 def get_model_catalog_snapshot():
     builtin_entries = [
-        build_model_metadata(model_name, source="builtin", validated=True, validation_note="Built-in Aurora catalog model.")
+        build_model_metadata(model_name, source="builtin", validated=model_name != "gpt-6.3-astra",
+                             validation_note="Catalog only. Account access untested." if model_name == "gpt-6.3-astra"
+                             else "Built-in Aurora catalog model.")
         for model_name in BUILTIN_MULTIMODAL_MODELS
     ]
     custom_catalog = load_custom_model_catalog()
@@ -25614,6 +25617,8 @@ def build_control_panel_state_snapshot():
     snapshot["work"] = {"model_io": MODEL_IO.snapshot(), "model_turns": MODEL_WORK.snapshot(),
                         "commands": COMMAND_WORK.snapshot(), "held_inputs": HELD_INPUTS.snapshot()}
     snapshot["build"] = release_info()
+    from aurora_avatar_markup import MAILBOX
+    from aurora_buddy_speech import SPEECH
     from aurora_direct_startup import runtime_direct_state
     snapshot["direct_tools"] = runtime_direct_state(DIRECT_TOOLS)
     from aurora_summary_runtime import snapshot as summary_context_snapshot
@@ -25628,7 +25633,9 @@ def build_control_panel_state_snapshot():
         "last_model_turn_status": runtime_state.get("last_model_turn_status", ""),
         "queued_input_count": get_input_queue_store().qsize(),
     }
-    return snapshot
+    # Keep these two small objects first. Standalone Little Buddy reads only
+    # the cue prefix of the existing atomic export, never the Chat or settings.
+    return {"buddy_cues": SPEECH.snapshot(), "visual_cues": MAILBOX.snapshot(), **snapshot}
 
 
 def _write_control_panel_json(state_file, snapshot):
@@ -37523,6 +37530,8 @@ def is_command(message):
 
 # List of known command prefixes
 is_known_command_prefixes = [
+    'VISUAL_CUE', 'visual_cue',
+    'BUDDY_SAY', 'buddy_say',
 '/*', '*/', 'TOGGLE_POWER_WORD', 'toggle_power_word', 'TOGGLE_LIVE_MODE', 'toggle_live_mode', 'SET_LIVE_MODE', 'set_live_mode', 'SET_EXECUTION_MODE', 'set_execution_mode', 'SET_ACTION_MODE', 'set_action_mode', 'SET_GAME_PROFILE', 'set_game_profile', 'SHOW_GAME_PROFILE', 'show_game_profile', 'OPEN_CHAT_HEAD', 'open_chat_head', 'CLOSE_CHAT_HEAD', 'close_chat_head', 'TOGGLE_CHAT_HEAD', 'toggle_chat_head', 'SHOW_CHAT_HEAD', 'show_chat_head', 'SET_CHAT_HEAD_OPACITY', 'set_chat_head_opacity', 'SET_CHAT_HEAD_TOPMOST', 'set_chat_head_topmost', 'SET_CHAT_HEAD_STRIP_SIZE', 'set_chat_head_strip_size', 'SET_CHAT_HEAD_HISTORY_SIZE', 'set_chat_head_history_size', 'SET_AUTH_MODE', 'set_auth_mode', 'SET_PASSCODE_COMMAND_VISIBILITY', 'set_passcode_command_visibility', 'SET_OPERATOR_PASSCODE', 'set_operator_passcode', 'SET_OPERATOR_PASSCODE_REQUIRED', 'set_operator_passcode_required', 'AUTHORIZE_OPERATOR', 'authorize_operator', 'LOCK_OPERATOR_ACCESS', 'lock_operator_access', 'CLEAR_OPERATOR_PASSCODE', 'clear_operator_passcode', 'SET_REASONING_EFFORT', 'set_reasoning_effort', 'SET_SESSION_REASONING_EFFORT', 'set_session_reasoning_effort', 'SET_NEXT_REASONING_EFFORT', 'set_next_reasoning_effort', 'SET_BATTLE_REASONING_EFFORT', 'set_battle_reasoning_effort', 'SET_REVIEW_REASONING_EFFORT', 'set_review_reasoning_effort', 'SET_CRITIQUE_REASONING_EFFORT', 'set_critique_reasoning_effort', 'SET_MODEL_VERBOSITY', 'set_model_verbosity', 'SET_REVIEW_VERBOSITY', 'set_review_verbosity', 'SET_BATTLE_VERBOSITY', 'set_battle_verbosity', 'SET_CRITIQUE_VERBOSITY', 'set_critique_verbosity', 'SET_REASONING_SUMMARY_MODE', 'set_reasoning_summary_mode', 'SET_AUTO_DYNAMIC_INFERENCE', 'set_auto_dynamic_inference', 'SET_REVIEW_TURN_INTERVAL', 'set_review_turn_interval', 'SET_CRITIQUE_TURN_INTERVAL', 'set_critique_turn_interval', 'SET_NEXT_INFERENCE', 'set_next_inference', 'CLEAR_NEXT_INFERENCE', 'clear_next_inference', 'SHOW_NEXT_INFERENCE', 'show_next_inference', 'SHOW_COMMAND_DRIP', 'show_command_drip', 'SET_COMMAND_DRIP_RETENTION', 'set_command_drip_retention', 'SET_COMMAND_DRIP_LOOKAHEAD', 'set_command_drip_lookahead', 'SAVE_PERSONAL_DEFAULTS', 'save_personal_defaults', 'APPLY_PERSONAL_DEFAULTS', 'apply_personal_defaults', 'APPLY_SYSTEM_DEFAULTS', 'apply_system_defaults', 'SHOW_DEFAULT_PROFILES', 'show_default_profiles', 'SET_TEMPERATURE', 'set_temperature', 'SET_SCREENSHOT_INTERVAL', 'set_screenshot_interval', 'SET_LIVE_INIT', 'set_live_init', 'SET_SOUND_EFFECTS', 'set_sound_effects', 'SET_TIME_LOGGING', 'set_time_logging', 'SET_CHAT_LOG_ECHO', 'set_chat_log_echo', 'SET_AUTO_PROMPT', 'set_auto_prompt', 'SET_SHOW_USER_TEXT', 'set_show_user_text', 'SET_SHOW_AI_TEXT', 'set_show_ai_text', 'SET_SHOW_AI_COMMANDS', 'set_show_ai_commands', 'SET_SHOW_USER_COMMANDS', 'set_show_user_commands', 'SET_UNIMPORTANT_MESSAGES', 'set_unimportant_messages', 'SET_IMPORTANT_MESSAGES', 'set_important_messages', 'SET_ADD_UMSGS_TO_HISTORY', 'set_add_umsgs_to_history', 'SET_ADD_IMSGS_TO_HISTORY', 'set_add_imsgs_to_history', 'SET_UMSGS_DECAY_CHECK', 'set_umsgs_decay_check', 'SET_IMSGS_DECAY_CHECK', 'set_imsgs_decay_check', 'SET_ALWAYS', 'set_always', 'SET_TILE_GRID', 'set_tile_grid', 'SET_CURSOR_LABEL', 'set_cursor_label', 'SET_KEYPOINT_GRID', 'set_keypoint_grid', 'SET_STATUS_OVERLAY', 'set_status_overlay', 'SHOW_OVERLAY', 'show_overlay', 'SHOW_MODELS', 'show_models', 'SHOW_MODEL_STATUS', 'show_model_status', 'ADD_MODEL', 'add_model', 'REMOVE_MODEL', 'remove_model', 'SAVE_HANDOFF', 'save_handoff', 'RETRIEVE_HANDOFF', 'retrieve_handoff', 'CHECK_PREVIOUS_HANDOFF', 'check_previous_handoff', 'RECALL_PREVIOUS_SUMMARY', 'recall_previous_summary', 'LOGIN_CODEX_OAUTH', 'login_codex_oauth', 'LAUNCH_CONTROL_PANEL', 'launch_control_panel', 'SHUTDOWN_RUNTIME', 'shutdown_runtime', 'GB_MODE', 'gb_mode', 'PYAG_MODE', 'pyag_mode', 'NO_ACTION_MODE', 'no_action_mode', 'SHOW_RUNTIME', 'show_runtime', 'SHOW_AUTH', 'show_auth', 'SHOW_LOCKS', 'show_locks', 'SHOW_SECURITY', 'show_security', 'LOCK_SETTING', 'lock_setting', 'UNLOCK_SETTING', 'unlock_setting', 'STATUS', 'status', 'SHOW_PENDING_COMMANDS', 'show_pending_commands', 'SHOW_PENDING', 'show_pending', 'APPROVE_PENDING', 'approve_pending', 'CLEAR_PENDING_COMMANDS', 'clear_pending_commands', 'CLEAR_PENDING', 'clear_pending',
     'toggle_always', 'TOGGLE_ALWAYS', 'INIT', 'init', 'PIN', 'pin', 'RETRIEVE_HANDOFF', 'retrieve_handoff', 'HANDOFF', 'handoff',
     'RECALL', 'recall', 'CLEAR_NOPIN%', 'clear_nopin%', 'CLEAR_NONPIN', 'clear_nonpin', 'CLEAR_INIT', 'clear_init', 'CLEAR_PIN', 'clear_pin', 'CLEAR_HANDOFF', 'clear_handoff', 'CLEAR_RECENT_CONTEXT', 'clear_recent_context', 'CLEAR_ROUTE_STATE', 'clear_route_state', 'CLEAR%', 'clear%',
@@ -42911,6 +42920,27 @@ def remove_model_command(args, is_user):
     return True
 
 
+def visual_cue_command(args, is_user):
+    """Offer a temporary presentation cue to an opted-in panel. Never open a window."""
+    from aurora_avatar_markup import MAILBOX
+    COMMAND_WORK.current().check()
+    require_runtime_setting_unlocked("overlay", "VISUAL_CUE")
+    result = MAILBOX.offer(args)
+    return dict(schema_version="aurora_memory_command_result_v1", command="VISUAL_CUE",
+                success=True, effect_status="offered", readback=result)
+
+
+def buddy_say_command(args, is_user):
+    """Offer plain text or one named voice emote without activating a listener."""
+    from aurora_buddy_speech import SPEECH, parse_say
+    cue = parse_say(args)
+    COMMAND_WORK.current().check()
+    require_runtime_setting_unlocked("overlay", "BUDDY_SAY")
+    result = SPEECH.offer(cue)
+    return dict(schema_version="aurora_memory_command_result_v1", command="BUDDY_SAY",
+                success=True, effect_status="offered", readback={**result, "audio_confirmed": False})
+
+
 def show_overlay_status_command(args, is_user):
     display_message('system', f"Overlay status: {get_overlay_status_summary()}\nKeypoint geometry: {get_keypoint_grid_summary()}")
     return True
@@ -46806,6 +46836,10 @@ def display_help():
         - SET_IMSGS_DECAY_CHECK(on|off): Explicitly control important-message decay checks.
         - SET_ALWAYS(on|off, true|false): Explicitly set always-mode and hide_input together.
         - SHOW_OVERLAY(): Display the current overlay/grid settings.
+        - VISUAL_CUE(id, action, ...): Offer optional markup. Examples VISUAL_CUE(a1, look_upright), VISUAL_CUE(a2, face_set, happy), VISUAL_CUE(a3, corners, 200, 100, 700, 450). Uses a 0–1000 canvas. The operator controls visibility.
+          Combine independent cues such as VISUAL_CUE(g1, glove, 650, 450, stick) and VISUAL_CUE(p1, pulse, 650, 450, ripple). VISUAL_CUE(d1, dismiss, g1) removes just that AI pointer.
+          For a free L use VISUAL_CUE(l1, corner, 200, 300, 0, 48). For a padded pair use VISUAL_CUE(f1, shape, {"kind":"brackets","points":[300,200,650,470],"padding":12,"motion":"breathe"}). Change it with VISUAL_CUE(m1, revise, f1, 1, {"padding":20}). Revisions start at 1 and never extend the original lifetime.
+        - BUDDY_SAY(id, emote_or_json): Offer a Little Buddy caption. BUDDY_SAY(b1, hey) or BUDDY_SAY(b2, {"text":"First.\\n\\nSecond.","emote":"look"}). The user controls listening and sound. Send only non-sensitive text. Commands can be logged.
         - SET_TILE_GRID(on|off): Toggle the colored tile grid overlay.
         - SET_CURSOR_LABEL(on|off): Toggle the near-cursor XY label.
         - SET_KEYPOINT_GRID(on|off): Toggle the red key-point grid overlay.
@@ -47189,6 +47223,8 @@ command_dispatch = {
     'SET_IMSGS_DECAY_CHECK': set_imsgs_decay_check_command,
     'SET_ALWAYS': set_always_command,
     'SHOW_OVERLAY': show_overlay_status_command,
+    'VISUAL_CUE': visual_cue_command,
+    'BUDDY_SAY': buddy_say_command,
     'SET_TILE_GRID': set_tile_grid_command,
     'SET_CURSOR_LABEL': set_cursor_label_command,
     'SET_KEYPOINT_GRID': set_keypoint_grid_command,

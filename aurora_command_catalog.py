@@ -17,7 +17,7 @@ from aurora_command_contracts import describe_command_contract, reviewed_command
 
 
 CATALOG_SCHEMA = "aurora_command_catalog_v1"
-CATALOG_SOURCE_FILES = ("aurora2.py", "aurora_command_contracts.py", "aurora_command_catalog.py", "aurora_settings_registry.py", "aurora_settings_transactions.py", "aurora_history_controls.py", "aurora_goal_store.py", "aurora_horizon_identity.py", "aurora_observation_wait.py", "aurora_input_recovery.py", "aurora_recovery_reconciliation.py", "aurora_episodic_retrieval.py", "aurora_search_query.py", "aurora_retrieval_results.py", "aurora_retrieval_commands.py", "aurora_task_continuation.py")
+CATALOG_SOURCE_FILES = ("aurora2.py", "aurora_avatar_markup.py", "aurora_command_contracts.py", "aurora_command_catalog.py", "aurora_settings_registry.py", "aurora_settings_transactions.py", "aurora_history_controls.py", "aurora_goal_store.py", "aurora_horizon_identity.py", "aurora_observation_wait.py", "aurora_input_recovery.py", "aurora_recovery_reconciliation.py", "aurora_episodic_retrieval.py", "aurora_search_query.py", "aurora_retrieval_results.py", "aurora_retrieval_commands.py", "aurora_task_continuation.py")
 CATALOG_SOURCE_FILES += ("aurora_task_objective.py", "aurora_summary_context.py", "aurora_compaction_targets.py", "aurora_context_search.py", "aurora_reference_graph.py", "aurora_context_accounting.py", "aurora_message_policy.py")
 CATALOG_SOURCE_FILES += ("aurora_selected_source_commands.py", "aurora_message_card_reads.py", "aurora_message_card_search.py", "aurora_card_projection.py", "aurora_card_evidence.py", "aurora_message_card_publication.py")
 CATALOG_SOURCE_FILES += ("aurora_attachment_views.py", "aurora_direct_runtime.py", "aurora_history_presets.py")
@@ -26,8 +26,13 @@ CATALOG_SOURCE_FILES += ("aurora_horizon_draft.py", "aurora_horizon_draft_comman
 CATALOG_SOURCE_FILES += ("aurora_horizon_publication.py", "aurora_horizon_publication_commands.py")
 CATALOG_SOURCE_FILES += ("aurora_image_history_controls.py", "aurora_retention_controls.py",)
 CATALOG_SOURCE_FILES += ("aurora_context_mark_controls.py",)
+CATALOG_SOURCE_FILES += ("aurora_buddy_speech.py", "aurora_avatar_effects.py", "aurora_avatar_motion.py")
 CATALOG_SOURCE_FILES += ("aurora_chat_operator.py", "aurora_chat_runtime.py", "aurora_chat_inputs.py", "aurora_chat_history.py", "aurora_chat_settings.py", "aurora_chat_catalog.py")
-CATALOG_SOURCE_FILES += ("aurora_chat_context.py",)
+CATALOG_SOURCE_FILES += ("aurora_chat_context.py", "aurora_chat_context_sharing.py")
+CATALOG_SOURCE_FILES += ("aurora_chat_project_shelves.py", "aurora_chat_project_references.py",
+                         "aurora_chat_project_copy.py")
+CATALOG_SOURCE_FILES += ("aurora_chat_reviewer_handoff.py",)
+CATALOG_SOURCE_FILES += ("aurora_chat_recovery_overview.py",)
 CATALOG_SOURCE_FILES += ("aurora_chat_responses.py",)
 
 
@@ -76,7 +81,11 @@ def parse_help(tree: ast.Module) -> dict[str, dict[str, str]]:
 def build_command_catalog(root: Path) -> dict[str, Any]:
     """Build the exact binding inventory with aliases and reviewed coverage."""
     source = (Path(root) / "aurora2.py").read_text(encoding="utf-8-sig")
-    tree = ast.parse(source)
+    return _catalog_from_source(root, source, ast.parse(source))
+
+
+def _catalog_from_source(root: Path, source: str, tree: ast.Module) -> dict[str, Any]:
+    """Consume the same checkout-local parse as the reference mapper, without caching it."""
     runtime = parse_dispatch(tree, "command_dispatch")
     desktop = parse_dispatch(tree, "pyautogui_dispatch")
     help_entries = parse_help(tree)

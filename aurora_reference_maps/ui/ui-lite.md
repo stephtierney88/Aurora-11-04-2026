@@ -1,6 +1,6 @@
 # Aurora 2 Control Panel — lite map
 
-Preview 388 · December 26, 2026. The panel provides 27 views and 76 registered settings. Use Ctrl+K to find a tool. Open workspace and Legacy stacked layout share command and settings owners. See the [workflow guide](workflow-map.md) and [module index](../runtime/skeleton-navigation.md).
+Preview 441 · December 30, 2026. The panel provides 27 views and 76 registered settings. Use Ctrl+K to find a tool. Open workspace and Legacy stacked layout share command and settings owners. See the [workflow guide](workflow-map.md) and [module index](../runtime/skeleton-navigation.md).
 
 | Surface | Main source and behavior |
 | --- | --- |
@@ -32,3 +32,7 @@ Optional task outcomes/budgets and carry policies use the shared settings author
 Remaining polish: less vertical stacking, reachable Apply/Undo/results on small displays, keyboard/focus coverage, very short preview legends, mixed-DPI and live-load rendering. Existing synthetic refresh checks are useful but do not certify every Windows driver/monitor combination.
 
 See [human guide](../../README_FOR_HUMANS.md), [release notes](../../RELEASE_NOTES.md), [roadmap](../../docs/notes/aurora_runtime_roadmap.md) and adjacent generated UI skeleton/call-tree/index.
+
+## Cinder Live Ink
+
+[Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)

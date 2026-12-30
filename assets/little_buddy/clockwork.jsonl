@@ -1,0 +1,55 @@
+{"at":0,"line":"begin sketch 44 49 82"}
+{"at":0.01,"line":"view view -18 28"}
+{"at":0.03,"line":"ring ring 48 46.4 52 53.6 @gold"}
+{"at":0.06,"line":"flyin fly 82 67"}
+{"at":0.2,"line":"o hoop outer 0 0 -9 89 1 @sky"}
+{"at":0.2,"line":"ticks block ticks 0 85 -9 1 4 1.4 @mint"}
+{"at":0.22,"line":"re repeat ticks 24 z"}
+{"at":0.25,"line":"inner hoop rail 0 0 -7 54 0.8 @violet"}
+{"at":0.3,"line":"post rod post 0 0 -12 0 0 9 6 @ink"}
+{"at":0.31,"line":"gear hoop gear 0 0 -6 20 2.5 @gold"}
+{"at":0.31,"line":"tooth block tooth 0 22 -6 3 4 3 @gold"}
+{"at":0.33,"line":"rep repeat tooth 16 z"}
+{"at":0.42,"line":"core ball core 0 0 0 13 @gold"}
+{"at":0.46,"line":"belt hoop belt 0 0 0 15 0.8 @white"}
+{"at":0.46,"line":"tt turn belt y 36"}
+{"at":0.6,"line":"arm rod carrier -28 0 -1 54 0 -1 2.4 @sky"}
+{"at":0.62,"line":"p pivot carrier origin"}
+{"at":0.62,"line":"c ball weight -27 0 -1 6 @violet"}
+{"at":0.62,"line":"pw parent weight carrier"}
+{"at":0.68,"line":"planet ball planet 54 0 2 10.5 @sky"}
+{"at":0.68,"line":"pc parent planet carrier"}
+{"at":0.69,"line":"lat hoop latitude 54 0 2 12.2 1.3 @white"}
+{"at":0.69,"line":"pl parent latitude planet"}
+{"at":0.7,"line":"lt turn latitude x 48"}
+{"at":0.9,"line":"hoop hoop lunar 54 0 2 26 0.9 @mint"}
+{"at":0.94,"line":"pr parent lunar planet"}
+{"at":0.95,"line":"tilt turn lunar x 24"}
+{"at":1.03,"line":"bead ball moon 80 0 2 5.3 @gold"}
+{"at":1.05,"line":"pp pivot moon 54 0 2"}
+{"at":1.1,"line":"pt turn moon x 24"}
+{"at":1.15,"line":"link parent moon planet"}
+{"at":1.3,"line":"watch look_at bead.moon"}
+{"at":1.61,"line":"track attach ring@1 bead.moon"}
+{"at":1.61,"line":"look face curious"}
+{"at":2.5,"line":"a motor carrier z 45"}
+{"at":2.5,"line":"b motor moon z -120 local"}
+{"at":2.5,"line":"c1 motor latitude z 47 parent"}
+{"at":2.5,"line":"d motor belt x 35 parent"}
+{"at":2.5,"line":"e motor gear z -15"}
+{"at":2.5,"line":"f parent tooth gear"}
+{"at":5.45,"line":"b motor moon z -120 local"}
+{"at":7.1,"line":"side fly 77 65"}
+{"at":8.5,"line":"hold motor moon stop"}
+{"at":8.5,"line":"blink face wink"}
+{"at":9.08,"line":"v1 face focused"}
+{"at":11.42,"line":"right fly 87 66"}
+{"at":12.5,"line":"detach parent moon none"}
+{"at":12.5,"line":"f1 face surprised"}
+{"at":13.7,"line":"f2 face curious"}
+{"at":16.75,"line":"pausehere fly 77 66"}
+{"at":20.5,"line":"again parent moon planet"}
+{"at":20.5,"line":"go motor moon z -120 local"}
+{"at":20.51,"line":"yeah face happy"}
+{"at":21.4,"line":"hop fly 84 65"}
+{"at":24}

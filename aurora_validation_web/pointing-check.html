@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Aurora · Pointing check</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;color:#f2f7ff;background:#091427;font:17px/1.5 "Segoe UI",sans-serif}
+main {width:min(920px,92%);margin:0 auto;padding:clamp(16px,5vh,66px) 0}
+header,footer,.row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header {font-size:13px;letter-spacing:.13em;font-weight:700;color:#72ecd5}
+header span,small,footer {color:#b6c6df;letter-spacing:normal;font-size:15px}
+h1 {font-size:clamp(28px,4vw,42px);line-height:1.14;margin:22px 0}
+section {display:flex;align-items:center;justify-content:space-evenly;gap:12px;padding:20px;
+ min-height:clamp(145px,32vh,320px);border-radius:24px;border:1px solid #375276;
+ background:radial-gradient(ellipse at 50% 130%,#1e3e62,#112442 75%)}
+button {font:600 16px "Segoe UI",sans-serif;cursor:pointer;padding:11px 18px;border:1px solid #466186;
+ border-radius:10px;color:inherit;background:#193353}
+button:focus-visible {outline:3px solid #ffcf71;outline-offset:4px}
+section button {width:32%;min-width:100px;max-width:222px;height:82px;padding:0;
+ background:#1769c7;border-color:#64a5eb;font-size:clamp(18px,3vw,26px);border-radius:16px;cursor:default}
+.row {min-height:72px}
+#start {color:#071c29;background:#71ebd3;border:0}
+#clock {font-weight:700;font-variant-numeric:tabular-nums;color:#70edd6}
+#clock.urgent {color:#ffcb82}
+#prompt {color:#d3e4f9;user-select:all;flex:1;min-width:min(320px,100%);margin:0}
+footer {margin-top:12px;border-top:1px solid #385173;padding-top:14px}
+#note {margin:4px 0;color:#c8d9f0;font-size:16px}
+[hidden] {display:none!important}
+@media(max-height:540px){main{padding:8px 0}h1{margin:8px 0}section{min-height:120px}.row{min-height:55px}}
+</style>
+<main>
+<header>✦ &nbsp; AURORA &nbsp; / &nbsp; POINTING CHECK <span>Offline card · No recording</span></header>
+<h1>Lantern Night</h1>
+<section aria-label="Two harmless targets">
+<button id="preview" type="button">Preview</button>
+<button id="review" type="button">Review</button>
+</section>
+<div class="row">
+<strong id="clock" role="status">Ready</strong>
+<button id="start" type="button">Start 15 s reminder</button>
+</div>
+<div class="row" id="setup">
+<p id="prompt">Point at Review with one arrow. Do not click, type, scroll or navigate.</p>
+<button id="copy" type="button">Copy request</button>
+</div>
+<p id="note">Copy the request first. Keep only this card visible. Use Default speed and leave the mic off.</p>
+<footer><b id="hits">Target activations · 0</b><span>This timer cannot stop Skydive. Use its own Stop control.</span></footer>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+let deadline = null, tickId, activations = 0;
+const label = byId("clock"), note = byId("note");
+function stopReminder(reason) {
+  clearInterval(tickId);
+  label.className = "urgent";
+  label.textContent = "Select Stop in Skydive now";
+  note.textContent = reason + " Confirm the task has ended and the mic is muted. No repeat.";
+}
+for (const id of ["preview","review"]) {
+  byId(id).addEventListener("click", () => {
+    byId("hits").textContent = "Target activations · " + (++activations);
+    if (deadline !== null) stopReminder("A target was activated.");
+  });
+}
+byId("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(byId("prompt").textContent);
+    byId("copy").textContent = "Copied";
+  } catch {
+    const selection = window.getSelection();
+    selection.selectAllChildren(byId("prompt"));
+    byId("copy").textContent = "Press Ctrl+C";
+  }
+});
+function tick() {
+  const left = Math.ceil((deadline - performance.now()) / 1000);
+  if (left <= 0) return stopReminder("Time is up.");
+  label.textContent = left + " s left · Stop as soon as it points";
+  if (left <= 5) label.className = "urgent";
+}
+byId("start").addEventListener("click", () => {
+  if (deadline !== null) return;
+  deadline = performance.now() + 15000;
+  byId("setup").hidden = byId("start").hidden = true;
+  note.textContent = "Send the copied request once. Stop immediately for a wrong target, input or lag.";
+  tickId = setInterval(tick, 100);
+  tick();
+}, {once:true});
+</script>
+</html>

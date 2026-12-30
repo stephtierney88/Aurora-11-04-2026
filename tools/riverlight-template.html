@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Riverlight · Cinder's turbine lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--night:#07151e;--card:#0e202b;--line:#26404c;--mint:#77ebcf;--gold:#ffc969;--paper:#f4f6ee;--muted:#acc4cc;background:var(--night);color:var(--paper);font:16px/1.45 'Segoe UI',system-ui,sans-serif}
+html,body{margin:0}body{max-width:1580px;padding:clamp(16px,2.65vw,46px);margin:auto}
+button,input{font:inherit;accent-color:var(--mint);cursor:pointer}button{border:1px solid #365565;background:#122e3d;color:inherit;border-radius:8px;padding:8px 15px;font-weight:600}
+button:hover{background:#204358}button:focus-visible,canvas:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h1,h2,p,small{margin:0}h1{font-size:clamp(36px,3.3vw,58px);letter-spacing:-.046em;line-height:1.06}h2{font-size:19px;letter-spacing:-.016em}
+.row,header,footer,.nav,.check{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin:0 0 24px}header p{color:var(--muted);margin-top:5px;font-size:clamp(15px,1.21vw,19px)}
+.eye,.tag,.status,small{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.13em}
+.eye{color:var(--mint);margin-bottom:10px}.eye i{display:inline-block;vertical-align:-1px;width:12px;height:12px;background:var(--mint);transform:rotate(45deg);border-radius:9px 1px;margin-right:10px}
+header .row{align-self:flex-end}#start{background:var(--mint);color:#082834;border-color:var(--mint);min-width:129px}
+#start:hover{background:#b9ffe8}main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,360px);gap:18px}
+section,aside{border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden}
+section{display:flex;flex-direction:column;min-width:0}
+#scene{position:relative;isolation:isolate;min-height:405px;flex:1;background:radial-gradient(ellipse at 47% 55%,#194054,#091d2b 64%,#071923);overflow:hidden}
+#scene:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#58869c42 .9px,transparent 1px);background-size:24px 24px;pointer-events:none}
+#rotor{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#rotor:active{cursor:grabbing}
+.meta,.foot{position:absolute;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.meta{top:18px}.foot{bottom:17px;color:#c1dbe2;font-size:13px}
+.status{color:var(--mint);font-size:11px}.status:before{display:inline-block;content:"";width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:7px}
+.meta .tag{color:#d0e8ee;font-size:11px}#zoom{display:flex;gap:6px;pointer-events:auto}
+#zoom button{font:bold 21px/1.1 system-ui;padding:4px 10px;width:35px;background:#0b2534dd}
+#focus{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#focus path{stroke-linejoin:round;stroke-linecap:round;fill:none}
+#owl{position:absolute;image-rendering:pixelated;width:clamp(76px,10.2vw,133px);height:auto;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 6px 8px #06111e66)}
+#message{position:absolute;inset:28% 12% auto;padding:16px;background:var(--night);color:var(--gold);border-radius:10px}
+.lesson{position:relative;border-top:1px solid #264a59;padding:18px 24px 22px;background:#0f2836;display:flex;flex-direction:column;min-height:163px;justify-content:space-between}
+.lesson small{color:var(--gold)}
+#caption{font-size:clamp(17px,1.4vw,22px);line-height:1.35;font-weight:500;max-width:69ch;margin:9px 0 17px;min-height:2.7em}
+.nav{gap:7px;justify-content:flex-start;flex-wrap:wrap}.nav button,.focusbtn{background:transparent;border-color:transparent;color:var(--muted);font-size:14px;padding:6px 11px}
+.nav button:hover,.focusbtn:hover{color:white;background:#224450}
+.nav .chosen{background:#224750;border-color:#397063;color:var(--mint)}
+aside{padding:22px 23px;align-self:stretch}
+aside h2{margin-bottom:19px}fieldset{border:0;padding:0;margin:0}
+label{color:#e3efef;font-size:15px;font-weight:550}
+output{color:var(--mint);font:600 15px Consolas,monospace;min-width:50px;text-align:right}
+input[type=range]{width:100%;height:19px;margin:10px 0 18px}
+input[type=checkbox]{width:18px;height:18px;flex-shrink:0;margin:0}
+.viewbuttons{display:flex;gap:5px}.viewbuttons button{flex:1;padding:6px 1px;font-size:14px;font-weight:500}
+hr{height:1px;background:var(--line);border:0;margin:20px 0 17px}
+.check{gap:9px;margin:0;min-height:37px}
+.check label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer}
+.check i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot)}
+#parts h2{margin:0 0 8px}.focusbtn{font-weight:500;letter-spacing:0;color:var(--muted);padding:5px 6px}
+.focusbtn.chosen{color:var(--gold);background:#3a3527}
+#solo{display:block;margin-top:16px;width:100%;font-size:14px}#solo[aria-pressed=true]{color:var(--gold);border-color:#ac8247}
+footer{margin:18px 3px 0;align-items:flex-start;font-size:13px;color:var(--muted);flex-wrap:wrap}
+footer a{color:var(--mint);text-underline-offset:3px}footer p{max-width:86ch}
+#show{background:transparent;font-size:13px;color:var(--mint);padding:4px 10px}
+#show[aria-pressed=true]{color:#ffdd88}
+@media(max-width:960px){main{grid-template-columns:1fr}#scene{min-height:clamp(340px,61vw,570px)}aside{display:grid;grid-template-columns:1fr 1fr;gap:24px}hr{display:none}#caption{min-height:3em}header{align-items:flex-start}}
+@media(max-width:710px){header{flex-wrap:wrap}header .row{width:100%;justify-content:flex-start;gap:6px}header button{font-size:14px;padding:8px 10px}#start{min-width:80px}h1{font-size:38px}.meta,.foot{left:12px;right:12px}.meta{top:14px}.foot{bottom:10px;font-size:11px}.meta .tag{font-size:9px;letter-spacing:.07em}.status{font-size:9px}
+#scene{min-height:78vw}#owl{width:74px}aside{display:block;padding:18px}hr{display:block}.lesson{padding:14px 15px}#caption{font-size:16px;min-height:4.4em}.nav{gap:3px}.nav button{padding:6px 10px}.lesson small{font-size:10px}.eye{font-size:11px}}
+</style>
+<header><div><div class="eye"><i></i>Aurora &nbsp; / &nbsp; Little Buddy</div><h1>Riverlight</h1><p>Where does the water’s motion go?</p></div>
+<div class="row"><button id="assemble">Build it</button><button id="start">Pause</button><button id="reset">Reset</button></div></header>
+<main>
+<section aria-label="Interactive turbine">
+<div id="scene">
+<canvas id="rotor" tabindex="0" aria-label="Water turbine. Drag to rotate or use arrow keys. Space pauses the model."></canvas>
+<svg id="focus" role="presentation"><g stroke="#ffd074"><circle id="aura" fill="#ffe08614" stroke-opacity=".56"/><circle id="pin" r="6" stroke-width="2" fill="#092130"/><path id="leaderBack" stroke="#071825" stroke-width="5"/><path id="leader" stroke-width="2"/></g><g id="anchor"><rect width="110" height="28" rx="7" fill="#ffd074"/><text id="which" x="55" y="18.5" fill="#18202c" font-family="Segoe UI,system-ui" font-weight="800" text-anchor="middle" font-size="12"></text></g></svg>
+<canvas id="owl" width="56" height="48" aria-hidden="true"></canvas>
+<div class="meta"><span class="tag">Axial turbine &nbsp; / &nbsp; Cutaway</span><span id="status" class="status">Flowing</span></div>
+<div class="foot"><span>Drag to rotate &nbsp; · &nbsp; Arrow keys to tilt</span><span id="zoom"><button aria-label="Zoom out" id="minus">−</button><button aria-label="Zoom in" id="plus">+</button></span></div>
+<div id="message" hidden>WebGL2 is unavailable. Open this file in a browser with hardware acceleration enabled.</div>
+</div>
+<div class="lesson">
+<div class="row"><small id="who">Cinder &nbsp; / &nbsp; Follow the water</small><button id="show" aria-pressed="false">Play tour</button></div>
+<p id="caption" aria-live="polite"></p>
+<div class="nav" id="steps" aria-label="Select an explanation"></div>
+</div></section>
+<aside>
+<fieldset><h2>Motion</h2>
+<label class="row" for="progress">Assembly <output id="progressRead">100%</output></label>
+<input id="progress" type="range" min="0" max="100" value="100">
+<label class="row" for="rate">Water flow <output id="amount">65%</output></label>
+<input id="rate" type="range" min="0" max="100" value="65">
+<label class="row" for="separation">Separate parts <output id="distance">0%</output></label>
+<input id="separation" type="range" min="0" max="100" value="0">
+<div class="viewbuttons"><button id="side">Side</button><button id="angle">Angled</button><button id="end">Intake</button></div></fieldset>
+<hr>
+<div id="parts"><h2>Layers</h2><div id="toggles"></div><button id="solo" aria-pressed="false">Isolate runner</button></div>
+</aside>
+</main>
+<footer><p>The water paths and speed illustrate how the parts work together. Predictions of flow and power require a physical model.</p><a href="https://www.energy.gov/cmei/water/types-hydropower-turbines" target="_blank" rel="noopener noreferrer">How hydropower turbines work ↗</a></footer>
+<script>/*THREE*/</script>
+<script>/*RIVERLIGHT*/</script>
+<script>
+const geometry=/*FOILS*/;
+const cinder=/*OWL*/;
+const $=id=>document.getElementById(id);
+const turns=[
+ ['water','Water','Water enters from the left. Follow a blue streak toward the teal vanes. Try slowing the flow.'],
+ ['guide','Guide vanes','The teal vanes stay still. Their curves steer water toward the moving blades at an angle.'],
+ ['runner','Runner','Water pushes on the six bronze blades. Together the blades and hub turn as one piece called the runner.'],
+ ['blade','One blade','Watch the gold marker follow one blade. Turn the model to see how the blade twists from its root to its tip.'],
+ ['shaft','Shaft','The runner turns the steel shaft. In a power plant, that rotation can drive a generator.'],
+ ['housing','Housing','The casing guides water through the machine. Part of it is cut away here so you can see inside.']
+];
+const parts=[['water','Water paths','#6ddcff'],['guide','Guide vanes','#53dec4'],['runner','Runner','#ffa843'],['shaft','Shaft','#b5cad5'],['housing','Casing','#738fa4']];
+const defaultState=()=>({yaw:32,pitch:13,flow:65,stage:1,turn:.36,travel:0,explode:0,zoom:1,layers:Object.fromEntries(parts.map(([key])=>[key,true]))})
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let s=defaultState(), paused=reduced, solo=null, current=0,show=false,until=0;
+let G, p=null,drag=null,dirty=true,now=0,prev=0,px=.82,py=.73,targetX=.82,targetY=.73;
+let building=false, fromX=px,fromY=py,flight=1;
+const readyAt=[1,.71,.475,.265,0,.84];
+function buildStep(){
+ const part=s.stage<.18?4:s.stage<.24?2:s.stage<.475?3:s.stage<.72?1:s.stage<.85?5:0;
+ if(current!==part)select(part,false);
+ $('progress').value=Math.round(s.stage*100);
+ $('progressRead').textContent=Math.round(s.stage*100)+'%';
+ dirty=true;
+}
+function select(i,restore=true){
+ current=i;
+ const [key,label,text]=turns[i];
+ if(restore){
+  building=false;s.stage=Math.max(s.stage,readyAt[i]);
+  if(solo){s.layers=solo;solo=null;}
+  s.layers[key==='blade'?'runner':key]=true;
+ }
+ $('caption').textContent=text;
+ $('who').textContent='Cinder   /   '+String(i+1).padStart(2,'0')+'   '+label;
+ $('which').textContent=label.toUpperCase();
+ fromX=px;fromY=py;flight=0;
+ [targetX,targetY]=[[.82,.73],[.86,.30],[.15,.27],[.84,.73],[.14,.68],[.82,.36]][i];
+ if(show)until=performance.now()+6200;
+ sync();
+}
+function sync(){
+ $('start').textContent=paused?'Resume':'Pause';
+ $('assemble').textContent=building?'Finish build':'Build it';
+ $('progress').value=Math.round(s.stage*100);$('progressRead').textContent=Math.round(s.stage*100)+'%';
+ $('rate').value=s.flow;$('amount').textContent=s.flow+'%';
+ $('separation').value=s.explode;$('distance').textContent=s.explode+'%';
+ $('status').textContent=paused?'Paused':building?'Building':s.flow===0||s.stage<.85?'Water off':'Flowing';
+ $('show').textContent=show?'Stop tour':'Play tour';
+ $('show').setAttribute('aria-pressed',String(show));
+ $('solo').textContent=solo?'Restore layers':'Isolate runner';
+ $('solo').setAttribute('aria-pressed',String(!!solo));
+ for(let i=0;i<turns.length;i++){
+  const b=$('step'+i);
+  b.classList.toggle('chosen',current===i);b.setAttribute('aria-pressed',String(current===i));
+ }
+ for(const [key] of parts){
+  $('part'+key).checked=s.layers[key];
+  $('see'+key).classList.toggle('chosen',turns[current][0]===key);
+ }
+ dirty=true;
+}
+function stopTour(){show=false;sync()}
+function view(y,p){s.yaw=y;s.pitch=p;s.zoom=1;dirty=true;}
+for (const [i,t] of turns.entries()){
+ const b=document.createElement('button');b.textContent=t[1];b.id='step'+i;b.onclick=()=>{stopTour();select(i)};$('steps').append(b)
+}
+for (const [k,name,clr] of parts){
+ const row=document.createElement('div');row.className='check';
+ const label=document.createElement('label'),check=document.createElement('input');
+ check.type='checkbox';check.id='part'+k;
+ const dot=document.createElement('i');dot.style.setProperty('--dot',clr);
+ label.append(check,dot,document.createTextNode(name));
+ check.onchange=()=>{show=false;solo=null;s.layers[k]=check.checked;sync()};
+ const b=document.createElement('button');b.id='see'+k;b.className='focusbtn';b.textContent='Locate';b.setAttribute('aria-label','Locate '+name);
+ b.onclick=()=>{show=false;select(turns.findIndex(t=>t[0]===k))};
+ row.append(label,b);$('toggles').append(row)
+}
+$('rate').oninput=e=>{s.flow=+e.target.value;sync()};
+$('progress').oninput=e=>{
+ building=show=false;s.stage=+e.target.value/100;
+ if(solo){s.layers=solo;solo=null}
+ buildStep();sync();
+};
+$('assemble').onclick=()=>{
+ show=false;
+ if(building){building=false;s.stage=1;select(0);return}
+ s=defaultState();solo=null;paused=false;building=true;s.stage=0;select(4,false);buildStep();sync();
+};
+$('separation').oninput=e=>{s.explode=+e.target.value;sync()};
+$('start').onclick=()=>{paused=!paused;sync()};
+$('side').onclick=()=>view(0,0);$('angle').onclick=()=>view(32,13);$('end').onclick=()=>view(83,0);
+$('minus').onclick=()=>{s.zoom=clamp(s.zoom-.12,.65,1.9);dirty=true};
+$('plus').onclick=()=>{s.zoom=clamp(s.zoom+.12,.65,1.9);dirty=true};
+$('reset').onclick=()=>{s=defaultState();paused=reduced;show=false;solo=null;building=false;select(0)};
+$('show').onclick=()=>{show=!show;if(show){paused=false;select(0)}sync()};
+$('solo').onclick=()=>{
+ show=false;building=false;s.stage=1;
+ if(solo){s.layers=solo;solo=null;sync()}
+ else {solo=s.layers;s.layers=Object.fromEntries(parts.map(([key])=>[key,key==='runner']));select(3,false)}
+};
+const rotor=$('rotor');
+rotor.onpointerdown=e=>{rotor.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,s.yaw,s.pitch]};
+rotor.onpointermove=e=>{
+ if(!drag||!rotor.hasPointerCapture(e.pointerId))return;
+ s.yaw=drag[2]+(e.clientX-drag[0])*.47;s.pitch=clamp(drag[3]+(e.clientY-drag[1])*.35,-83,83);dirty=true;
+};
+rotor.onlostpointercapture=()=>drag=null;
+rotor.onkeydown=e=>{
+ if(e.code==='Space'){e.preventDefault();$('start').click();return;}
+ if(!e.key.startsWith('Arrow'))return;
+ e.preventDefault();s.yaw+=(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0);
+ s.pitch=clamp(s.pitch+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0),-83,83);dirty=true;
+};
+let w=0,h=0,ratio=1;
+function measure(){
+ const b=rotor.getBoundingClientRect();w=Math.max(1,Math.round(b.width));h=Math.max(1,Math.round(b.height));
+ ratio=Math.min(window.devicePixelRatio||1,1.65,Math.sqrt(5500000/(w*h)));
+ G.resize(Math.round(w*ratio),Math.round(h*ratio));dirty=true;
+}
+function attr(id,obj){for(const [k,v] of Object.entries(obj))$(id).setAttribute(k,v)}
+function drawPointer(dt){
+ const [key]=turns[current];
+ let [x,y]=p[key]||[.5,.5];x*=w;y*=h;
+ const hidden=!p[key]||!s.layers[key==='blade'?'runner':key]||x<0||x>w||y<0||y>h;
+ $('focus').style.display=hidden?'none':'block';
+ flight=reduced?1:Math.min(1,flight+dt/.90);
+ const k=flight*flight*(3-2*flight);
+ px=fromX+(targetX-fromX)*k;
+ py=fromY+(targetY-fromY)*k-(targetY>.5?.16:-.11)*Math.sin(k*Math.PI);
+ const ox=px*w,oy=py*h;
+ const labelX=clamp(x+(x>w*.5?1:-1)*Math.min(132,.21*w),65,w-65);
+ const labelY=clamp(y+(y>h*.49?-1:1)*82,56,h-58);
+ const line='M '+x+' '+y+' L '+labelX+' '+labelY;
+ attr('pin',{cx:x,cy:y});attr('aura',{cx:x,cy:y,r:reduced||paused?13:15+4*Math.sin(now*4)});
+ for(let key of ['leaderBack','leader'])attr(key,{d:line});
+ attr('anchor',{transform:'translate('+(labelX-55)+' '+(labelY-14)+')'});
+ const owl=$('owl'),c=owl.getContext('2d');
+ const angle=Math.atan2(oy-y,x-ox);
+ const eye=(Math.round(angle*4/Math.PI)+8)%8;
+ const rows=cinder.frames[eye][paused||reduced?0:Math.floor(now*6)%8];
+ c.clearRect(0,0,56,48);
+ for(let j=0;j<48;j++)for(let i=0;i<56;i++){
+    const color=cinder.palette[rows[j][i]];if(color){c.fillStyle=color;c.fillRect(i,j,1,1)}
+ }
+ owl.style.left=ox+'px';owl.style.top=oy+'px';
+}
+function tick(time){
+ const dt=prev===0?0:Math.min(.1,(time-prev)/1000);prev=time;
+ if(show&&time>=until){if(current===turns.length-1)stopTour();else select(current+1)}
+ if(building&&!paused){
+  s.stage=Math.min(1,s.stage+dt/7.2);buildStep();
+  if(s.stage>=1){building=false;sync()}
+ }
+ if(!paused){now+=dt;s.turn+=dt*s.flow*.031;s.travel+=dt*s.flow*.013}
+ if(dirty||(!paused&&s.flow>0)){p=G.render(s);dirty=false;}
+ drawPointer(dt);requestAnimationFrame(tick)
+}
+try{
+ G=Riverlight.create(rotor,geometry);measure();select(0);new ResizeObserver(measure).observe($('scene'));
+ window.addEventListener('pagehide',e=>{if(!e.persisted)G.dispose()},{once:true});
+ requestAnimationFrame(tick);
+}catch(e){$('message').hidden=false;throw e}
+</script>
+</html>

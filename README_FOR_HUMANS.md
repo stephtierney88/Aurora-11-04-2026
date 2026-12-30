@@ -1,6 +1,8 @@
 # Aurora Control Panel: start here
 
-Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 388**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
+[Little Buddy for Windows](README_LITTLE_BUDDY.md) · [Try Riverlight offline](assets/little_buddy/Riverlight.html)
+
+Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 441**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
 
 ## Install and open
 
@@ -15,6 +17,16 @@ $env:AURORA_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 ```
 
 If Python 3.12 is installed instead, use `py -3.12`. Missing optional integrations can remain disabled. Read the preflight findings; monitor geometry alone does not prove click coordinates are calibrated. For an older installation, follow [UPGRADING.md](UPGRADING.md) instead of copying files over it.
+
+## Try Cinder without starting an AI session
+
+[Choose a live pace](docs/notes/aurora_buddy_live_settings.md) covers effort, verbosity, screenshot timing and short supervised Skydive segments.
+
+Run `launch_cinder.cmd` from the same installation after the Python setup above. **Show** arms a local click-through layer. Try `point 44 45` with Auto ID checked. **Marks** edits a drawing. **Drag to window** can follow a visible client on the primary monitor. Keep the subject visible. Use **Release**, **Hide** or **Esc** in the controller. The overlay does not block clicks. Use a blank background if the page is busy.
+
+For the optional 3D examples, install Google Chrome and run `.\.venv\Scripts\python.exe -m pip install -r requirements-worker-browser.txt` in the project folder. The renderer uses a fresh offline Chrome profile with WebGL2. In **Scenes**, open `assets/little_buddy/orbit-lab.scene.json`, check the listed steps, then choose **Show** and **Play** on a clear layer. Use **Guide → Spin** to try individual rotations.
+
+[Standalone controls](docs/notes/aurora_buddy_live_ink.md) · [Window pins](docs/notes/aurora_buddy_window_tracking.md) · [Plots and pivots](docs/notes/aurora_buddy_rotation_lab.md)
 
 ## Sign in and try chat
 

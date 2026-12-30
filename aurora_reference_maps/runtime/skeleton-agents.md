@@ -15,8 +15,11 @@
 | `aurora_agent_routes.py` | 29 | [1](symbols-aurora_agent_routes-001.jsonl) |
 | `aurora_agent_storage.py` | 21 | [1](symbols-aurora_agent_storage-001.jsonl) |
 | `aurora_browser_fixture.py` | 9 | [1](symbols-aurora_browser_fixture-001.jsonl) |
+| `aurora_environment_canvas.py` | 34 | [1](symbols-aurora_environment_canvas-001.jsonl) |
+| `aurora_environment_events.py` | 19 | [1](symbols-aurora_environment_events-001.jsonl) |
 | `aurora_environment_lab.py` | 7 | [1](symbols-aurora_environment_lab-001.jsonl) |
 | `aurora_environment_panel.py` | 21 | [1](symbols-aurora_environment_panel-001.jsonl) |
+| `aurora_environment_sessions.py` | 40 | [1](symbols-aurora_environment_sessions-001.jsonl) |
 | `aurora_environment_worker.py` | 21 | [1](symbols-aurora_environment_worker-001.jsonl) |
 | `aurora_job_history.py` | 22 | [1](symbols-aurora_job_history-001.jsonl) |
 | `aurora_job_history_panel.py` | 23 | [1](symbols-aurora_job_history_panel-001.jsonl) |

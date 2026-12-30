@@ -17,7 +17,7 @@ def worker(work,interactive=False,resume=False):
     support_ui.webbrowser.open=lambda url,**kw:clicked.append(url)
     with patch.object(support_ui,'SupportStore',return_value=store):app=panel.AuroraControlPanel()
     assert app.title() == panel.release_info()['panel_title']
-    app.title('Aurora 388 — isolated support reminder fixture')
+    app.title('Aurora 441 — isolated support reminder fixture')
     if not interactive:app.withdraw()
     pane=app.open_workspace.chats;c=pane.composer;s=app.support_panel
     seed=json.loads((work/'seed.json').read_text());checks=[];errors=[]

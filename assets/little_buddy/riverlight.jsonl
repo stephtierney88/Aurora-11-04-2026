@@ -1,0 +1,39 @@
+{"at":0,"line":"intro turbine 54 47 63 | Start with a shaft. We’ll build the rest around it."}
+{"at":0,"line":"grow build 8"}
+{"at":0,"line":"watch focus shaft"}
+{"at":0.05,"line":"hello fly 18 37"}
+{"at":1.9,"line":"first focus blade | One blade. Now look at what happens when we repeat it."}
+{"at":4.36,"line":"stage2 focus guide | The teal guide vanes stay still."}
+{"at":6.91,"line":"look focus water | Follow the water in from the left."}
+{"at":8.2,"line":"journey comet 16 40 47 51 @sky"}
+{"at":10.0,"line":"lo clear"}
+{"at":10.1,"line":"lock focus blade | Water pushes on the blades. The runner turns the shaft."}
+{"at":10.3,"line":"loop fly 81 42"}
+{"at":12.9,"line":"slower flow 23"}
+{"at":13.2,"line":"aside part housing off | I can slow the flow and lift off the casing."}
+{"at":13.6,"line":"apart explode 65"}
+{"at":14.2,"line":"still view -31 18"}
+{"at":15.5,"line":"rotor focus shaft"}
+{"at":16.6,"line":"fresh off"}
+{"at":16.6,"line":"draw sketch 54 45 70 | Now let’s sketch a simpler wheel in 3D."}
+{"at":16.7,"line":"look2 view 14 10"}
+{"at":16.8,"line":"node ball hub 0 0 0 12 @gold"}
+{"at":17.4,"line":"arm rod spoke 6 0 0 64 0 0 2 @sky"}
+{"at":18.2,"line":"orb ball bead 65 0 0 7 @mint"}
+{"at":19,"line":"more repeat spoke 8 z | Eight spokes from one rod."}
+{"at":19.18,"line":"stars repeat bead 8 z"}
+{"at":20.24,"line":"rim hoop rim 0 0 0 65 1.3 @mint"}
+{"at":20.9,"line":"axis drive all z"}
+{"at":21.1,"line":"power spin 30 | Turn the whole wheel. Follow one bead."}
+{"at":21.22,"line":"ball focus bead"}
+{"at":22.45,"line":"side view -28 13"}
+{"at":23,"line":"meet fly 81 51"}
+{"at":24,"line":"cue layer demo"}
+{"at":24.01,"line":"focus focus none"}
+{"at":24.25,"line":"frame halo 39 20 69 70 @sky | The glow and the heart live on their own layer."}
+{"at":24.7,"line":"love heart 78 52 @pink"}
+{"at":25.5,"line":"glance face wink"}
+{"at":27.05,"line":"drop hide demo"}
+{"at":27.05,"line":"bye say | Hide the marks. The wheel keeps spinning."}
+{"at":28.1,"line":"wave face cheer"}
+{"at":30}

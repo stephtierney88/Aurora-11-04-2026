@@ -1,0 +1,39 @@
+{"at":0,"line":"init sketch 62 49 64"}
+{"at":0,"line":"cam view -10 15"}
+{"at":0,"line":"outer hoop outer 0 0 -12 88 1.4 @sky"}
+{"at":0,"line":"inner hoop inner 0 0 -12 84 0.5 @violet"}
+{"at":0,"line":"ticks block ticks 0 79 -10 1.2 5 2 @white"}
+{"at":0,"line":"t repeat ticks 24 z"}
+{"at":0,"line":"stud ball stud 0 86 -10 2.1 @gold"}
+{"at":0,"line":"st repeat stud 12 z"}
+{"at":0,"line":"mid hoop track 0 0 -10 51 0.7 @mint"}
+{"at":0,"line":"small hoop track2 0 0 -10 32 0.6 @pink"}
+{"at":0,"line":"sun hoop sun 0 0 -5 15 2 @gold"}
+{"at":0,"line":"center ball hub 0 0 17 10 @gold"}
+{"at":0,"line":"pin ball pin 0 0 26 3 @white"}
+{"at":0,"line":"g rod brass -14 0 3 70 0 3 1.9 @gold"}
+{"at":0,"line":"a ball amber 70 0 3 5.8 @gold"}
+{"at":0,"line":"ga pivot brass origin"}
+{"at":0,"line":"aa parent amber brass"}
+{"at":0,"line":"ta turn brass z 17"}
+{"at":0,"line":"m rod silver -12 0 8 51 0 8 2.1 @mint"}
+{"at":0,"line":"b ball jade 51 0 8 5.1 @mint"}
+{"at":0,"line":"gm pivot silver origin"}
+{"at":0,"line":"am parent jade silver"}
+{"at":0,"line":"tm turn silver z -123"}
+{"at":0,"line":"r rod ruby -12 0 13 32 0 13 2.3 @pink"}
+{"at":0,"line":"c ball cherry 32 0 13 5.7 @pink"}
+{"at":0,"line":"gr pivot ruby origin"}
+{"at":0,"line":"ar parent cherry ruby"}
+{"at":0,"line":"tr turn ruby z 142"}
+{"at":0,"line":"s1 motor brass z 24"}
+{"at":0,"line":"s2 motor silver z -48"}
+{"at":0,"line":"s3 motor ruby z 72"}
+{"at":0.65,"line":"slow cue on a.amber fly 30 47 face curious ms=850 -> ring @gold | Follow gold. One full turn takes 15 seconds."}
+{"at":4.35,"line":"midway cue on b.jade fly 23 60 face focused ms=900 -> point angle=auto gap=14 size=24 @mint | Mint turns twice as fast, in reverse."}
+{"at":4.35,"line":"first remove slow"}
+{"at":8.05,"line":"fast cue on c.cherry fly 32 47 face happy ms=900 -> pulse @pink | Pink is three times as fast as gold."}
+{"at":8.05,"line":"second remove midway"}
+{"at":11.8,"line":"again cue on center.hub fly 23 56 face curious ms=800 -> point gap=14 size=25 @gold | All three hands share one pivot."}
+{"at":11.8,"line":"third remove fast"}
+{"at":15.3}

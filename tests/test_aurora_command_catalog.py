@@ -61,7 +61,10 @@ class CommandCatalogTests(unittest.TestCase):
             self.assertEqual(contract["result"]["receipt_field"], "setting_results")
         self.assertIn("SET_REASONING_EFFORT", rows["SET_SESSION_REASONING_EFFORT"]["aliases"])
         self.assertIn("SET_SESSION_REASONING_EFFORT", rows["SET_REASONING_EFFORT"]["aliases"])
-        self.assertEqual(sum(row["contract"]["parameter_validation"] == "pre_dispatch" for row in rows.values()), 257)
+        self.assertEqual(sum(row["contract"]["parameter_validation"] == "pre_dispatch" for row in rows.values()), 259)
+        self.assertEqual(rows["BUDDY_SAY"]["contract"]["lock_key"], "overlay")
+        self.assertIn("aurora_buddy_speech.py", self.catalog["source_hashes"])
+        self.assertEqual(rows["VISUAL_CUE"]["contract"]["lock_key"], "overlay")
         for name in ("SHOW_DIRECT_TOOLS", "RUN_DIRECT_TOOL", "READ_DIRECT_OUTPUT", "SEARCH_ARCHIVED_MESSAGES"):
             self.assertEqual(rows[name]["contract"]["parameter_validation"], "pre_dispatch")
         self.assertEqual(rows['APPLY_HORIZON_REFRESH']['contract']['max_arguments'], 2)

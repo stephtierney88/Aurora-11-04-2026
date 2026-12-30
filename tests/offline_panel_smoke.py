@@ -26,6 +26,14 @@ from panel_smoke_groups import GROUPS, GroupLedger, parent_failure_report, resol
 
 ROOT = Path(__file__).resolve().parents[1]
 COPY_FILES = (
+    "aurora_chat_worker_material.py", "aurora_chat_worker_records.py", "aurora_chat_workers.py",
+    "aurora_chat_worker_runtime.py",
+    "aurora_chat_reviewer_material_panel.py", "aurora_chat_reviewer_panel.py",
+    "aurora_chat_reviewer_handoff.py",
+    "aurora_chat_reviewer_handoff_panel.py",
+    "aurora_chat_recovery_overview.py",
+    "aurora_chat_recovery_panel.py",
+    "aurora_chat_recovery_target_panel.py",
     "aurora_chat_workspace_runtime.py",
     "aurora_message_route_panel.py",
     "aurora_message_routes.py",
@@ -68,6 +76,15 @@ COPY_FILES = (
 
     "aurora_card_evidence.py", "aurora_card_projection.py", "aurora_history_presets.py", "aurora_message_card_reads.py", "aurora_message_card_publication.py", "aurora_summary_cards.py",
     "aurora_browser_fixture.py", "aurora_worker_job.py",
+    "aurora_avatar_canvas_panel.py", "aurora_avatar_lab_controls.py", "aurora_avatar_scene_panel.py",
+    "aurora_buddy.py", "aurora_buddy_audio.py", "aurora_buddy_bubble.py", "aurora_buddy_feed.py",
+    "aurora_buddy_panel.py", "aurora_buddy_speech.py", "aurora_little_buddy.py",
+    "aurora_buddy_direct.py", "aurora_buddy_link.py",
+    "aurora_buddy_targets.py", "aurora_buddy_dom.py",
+    "aurora_avatar_guidance.py",
+    "aurora_avatar_phantom.py", "aurora_avatar_cast.py", "aurora_avatar_motion.py", "aurora_avatar_effects.py", "aurora_avatar_ink.py", "aurora_avatar_raster.py",
+    "aurora_avatar_pixel_owl.py", "aurora_avatar_markup_panel.py", "aurora_avatar_markup_view.py", "aurora_avatar_markup.py", "aurora_avatar_gestures.py", "aurora_avatar_scene.py",
+    "aurora_environment_canvas.py", "aurora_avatar_state.py", "aurora_environment_events.py", "aurora_environment_sessions.py",
     "aurora_environment_lab.py", "aurora_environment_worker.py", "aurora_environment_panel.py",
     "aurora_worker_scratch.py", "aurora_worker_scratch_panel.py",
     "aurora_horizon_preview_panel.py", "aurora_horizon_draft.py", "aurora_horizon_draft_commands.py",
@@ -96,6 +113,14 @@ COPY_FILES = (
     "aurora_chat_operator.py",
     "aurora_chat_context.py",
     "aurora_chat_context_projection.py", "aurora_chat_context_preview.py",
+    "aurora_chat_context_sharing.py",
+    "aurora_chat_project_shelves.py",
+    "aurora_chat_project_references.py",
+    "aurora_chat_project_copy.py",
+    "aurora_chat_project_panel.py",
+    "aurora_chat_project_editor.py",
+    "aurora_chat_project_views.py",
+    "aurora_chat_context_sharing_panel.py",
     "aurora_chat_context_preview_panel.py",
     "aurora_support.py", "aurora_support_panel.py", "aurora_support.json",
     "aurora_chat_responses.py",
@@ -979,7 +1004,7 @@ def _check_panel(work, interactive, hidden, watchdog, ledger):
     assert app.open_workspace.enabled==(initial_layout=='open'), 'Saved/default layout should be restored'
     if initial_layout=='legacy':assert app.settings_mode=='docked','Saved legacy settings should be restored'
     app.open_workspace.set_layout('legacy')
-    assert app.title() == 'Aurora 2 Control Panel · Preview 388 (2026-12-26)'
+    assert app.title() == 'Aurora 2 Control Panel · Preview 441 (2026-12-30)'
     import aurora_chatgpt_panel as connection_panel
     # Both native and programmatic QA can click sign-in without opening a real
     # authentication page, reading credentials or changing a saved account.
@@ -2302,9 +2327,15 @@ def run_smoke(interactive=False, hidden=False, group=None):
             finally:
                 for process in (worker, runtime):
                     if process is not None and process.poll() is None:
-                        subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
-                                       capture_output=True, timeout=10)
-                        process.wait(timeout=10)
+                        try:
+                            subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                                           capture_output=True, timeout=10)
+                        finally:
+                            # A restricted host can refuse taskkill while the fixture
+                            # still owns a process handle and the runtime log is open.
+                            if process.poll() is None:
+                                process.kill()
+                            process.wait(timeout=10)
     result['fixture_removed']=not work.exists()
     result['owned_processes_stopped']=all(process is None or process.poll() is not None for process in (worker,runtime))
     return result

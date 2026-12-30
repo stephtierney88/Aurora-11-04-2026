@@ -31,13 +31,14 @@ def checked_page(value,scope,after):
 class ChatHistoryPane(ttk.Frame):
     def __init__(self,parent,host):
         super().__init__(parent);self.host=host;self.key=None;self.states={}
+        self._location=None
         self.mode=tk.StringVar(value='Messages');self.status=tk.StringVar(value='Select a Chat, then Refresh history. Bodies load only on explicit Read original.')
         bar=FlowBar(self);bar.pack(fill='x',pady=5)
         self.refresh_button=bar.add(ttk.Button(bar,text='Refresh history',command=lambda:self.load(0)))
         self.previous=bar.add(ttk.Button(bar,text='Previous events',command=lambda:self.load(max(0,self.view()['after']-PAGE))))
         self.next=bar.add(ttk.Button(bar,text='Next events',command=lambda:self.load(self.view()['page']['next_after'])))
         self.mode_box=bar.add(ttk.Combobox(bar,textvariable=self.mode,values=('Messages','All evidence'),state='readonly',width=14))
-        self.mode_box.bind('<<ComboboxSelected>>',lambda _e:self.render())
+        self.mode_box.bind('<<ComboboxSelected>>',self.filter_changed)
         label=ttk.Label(self,textvariable=self.status,justify='left');label.pack(fill='x');bind_label_wrap(label)
         notice=ttk.Label(self,text='Recorded originals only; queued-only inputs may be absent. Inspect queue for those. Reading never attaches content or establishes command completion.',style='Muted.TLabel',justify='left')
         notice.pack(fill='x',pady=4);bind_label_wrap(notice)
@@ -74,8 +75,17 @@ class ChatHistoryPane(ttk.Frame):
     def switch(self):
         owner=self.host.owner or {};chat=self.host.selected
         key=(owner.get('catalog_id'),chat) if owner.get('catalog_id') and chat in self.host.rows else None
-        if key!=self.key:self.key=key;self.render()
+        if key!=self.key:
+            if self._location:
+                self.view()['notice']='Selection changed. Locate the event again from the original Chat.'
+                self._location=None
+            self.key=key;self.render()
         else:self.controls()
+
+    def filter_changed(self,_event=None):
+        if self.key and self.view().pop('located',None):
+            self.view()['notice']='History filter applied.'
+        self.render()
 
     def controls(self):
         bound=bool(self.key and self.host.owner and self.host.owner.get('owner_id'));idle=not self.host.pending
@@ -98,13 +108,52 @@ class ChatHistoryPane(ttk.Frame):
         self.view()['notice']='Waiting for an exact history page; previous view is historical.';self.render()
         self.host.submit('history',_scope=self.scope(),_callback=self.receive,_key=self.key,chat_id=self.key[1],after=after,limit=PAGE)
 
+    def locate(self,link):
+        """Request one aligned metadata page. Reading the body remains a separate action."""
+        if not self.key or self.host.pending or not self.host.owner:return False
+        after=((link['sequence']-1)//PAGE)*PAGE
+        scope=self.scope()
+        self._location=(self.key,scope,deepcopy(link),after)
+        self.view().update(selected=None,located=None,body='',loaded=False,offset=0,next_body=None,
+                           notice='Locating the exact event. No original text requested.')
+        self.render()
+        if self.host.submit('history',_scope=scope,_callback=self.receive_location,_key=self.key,
+                            chat_id=self.key[1],after=after,limit=PAGE):return True
+        self._location=None
+        self.view()['notice']='Unable to locate the event. Refresh the controller and try again.'
+        self.render()
+        return False
+
+    def receive_location(self,request,value):
+        if not self._location:return  # A Chat switch retired this jump, even after switching back.
+        key,scope,link,after=self._location
+        self._location=None
+        if (self.key!=key or not self.host.owner or self.scope()!=scope
+                or request['action']!='history' or request['key']!=key or request['scope']!=scope
+                or request['fields']!=dict(chat_id=key[1],after=after,limit=PAGE)):
+            raise ValueError('History location belongs to another selection.')
+        page=checked_page(value,dict(catalog_id=key[0],chat_id=key[1]),after)
+        index=link['sequence']-after-1
+        if (not 0<=index<len(page['entries']) or
+                any(page['entries'][index].get(k)!=v for k,v in link.items())):
+            raise ValueError('Linked event is missing or has changed. No other event was substituted.')
+        self._accept_page(request,page,located=link['event_id'])
+        self.tree.see(link['event_id']);self.tree.focus(link['event_id'])
+
+    def _accept_page(self,request,page,*,located=None):
+        key=request['key'];state=self.view(key)
+        changed=state['page'] and state['page']['head_hash']!=page['head_hash']
+        notice='History advanced since the previous page; originals retain their exact references.' if changed else ''
+        if located:notice='Linked event selected. Use Read original for its text.'
+        state.update(page=page,after=request['fields']['after'],owner=(request['scope']['session_id'],request['scope']['owner_id']),
+            selected=located,located=located,body='',loaded=False,offset=0,next_body=None,notice=notice)
+        if self.key==key:self.render()
+
     def receive(self,request,value):
         key=request['key'];state=self.view(key);scope={'catalog_id':key[0],'chat_id':key[1]};fields=request['fields']
         if request['action']=='history':
             page=checked_page(value,scope,fields['after'])
-            changed=state['page'] and state['page']['head_hash']!=page['head_hash']
-            state.update(page=page,after=fields['after'],owner=(request['scope']['session_id'],request['scope']['owner_id']),
-                selected=None,body='',loaded=False,offset=0,next_body=None,notice='History advanced since the previous page; originals retain their exact references.' if changed else '')
+            return self._accept_page(request,page)
         else:
             if state['selected']!=fields['event_id']:
                 state['notice']='Selection changed during the read. Read the current selection explicitly.'
@@ -120,7 +169,8 @@ class ChatHistoryPane(ttk.Frame):
         if self.key==key:self.render()
 
     def failed(self,request):
-        if request.get('callback')!=self.receive:return
+        if request.get('callback') not in (self.receive,self.receive_location):return
+        if request.get('callback')==self.receive_location:self._location=None
         state=self.view(request['key']);state['owner']=None;state['body']='';state['loaded']=False;state['next_body']=None
         state['notice']='Original/page unavailable or unconfirmed. No fallback body was substituted. Refresh status and history.'
         if self.key==request['key']:self.render()
@@ -128,17 +178,20 @@ class ChatHistoryPane(ttk.Frame):
     def render(self):
         self.tree.delete(*self.tree.get_children());state=self.view() if self.key else None;page=state['page'] if state else None
         if page:
-            turns={r['inference_request_id']:r for r in page['turns']};visible=[]
+            turns={r['inference_request_id']:r for r in page['turns']};visible=[];linked=False
             for row in page['entries']:
-                if self.mode.get()=='Messages' and row['kind'] not in MESSAGES:continue
+                if self.mode.get()=='Messages' and row['kind'] not in MESSAGES:
+                    if state.get('located')!=row['event_id']:continue
+                    linked=True
                 turn=turns.get(row.get('inference_request_id'),{})
                 phase=row.get('phase') or turn.get('phase') or ('not in bounded turn summary' if row['kind']=='chat_response_original' else '')
                 visible.append(row['event_id']);self.tree.insert('','end',iid=row['event_id'],values=(row['sequence'],LABELS.get(row['kind'],row['kind']),phase))
             if state['selected'] not in visible:state.update(selected=None,body='',loaded=False,offset=0,next_body=None)
             if state['selected']:self.tree.selection_set(state['selected'])
             prefix='Historical page; Refresh history before reading. ' if not self.current() else ''
+            if linked:prefix+='Showing one linked event alongside messages. '
             self.status.set(prefix+state['notice']+f" Events {state['after']+1 if page['entries'] else 0}–{state['after']+len(page['entries'])} of {page['total_events']}; {len(visible)} shown, {len(page['entries'])-len(visible)} filtered on this page. Recent turn summary: {page['total_turns']} total, {page['turns_omitted']} omitted.")
-        else:self.status.set('Select a Chat, then Refresh history. No originals have been loaded into this viewer.')
+        else:self.status.set((state and state['notice']) or 'Select a Chat, then Refresh history. No originals have been loaded into this viewer.')
         self.write(self.detail_text());self.controls()
 
     def select(self,_event=None):

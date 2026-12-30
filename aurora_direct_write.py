@@ -13,7 +13,7 @@ import uuid
 
 from aurora_direct_contract import _canonical, parse_direct_binding
 from aurora_direct_evidence import _prepared, direct_evidence_identity
-from aurora_direct_files import DirectReadError, MAX_SOURCE_BYTES, READ_BLOCK_BYTES, _WindowsFiles
+from aurora_direct_files import DirectReadError, MAX_SOURCE_BYTES, READ_BLOCK_BYTES, _WindowsFiles, directory_probe
 from aurora_runtime_work import WorkCancelled
 
 
@@ -141,8 +141,11 @@ def write_direct_file(plan, *, current_binding, check, editor_state, retain_arti
                        atomic_replace=False, durable_completion=False,
                        owner_publication_recheck_required=True, replay_permitted=False)
 
-    def guard():
-        if check() is not None:
+    workspace=Path(binding['workspace_root']) if guarded is not None else None
+
+    def guard(node=None):
+        probe=check if node is None else directory_probe(check,node,workspace)
+        if probe() is not None:
             raise DirectReadError('invalid_owner_check')
         if _canonical(parse_direct_binding(current_binding())) != _canonical(binding):
             raise DirectReadError('owner_or_policy_changed')
@@ -163,7 +166,7 @@ def write_direct_file(plan, *, current_binding, check, editor_state, retain_arti
         with ExitStack() as owned:
             parents = []
             for path in reversed(target.parents):
-                guard()
+                guard(path)
                 handle = api.open(path, True)
                 owned.callback(api.close, handle)
                 info = api.inspect(handle, path, True)
@@ -175,7 +178,7 @@ def write_direct_file(plan, *, current_binding, check, editor_state, retain_arti
 
             def verify_parents():
                 for handle, path, initial in parents:
-                    guard()
+                    guard(path)
                     current = api.inspect(handle, path, True)
                     if any(current[k] != initial[k] for k in ('volume', 'file_id', 'attributes')):
                         raise DirectReadError('parent_changed')

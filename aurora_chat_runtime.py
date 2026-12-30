@@ -77,6 +77,7 @@ def _request(runtime, history, value, *, state=None, projection=None):
 def run_input(runtime, catalog, chat_id, entry_id, version, *, timeout=60):
     """Run one explicit queued head through the shared slot; no retry on any failure."""
     if not isinstance(catalog,ChatCatalog):raise TypeError('Use the existing ChatCatalog owner.')
+    catalog.require_ordinary(chat_id)
     if type(timeout) not in (int,float) or not math.isfinite(timeout) or not .05<=timeout<=120:
         raise ValueError('Use a finite timeout .05..120 seconds.')
     if not runtime.MODEL_TURN_LOCK.acquire(blocking=False):raise ChatCatalogBlocked('A model turn already owns the runtime.')
@@ -121,24 +122,37 @@ def run_input(runtime, catalog, chat_id, entry_id, version, *, timeout=60):
                             policy='explicit_reset_on_change',restored=False))
                 # Both history publication and claim stay under the existing catalog lock.
                 writer=history.delivery_writer(entry_id,version)
-                claim=channel.claim(entry_id,version)
                 recorded=history._load();head=recorded['head_hash'];original=recorded['inputs'][entry_id]
+                prepared_head=context['history_head']
+                if head!=prepared_head and (head!=original['event_hash'] or original['previous_hash']!=prepared_head):
+                    raise ChatCatalogBlocked('Chat history changed while recording the selected input.')
+                claim=channel.claim(entry_id,version,work_token=token)
+                active_version=channel._recovery.version(entry_id,claim.check())
                 context.update(prepared_history_head=head,selected_input=dict(event_id=original['event_id'],event_hash=original['event_hash']))
+            del recorded
             def current():
-                nonlocal head
+                # Re-read the entire chain. Only compare against our last
+                # verified receipt. No reduced state survives across callbacks.
                 with catalog._lock:
-                    claim.check()
-                    if history._load()['head_hash']!=head:raise ChatCatalogBlocked('Chat history changed during this turn.')
+                    if not history._matches_head(head):
+                        raise ChatCatalogBlocked('Chat history changed during this turn.')
+                    row=channel._row_after_history(history,entry_id,active_version)
+                    claim._validate_claim(row)
             def write(event,**fields):
-                nonlocal head
+                nonlocal head,active_version
                 with catalog._lock:
+                    claim.check(expected_version=active_version)
+                    receipt=writer(event,_expected_head=head,**fields)
+                    head=receipt['event_hash']
                     current()
-                    writer(event,**fields)
-                    head=history._load()['head_hash']
                     claim.delivery([claim.identity],fields['phase'],fields['inference_request_id'],fields['sequence'],fields['request_started'])
+                    # delivery already checked this exact row under the same lock.
+                    active_version=channel._recovery.version(entry_id,channel._recovery.rows[entry_id])
             delivery=TurnDelivery(write,[claim.identity],route_intent=channel._row(entry_id)['route_intent'])
             def emit(phase,**fields):
-                current();delivery.emit(phase,**fields)
+                current()
+                if phase not in ('cancelled','failed','not_sent'):token.check()
+                delivery.emit(phase,**fields)
                 if delivery.receipt_errors:raise ChatCatalogBlocked('Scoped delivery evidence failed; inspect before any retry.')
             emit('preparing');ready(value);emit('prepared',model=payload['model'])
             endpoint='responses' if prepared is not None else 'chat/completions'
@@ -148,11 +162,11 @@ def run_input(runtime, catalog, chat_id, entry_id, version, *, timeout=60):
             # conservative evidence of a possible request, never provider success.
             ready(value);emit('submitted')
             def transport(frozen):
-                ready(value);current()
+                ready(value);current();token.check()
                 return runtime.perform_model_http_request(frozen,token)
             response,resolved,_=runtime.MODEL_IO.call(transport,packet,token,
                 service_control=runtime.service_runtime_control_during_model_wait)
-            ready(value);current()
+            ready(value);current();token.check()
             if resolved!=effective['auth.mode']:raise ChatCatalogBlocked('Resolved route differs; no fallback or replay.')
             delivery.resolved_auth_mode=resolved
             if response.status_code!=200:raise ChatCatalogBlocked('Provider returned HTTP '+str(response.status_code)+'; no automatic retry.')
@@ -161,8 +175,9 @@ def run_input(runtime, catalog, chat_id, entry_id, version, *, timeout=60):
                 current();ready(value)
                 text=(responses.complete(prepared,data) if prepared is not None else data['choices'][0]['message']['content'])
                 if type(text) is not str or not text.strip():raise ValueError('Provider did not return usable text.')
-                original=history.record_response(text,delivery.response_origin())
-                head=history._load()['head_hash']
+                token.check()
+                original=history.record_response(text,delivery.response_origin(),_expected_head=head)
+                head=original['event_hash']
                 emit('responded',provider_model=data.get('model',''))
                 receipt=channel._receipt(entry_id,claim.check(),'dispatch')
                 if prepared is not None:

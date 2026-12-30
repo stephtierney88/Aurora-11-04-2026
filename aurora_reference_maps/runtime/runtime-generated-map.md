@@ -2,1638 +2,1640 @@
 
 ## Command Intake / Dispatch
 
-- `AgentState.attach_command_handles` [method (AgentState)] `L1084`: No docstring summary.
-- `execute_registered_setting_command` [function] `L1809`: Run a raw setter once under the transaction lock and verify its readback.
-- `execute_runtime_lock_command` [function] `L1874`: Serialize a lock read/change with settings transactions and retain observed evidence.
-- `_settings_transaction_command` [function] `L2347`: No docstring summary.
-- `preview_settings_transaction_command` [function] `L2380`: No docstring summary.
-- `apply_settings_transaction_command` [function] `L2384`: No docstring summary.
-- `rollback_settings_transaction_command` [function] `L2388`: No docstring summary.
-- `set_passcode_command_visibility` [function] `L2504`: No docstring summary.
-- `sanitize_sensitive_command_text` [function] `L2514`: No docstring summary.
-- `get_command_catalog_verbosity` [function] `L3246`: No docstring summary.
-- `load_command_catalog_rows` [function] `L3429`: No docstring summary.
-- `clear_responses_shadow_live_probe` [function] `L5172`: No docstring summary.
-- `parse_command_signature_raw` [function] `L6165`: No docstring summary.
-- `get_command_name_key` [function] `L6176`: No docstring summary.
-- `prepare_command_batch` [function] `L6227`: Resolve the complete batch once, before admission or any handler runs.
-- `format_action_command` [function] `L6307`: No docstring summary.
-- `canonicalize_pyag_command` [function] `L6364`: No docstring summary.
-- `is_prefixed_action_command` [function] `L6377`: No docstring summary.
-- `is_unprefixed_pyag_command` [function] `L6394`: No docstring summary.
-- `normalize_action_command` [function] `L6399`: No docstring summary.
-- `extract_command_arguments` [function] `L6426`: No docstring summary.
-- `parse_command_signature` [function] `L6484`: No docstring summary.
-- `format_command_text` [function] `L6489`: No docstring summary.
-- `expand_structured_memory_command` [function] `L6494`: No docstring summary.
-- `normalize_pending_queue_mode` [function] `L7094`: No docstring summary.
-- `mark_turn_scheduler_command_result_pending` [function] `L7466`: No docstring summary.
-- `clear_turn_scheduler_command_result_pending` [function] `L7511`: No docstring summary.
-- `should_request_turn_after_command_result` [function] `L7548`: No docstring summary.
-- `mark_turn_scheduler_dispatch` [function] `L7894`: No docstring summary.
-- `clear_next_inference_plan` [function] `L8012`: No docstring summary.
-- `clear_context_mark` [function] `L9633`: No docstring summary.
-- `_approved_context_marks` [function] `L9803`: No docstring summary.
-- `_evaluate_agent_command_policy` [function] `L11179`: No docstring summary.
-- `create_agent_command_suggestion` [function] `L11232`: No docstring summary.
-- `_build_agent_pending_candidate_id` [function] `L11341`: No docstring summary.
-- `stage_agent_suggestion_pending_candidate` [function] `L11601`: No docstring summary.
-- `format_agent_pending_candidate_status` [function] `L12595`: No docstring summary.
-- `_build_agent_pending_gate_preview` [function] `L12653`: No docstring summary.
-- `_build_agent_pending_gate_snapshot` [function] `L12836`: No docstring summary.
-- `format_agent_pending_gate_status` [function] `L12914`: No docstring summary.
-- `_build_agent_pending_insert_dry_run_id` [function] `L12955`: No docstring summary.
-- `_agent_pending_insert_check` [function] `L12962`: No docstring summary.
-- `_find_agent_pending_insert_queue_entry` [function] `L12972`: No docstring summary.
-- `_build_agent_pending_insert_dry_run_row` [function] `L12998`: No docstring summary.
-- `_agent_pending_insert_dry_run_matches_filter` [function] `L13100`: No docstring summary.
-- `_build_agent_pending_insert_dry_run_snapshot` [function] `L13120`: No docstring summary.
-- `run_agent_pending_insert_dry_run` [function] `L13198`: No docstring summary.
-- `_resolve_agent_pending_insert_dry_run_row` [function] `L13226`: No docstring summary.
-- `_make_agent_pending_insert_id` [function] `L13256`: No docstring summary.
-- `insert_agent_pending_command_from_dry_run` [function] `L13272`: No docstring summary.
-- `format_agent_pending_insert_dry_run_status` [function] `L13430`: No docstring summary.
-- `queue_live_visual_harness_probe_prompt` [function] `L15178`: No docstring summary.
-- `_is_sub_agent_pending_entry` [function] `L17451`: No docstring summary.
-- `build_agent_helper_closure_snapshot` [function] `L17463`: No docstring summary.
-- `format_agent_helper_closure_status` [function] `L17760`: No docstring summary.
-- `_trim_pending_commands_for_panel` [function] `L23008`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot` [function] `L23164`: No docstring summary.
-- `_agent_pending_insert_safety_summary` [function] `L24294`: No docstring summary.
-- `write_command_execution_log` [function] `L25684`: No docstring summary.
-- `write_mutation_decision_command_receipt` [function] `L25827`: No docstring summary.
-- `cleanup_queue_resource` [function] `L26245`: No docstring summary.
-- `drain_queue_latest` [function] `L26262`: No docstring summary.
-- `replace_queue_latest` [function] `L26275`: No docstring summary.
-- `get_pending_command_store` [function] `L26996`: No docstring summary.
-- `get_pending_command_snapshot` [function] `L27002`: No docstring summary.
-- `evaluate_pending_command_policy` [function] `L27008`: The most restrictive member governs a proposed/automatic command batch.
-- `prepare_pending_entry` [function] `L27026`: No docstring summary.
-- `record_pending_command_result` [function] `L27037`: Keep receipts even if optional feedback/log publication fails.
-- `submit_pending_entry` [function] `L27048`: No docstring summary.
-- `execute_pending_approval` [function] `L27090`: No docstring summary.
-- `infer_pending_queue_directive` [function] `L27149`: No docstring summary.
-- `score_pending_entry` [function] `L27163`: No docstring summary.
-- `apply_pending_entry_scores` [function] `L27200`: No docstring summary.
-- `_mark_pending_entry_shifted` [function] `L27210`: No docstring summary.
-- `shift_pending_entries_for_insert` [function] `L27253`: No docstring summary.
-- `replace_immediate_pending_entries` [function] `L27281`: No docstring summary.
-- `get_last_command_value` [function] `L27463`: No docstring summary.
-- `set_last_command_value` [function] `L27467`: No docstring summary.
-- `clear_last_command_value` [function] `L27472`: No docstring summary.
-- `refresh_pending_command_estimates` [function] `L27491`: No docstring summary.
-- `is_pending_entry_auto_approvable` [function] `L27501`: No docstring summary.
-- `auto_execute_pending_commands` [function] `L27530`: No docstring summary.
-- `build_pending_command_summary` [function] `L27539`: No docstring summary.
-- `summarize_command_batch` [function] `L30377`: No docstring summary.
-- `clear_route_local_plan` [function] `L33551`: No docstring summary.
-- `append_recent_command_proposal` [function] `L33803`: No docstring summary.
-- `get_command_drip_store` [function] `L33822`: No docstring summary.
-- `create_command_drip_bucket` [function] `L33826`: No docstring summary.
-- `trim_command_drip_history` [function] `L33843`: No docstring summary.
-- `ensure_command_drip_bucket` [function] `L33854`: No docstring summary.
-- `build_command_drip_item` [function] `L33866`: No docstring summary.
-- `append_command_drip_item` [function] `L33895`: No docstring summary.
-- `append_command_drip_note` [function] `L33905`: No docstring summary.
-- `_command_drip_turn_label` [function] `L33918`: No docstring summary.
-- `build_command_drip_snapshot` [function] `L33933`: No docstring summary.
-- `extract_command_candidate` [function] `L34165`: No docstring summary.
-- `is_non_action_command_text` [function] `L34181`: No docstring summary.
-- `get_command_name` [function] `L34558`: No docstring summary.
-- `get_queue_mode_rank` [function] `L34572`: No docstring summary.
-- `classify_assistant_command` [function] `L34582`: No docstring summary.
-- `build_semantic_command_identity` [function] `L34597`: No docstring summary.
-- `should_replace_pending_representative` [function] `L34703`: No docstring summary.
-- `supersede_conflicting_pending_entries` [function] `L34721`: No docstring summary.
-- `assess_command_risk` [function] `L34913`: No docstring summary.
-- `parse_command_int_arg` [function] `L34967`: No docstring summary.
-- `build_smoke_test_model_command_script` [function] `L35002`: No docstring summary.
-- `evaluate_assistant_command_policy` [function] `L35493`: No docstring summary.
-- `is_urgent_control_command` [function] `L35659`: Standalone controls and owner-bound direct tools stay in the controller.
-- `execute_command_entry` [function] `L35670`: Preserve request identity and full results on queued and urgent paths.
-- `enqueue_or_execute_command` [function] `L35687`: No docstring summary.
-- `queue_pending_model_command` [function] `L35797`: No docstring summary.
-- `route_assistant_commands` [function] `L36020`: No docstring summary.
-- `ingest_command_result` [function] `L36316`: No docstring summary.
-- `adjust_pending_support_from_outcome` [function] `L36688`: No docstring summary.
-- `is_command` [function] `L37512`: No docstring summary.
-- `is_known_command` [function] `L37747`: No docstring summary.
-- `handle_command_toggle` [function] `L37757`: No docstring summary.
-- `command_handler` [function] `L37769`: No docstring summary.
-- `split_commands_preserving_parentheses` [function] `L37792`: No docstring summary.
-- `wait_command` [function] `L37808`: No docstring summary.
-- `handle_commands` [function] `L37814`: No docstring summary.
-- `legacy_handle_pyautogui_command` [function] `L38022`: No docstring summary.
-- `desktop_command_arguments` [function] `L38158`: Validate the complete action against the current input key set without input.
-- `execute_desktop_command` [function] `L38400`: Return a typed desktop outcome; never replay an input after an exception.
-- `handle_pyautogui_command` [function] `L38429`: No docstring summary.
-- `move_key_command` [function] `L38508`: No docstring summary.
-- `execute_history_command` [function] `L38685`: One history authority for the existing raw/CLI/panel command bindings.
-- `clear_chat_history_except_pinned` [function] `L38811`: No docstring summary.
-- `clear_chat_history` [function] `L38816`: No docstring summary.
-- `clear_percentage_except_pinned_and_exempt` [function] `L38834`: No docstring summary.
-- `clear_history_entries_by_exemption` [function] `L38938`: No docstring summary.
-- `clear_recent_context_memory` [function] `L38948`: No docstring summary.
-- `clear_route_state_memory` [function] `L38954`: No docstring summary.
-- `clear_non_pinned_entries` [function] `L38974`: No docstring summary.
-- `reset_responses_session_command` [function] `L39238`: No docstring summary.
-- `set_model_transport_command` [function] `L39249`: No docstring summary.
-- `set_command_drip_retention_turns` [function] `L39399`: No docstring summary.
-- `set_command_drip_lookahead_turns` [function] `L39414`: No docstring summary.
-- `set_pending_queue_mode` [function] `L39425`: No docstring summary.
-- `set_command_drip_show_variants_enabled` [function] `L39436`: No docstring summary.
-- `set_command_drip_show_likely_dropped_enabled` [function] `L39444`: No docstring summary.
-- `set_assistant_policy_command` [function] `L39488`: No docstring summary.
-- `set_init_delivery_command` [function] `L39494`: No docstring summary.
-- `set_message_policy_mode_command` [function] `L39510`: No docstring summary.
-- `set_transcript_recording_command` [function] `L39523`: No docstring summary.
-- `set_message_policy_command` [function] `L39531`: No docstring summary.
-- `show_message_policy_command` [function] `L39535`: No docstring summary.
-- `set_context_accounting_command` [function] `L39539`: No docstring summary.
-- `set_context_model_limits_command` [function] `L39547`: No docstring summary.
-- `set_card_projection_command` [function] `L39555`: No docstring summary.
-- `set_navigation_context_command` [function] `L39572`: No docstring summary.
-- `set_selected_source_reads_command` [function] `L39581`: No docstring summary.
-- `freeze_message_card_command` [function] `L39590`: No docstring summary.
-- `publish_message_card_command` [function] `L39595`: No docstring summary.
-- `search_message_cards_command` [function] `L39600`: No docstring summary.
-- `search_archived_messages_command` [function] `L39605`: No docstring summary.
-- `read_message_card_command` [function] `L39610`: No docstring summary.
-- `readback_recovery_command` [function] `L39615`: No docstring summary.
-- `chat_workspace_command` [function] `L39620`: No docstring summary.
-- `show_direct_tools_command` [function] `L39625`: No docstring summary.
-- `run_direct_tool_command` [function] `L39630`: No docstring summary.
-- `read_direct_output_command` [function] `L39635`: No docstring summary.
-- `read_selected_source_command` [function] `L39640`: No docstring summary.
-- `set_compaction_advisory_percent_command` [function] `L39645`: No docstring summary.
-- `set_task_continuation_command` [function] `L39902`: No docstring summary.
-- `set_task_max_model_turns_command` [function] `L39912`: No docstring summary.
-- `set_task_max_seconds_command` [function] `L39922`: No docstring summary.
-- `set_task_max_commands_command` [function] `L39932`: No docstring summary.
-- `set_task_max_reported_tokens_command` [function] `L39943`: No docstring summary.
-- `set_execution_recording_command` [function] `L39954`: No docstring summary.
-- `retry_execution_recording_command` [function] `L39965`: No docstring summary.
-- `compact_context_command` [function] `L39977`: No docstring summary.
-- `reference_summary_command` [function] `L39982`: No docstring summary.
-- `context_source_command` [function] `L39987`: No docstring summary.
-- `show_summary_context_command` [function] `L39992`: No docstring summary.
-- `set_task_objective_mode_command` [function] `L39997`: No docstring summary.
-- `set_task_provider_recovery_command` [function] `L40008`: No docstring summary.
-- `set_task_quiet_recovery_command` [function] `L40023`: No docstring summary.
-- `set_task_plan_carry_policy_command` [function] `L40035`: No docstring summary.
-- `set_task_pending_carry_policy_command` [function] `L40046`: No docstring summary.
-- `set_task_unknown_usage_policy_command` [function] `L40057`: No docstring summary.
-- `set_task_outcome_reporting_command` [function] `L40068`: No docstring summary.
-- `show_task_status_command` [function] `L40079`: No docstring summary.
-- `execute_task_context_command` [function] `L40087`: One authority for explicit context inspection and version-bound steering.
-- `show_task_context_command` [function] `L40111`: No docstring summary.
-- `steer_task_command` [function] `L40115`: No docstring summary.
-- `report_task_outcome_command` [function] `L40119`: No docstring summary.
-- `set_readback_scope_command` [function] `L40137`: No docstring summary.
-- `set_readback_wake_command` [function] `L40146`: No docstring summary.
-- `set_subscription_policy_command` [function] `L40179`: No docstring summary.
-- `set_journal_order_command` [function] `L40196`: No docstring summary.
-- `set_completed_goal_projection_command` [function] `L40213`: No docstring summary.
-- `set_inferred_goal_policy_command` [function] `L40230`: No docstring summary.
-- `set_hierarchy_dispatch` [function] `L40239`: No docstring summary.
-- `set_horizon_provenance_command` [function] `L40267`: No docstring summary.
-- `set_horizon_responses_command` [function] `L40284`: No docstring summary.
-- `set_horizon_context_command` [function] `L40300`: No docstring summary.
-- `set_horizon_context_rows_command` [function] `L40316`: No docstring summary.
-- `set_horizon_context_chars_command` [function] `L40332`: No docstring summary.
-- `extension_setting_command` [function] `L40364`: No docstring summary.
-- `set_horizon_extension_command` [function] `L40372`: No docstring summary.
-- `set_near_horizon_capacity_command` [function] `L40376`: No docstring summary.
-- `set_extra_long_horizon_capacity_command` [function] `L40380`: No docstring summary.
-- `set_horizon_append_command` [function] `L40393`: No docstring summary.
-- `set_hierarchy_dispatch_command` [function] `L40402`: No docstring summary.
-- `set_horizon_sync_command` [function] `L40411`: No docstring summary.
-- `set_goal_save_format_command` [function] `L40426`: No docstring summary.
-- `set_capture_mode_command` [function] `L40441`: No docstring summary.
-- `set_capture_command_policy` [function] `L40455`: No docstring summary.
-- `set_capture_command_policy_command` [function] `L40462`: No docstring summary.
-- `set_capture_provenance_policy_command` [function] `L40471`: No docstring summary.
-- `set_capture_geometry_policy_command` [function] `L40486`: No docstring summary.
-- `set_capture_target_command` [function] `L40501`: No docstring summary.
-- `set_capture_resize_policy_command` [function] `L40516`: No docstring summary.
-- `set_capture_request_timeout_command` [function] `L40531`: No docstring summary.
-- `set_capture_request_attempts_command` [function] `L40546`: No docstring summary.
-- `set_passcode_command_visibility_enabled` [function] `L40586`: No docstring summary.
-- `set_show_ai_commands_enabled` [function] `L40611`: No docstring summary.
-- `set_show_user_commands_enabled` [function] `L40618`: No docstring summary.
-- `execute_default_profile_command` [function] `L41023`: No docstring summary.
-- `open_chat_head_command` [function] `L41315`: No docstring summary.
-- `close_chat_head_command` [function] `L41324`: No docstring summary.
-- `toggle_chat_head_command` [function] `L41333`: No docstring summary.
-- `show_chat_head_command` [function] `L41347`: No docstring summary.
-- `set_chat_head_opacity_command` [function] `L41352`: No docstring summary.
-- `set_chat_head_topmost_command` [function] `L41365`: No docstring summary.
-- `set_chat_head_strip_size_command` [function] `L41377`: No docstring summary.
-- `set_chat_head_history_size_command` [function] `L41396`: No docstring summary.
-- `set_chat_head_send_animation_command` [function] `L41415`: No docstring summary.
-- `set_chat_head_send_animation_seconds_command` [function] `L41432`: No docstring summary.
-- `set_text_model_command` [function] `L41449`: No docstring summary.
-- `set_reasoning_model_command` [function] `L41475`: No docstring summary.
-- `set_model_verbosity_command` [function] `L41488`: No docstring summary.
-- `set_reasoning_summary_mode_command` [function] `L41501`: No docstring summary.
-- `set_reasoning_effort_command` [function] `L41514`: No docstring summary.
-- `set_session_reasoning_effort_command` [function] `L41532`: No docstring summary.
-- `set_service_tier_command` [function] `L41536`: SET_SERVICE_TIER(regular|priority|ultrafast): Hold speed priority for this session; fast aliases priority.
-- `set_battle_reasoning_effort_command` [function] `L41546`: No docstring summary.
-- `set_review_reasoning_effort_command` [function] `L41559`: No docstring summary.
-- `set_critique_reasoning_effort_command` [function] `L41572`: No docstring summary.
-- `set_review_verbosity_command` [function] `L41585`: No docstring summary.
-- `set_battle_verbosity_command` [function] `L41598`: No docstring summary.
-- `set_critique_verbosity_command` [function] `L41611`: No docstring summary.
-- `_parse_boolean_command_arg` [function] `L41624`: No docstring summary.
-- `set_auto_dynamic_inference_command` [function] `L41638`: No docstring summary.
-- `set_review_turn_interval_command` [function] `L41650`: No docstring summary.
-- `set_critique_turn_interval_command` [function] `L41663`: No docstring summary.
-- `set_turn_scheduler_mode_command` [function] `L41676`: No docstring summary.
-- `set_turn_scheduler_profile_command` [function] `L41693`: No docstring summary.
-- `show_turn_scheduler_profiles_command` [function] `L41713`: No docstring summary.
-- `set_turn_heartbeat_seconds_command` [function] `L41730`: No docstring summary.
-- `set_turn_min_gap_seconds_command` [function] `L41743`: No docstring summary.
-- `set_turn_capture_wake_command` [function] `L41756`: No docstring summary.
-- `set_turn_capture_wake_debounce_command` [function] `L41772`: No docstring summary.
-- `set_turn_post_action_settle_command` [function] `L41785`: No docstring summary.
-- `show_turn_scheduler_command` [function] `L41798`: No docstring summary.
-- `set_demand_capture_command` [function] `L41803`: No docstring summary.
-- `observe_screen_quiet_command` [function] `L41858`: Observe sampled quiet without advancing dialogue or granting input.
-- `observe_screen_change_command` [function] `L41863`: Optional bounded observation in the command worker; no desktop input.
-- `set_command_drip_retention_command` [function] `L41914`: No docstring summary.
-- `set_command_drip_lookahead_command` [function] `L41927`: No docstring summary.
-- `build_queue_next_action_runtime_cue` [function] `L41957`: No docstring summary.
-- `set_pending_queue_mode_command` [function] `L41998`: No docstring summary.
-- `set_command_drip_show_variants_command` [function] `L42019`: No docstring summary.
-- `set_command_drip_show_likely_dropped_command` [function] `L42035`: No docstring summary.
-- `show_command_drip_command` [function] `L42054`: No docstring summary.
-- `_queue_pending_from_wrapper` [function] `L42096`: No docstring summary.
-- `queue_pending_command_command` [function] `L42122`: No docstring summary.
-- `insert_pending_command_command` [function] `L42126`: No docstring summary.
-- `replace_pending_command_command` [function] `L42130`: No docstring summary.
-- `execute_inference_plan_command` [function] `L42135`: Observe queue transitions; a receipt never claims the provider applied these values.
-- `set_next_inference_command` [function] `L42177`: No docstring summary.
-- `set_next_reasoning_effort_command` [function] `L42182`: No docstring summary.
-- `clear_next_inference_command` [function] `L42187`: No docstring summary.
-- `show_next_inference_command` [function] `L42192`: No docstring summary.
-- `save_personal_defaults_command` [function] `L42196`: No docstring summary.
-- `apply_personal_defaults_command` [function] `L42200`: No docstring summary.
-- `apply_system_defaults_command` [function] `L42204`: No docstring summary.
-- `show_default_profiles_command` [function] `L42208`: No docstring summary.
-- `set_temperature_command` [function] `L42212`: No docstring summary.
-- `set_live_init_command` [function] `L42238`: No docstring summary.
-- `set_sound_effects_command` [function] `L42259`: No docstring summary.
-- `set_time_logging_command` [function] `L42280`: No docstring summary.
-- `set_chat_log_echo_command` [function] `L42301`: No docstring summary.
-- `set_auto_prompt_command` [function] `L42322`: No docstring summary.
-- `set_show_user_text_command` [function] `L42334`: No docstring summary.
-- `set_show_ai_text_command` [function] `L42346`: No docstring summary.
-- `set_show_ai_commands_command` [function] `L42358`: No docstring summary.
-- `set_show_user_commands_command` [function] `L42370`: No docstring summary.
-- `set_unimportant_messages_command` [function] `L42382`: No docstring summary.
-- `set_important_messages_command` [function] `L42386`: No docstring summary.
-- `set_add_umsgs_to_history_command` [function] `L42390`: No docstring summary.
-- `set_add_imsgs_to_history_command` [function] `L42394`: No docstring summary.
-- `set_umsgs_decay_check_command` [function] `L42398`: No docstring summary.
-- `set_imsgs_decay_check_command` [function] `L42402`: No docstring summary.
-- `set_always_command` [function] `L42406`: No docstring summary.
-- `show_model_catalog_command` [function] `L42423`: No docstring summary.
-- `show_model_status_command` [function] `L42436`: No docstring summary.
-- `show_responses_shadow_transport_command` [function] `L42499`: No docstring summary.
-- `show_responses_shadow_payload_preview_command` [function] `L42505`: No docstring summary.
-- `build_responses_shadow_payload_preview_command` [function] `L42512`: No docstring summary.
-- `show_responses_shadow_offline_posture_command` [function] `L42541`: No docstring summary.
-- `build_responses_shadow_offline_posture_command` [function] `L42548`: No docstring summary.
-- `show_responses_shadow_probe_command` [function] `L42581`: No docstring summary.
-- `arm_responses_shadow_probe_command` [function] `L42588`: No docstring summary.
-- `arm_cheap_responses_shadow_probe_command` [function] `L42612`: No docstring summary.
-- `clear_responses_shadow_probe_command` [function] `L42636`: No docstring summary.
-- `show_responses_shadow_closure_command` [function] `L42654`: No docstring summary.
-- `run_responses_shadow_closure_check_command` [function] `L42661`: No docstring summary.
-- `show_live_visual_harness_command` [function] `L42696`: No docstring summary.
-- `run_live_visual_harness_rehearsal_command` [function] `L42702`: No docstring summary.
-- `show_live_visual_harness_rehearsal_command` [function] `L42708`: No docstring summary.
-- `arm_cheap_live_visual_harness_command` [function] `L42714`: No docstring summary.
-- `arm_live_visual_harness_probe_command` [function] `L42721`: No docstring summary.
-- `arm_strong_live_visual_harness_command` [function] `L42728`: No docstring summary.
-- `queue_live_visual_harness_probe_prompt_command` [function] `L42735`: No docstring summary.
-- `record_live_visual_harness_probe_result_command` [function] `L42741`: No docstring summary.
-- `show_live_visual_harness_probe_command` [function] `L42747`: No docstring summary.
-- `show_stateful_model_presets_command` [function] `L42849`: No docstring summary.
-- `set_stateful_model_preset_command` [function] `L42873`: No docstring summary.
-- `add_model_command` [function] `L42890`: No docstring summary.
-- `remove_model_command` [function] `L42902`: No docstring summary.
-- `show_overlay_status_command` [function] `L42914`: No docstring summary.
-- `show_reference_topics_command` [function] `L42926`: No docstring summary.
-- `show_reference_pack_command` [function] `L42934`: No docstring summary.
-- `search_reference_pack_command` [function] `L42951`: No docstring summary.
-- `reference_shorthand_command` [function] `L42992`: No docstring summary.
-- `set_episodic_memory_command` [function] `L43015`: No docstring summary.
-- `set_episodic_memory_interval_command` [function] `L43027`: No docstring summary.
-- `set_episodic_memory_periodic_command` [function] `L43042`: No docstring summary.
-- `set_episodic_embeddings_command` [function] `L43068`: No docstring summary.
-- `set_episodic_planning_assist_command` [function] `L43092`: No docstring summary.
-- `set_episodic_planning_assist_k_command` [function] `L43120`: No docstring summary.
-- `set_episodic_planning_assist_cooldown_command` [function] `L43139`: No docstring summary.
-- `set_episodic_embedding_model_command` [function] `L43160`: No docstring summary.
-- `show_episodic_memory_status_command` [function] `L43172`: No docstring summary.
-- `show_rehydration_status_command` [function] `L43207`: No docstring summary.
-- `show_context_marks_command` [function] `L43215`: No docstring summary.
-- `show_prompt_pins_command` [function] `L43220`: No docstring summary.
-- `show_do_not_include_command` [function] `L43225`: No docstring summary.
-- `show_prompt_inclusion_readiness_command` [function] `L43230`: No docstring summary.
-- `show_prompt_inclusion_preview_command` [function] `L43239`: No docstring summary.
-- `run_prompt_inclusion_preview_rehearsal_command` [function] `L43248`: No docstring summary.
-- `show_prompt_inclusion_rehearsal_command` [function] `L43254`: No docstring summary.
-- `show_prompt_inclusion_activation_checklist_command` [function] `L43260`: No docstring summary.
-- `context_mark_command_snapshot` [function] `L43310`: No docstring summary.
-- `execute_context_mark_command` [function] `L43315`: Existing handlers/stores, serialized bounded evidence, shared result envelope.
-- `_legacy_set_prompt_inclusion_activation_command` [function] `L43368`: No docstring summary.
-- `set_prompt_inclusion_activation_command` [function] `L43466`: No docstring summary.
-- `show_prompt_inclusion_activation_command` [function] `L43470`: No docstring summary.
-- `show_prompt_inclusion_closure_command` [function] `L43475`: No docstring summary.
-- `run_prompt_inclusion_closure_check_command` [function] `L43484`: No docstring summary.
-- `show_agent_helper_closure_command` [function] `L43517`: No docstring summary.
-- `run_agent_helper_closure_check_command` [function] `L43526`: No docstring summary.
-- `show_history_context_service_command` [function] `L43568`: No docstring summary.
-- `show_companion_contract_readiness_command` [function] `L43573`: No docstring summary.
-- `show_companion_protocol_contract_command` [function] `L43578`: No docstring summary.
-- `show_companion_receipt_audit_command` [function] `L43583`: No docstring summary.
-- `show_companion_contract_closure_command` [function] `L43588`: No docstring summary.
-- `run_companion_contract_closure_check_command` [function] `L43597`: No docstring summary.
-- `show_portal_companion_intake_command` [function] `L43640`: No docstring summary.
-- `show_portal_intake_gates_command` [function] `L43649`: No docstring summary.
-- `show_portal_intake_review_command` [function] `L43659`: No docstring summary.
-- `show_portal_intake_registry_command` [function] `L43669`: No docstring summary.
-- `show_portal_intake_audit_command` [function] `L43679`: No docstring summary.
-- `show_portal_intake_docket_command` [function] `L43690`: No docstring summary.
-- `show_portal_intake_handoffs_command` [function] `L43701`: No docstring summary.
-- `show_portal_intake_proof_command` [function] `L43712`: No docstring summary.
-- `show_portal_intake_report_command` [function] `L43723`: No docstring summary.
-- `show_portal_intake_unblockers_command` [function] `L43734`: No docstring summary.
-- `show_portal_intake_waitlist_command` [function] `L43745`: No docstring summary.
-- `show_portal_intake_parking_command` [function] `L43756`: No docstring summary.
-- `show_portal_intake_closure_command` [function] `L43767`: No docstring summary.
-- `show_window_18_21_checkpoint_readiness_command` [function] `L43778`: No docstring summary.
-- `show_agents_command` [function] `L43787`: No docstring summary.
-- `show_agent_history_acls_command` [function] `L43792`: No docstring summary.
-- `show_agent_history_command` [function] `L43797`: No docstring summary.
-- `show_agent_suggestion_routes_command` [function] `L43803`: No docstring summary.
-- `show_agent_suggestions_command` [function] `L43808`: No docstring summary.
-- `show_agent_tasks_command` [function] `L43814`: No docstring summary.
-- `assign_agent_task_command` [function] `L43820`: No docstring summary.
-- `set_agent_task_status_command` [function] `L43867`: No docstring summary.
-- `suggest_agent_command_command` [function] `L43914`: No docstring summary.
-- `append_agent_history_command` [function] `L43942`: No docstring summary.
-- `set_agent_suggestion_approval_command` [function] `L43987`: No docstring summary.
-- `approve_agent_suggestion_command` [function] `L44020`: No docstring summary.
-- `reject_agent_suggestion_command` [function] `L44041`: No docstring summary.
-- `stage_agent_suggestion_command` [function] `L44062`: No docstring summary.
-- `mark_agent_suggestion_provenance_command` [function] `L44085`: No docstring summary.
-- `link_agent_task_suggestion_command` [function] `L44110`: No docstring summary.
-- `show_agent_pending_gate_command` [function] `L44156`: No docstring summary.
-- `show_agent_pending_insert_checklist_command` [function] `L44163`: No docstring summary.
-- `run_agent_pending_insert_dry_run_command` [function] `L44170`: No docstring summary.
-- `insert_agent_pending_command_command` [function] `L44177`: No docstring summary.
-- `summon_agent_command` [function] `L44206`: No docstring summary.
-- `mod_agent_command` [function] `L44234`: No docstring summary.
-- `silence_agent_command` [function] `L44261`: No docstring summary.
-- `_legacy_mark_context_command` [function] `L44285`: No docstring summary.
-- `mark_context_command` [function] `L44312`: No docstring summary.
-- `_legacy_mark_turn_command` [function] `L44316`: No docstring summary.
-- `mark_turn_command` [function] `L44343`: No docstring summary.
-- `_legacy_mark_reply_command` [function] `L44347`: No docstring summary.
-- `mark_reply_command` [function] `L44374`: No docstring summary.
-- `_legacy_clear_context_mark_command` [function] `L44378`: No docstring summary.
-- `clear_context_mark_command` [function] `L44401`: No docstring summary.
-- `_legacy_mark_do_not_include_command` [function] `L44405`: No docstring summary.
-- `mark_do_not_include_command` [function] `L44430`: No docstring summary.
-- `_legacy_clear_do_not_include_command` [function] `L44434`: No docstring summary.
-- `clear_do_not_include_command` [function] `L44458`: No docstring summary.
-- `_legacy_request_prompt_pin_command` [function] `L44462`: No docstring summary.
-- `request_prompt_pin_command` [function] `L44484`: No docstring summary.
-- `_legacy_set_context_mark_approval_command` [function] `L44488`: No docstring summary.
-- `set_context_mark_approval_command` [function] `L44518`: No docstring summary.
-- `_legacy_approve_prompt_pin_command` [function] `L44522`: No docstring summary.
-- `approve_prompt_pin_command` [function] `L44545`: No docstring summary.
-- `_legacy_reject_prompt_pin_command` [function] `L44549`: No docstring summary.
-- `reject_prompt_pin_command` [function] `L44572`: No docstring summary.
-- `execute_episodic_snapshot_command` [function] `L44576`: No docstring summary.
-- `write_episodic_snapshot_command` [function] `L44652`: No docstring summary.
-- `list_episodic_snapshots_command` [function] `L44656`: No docstring summary.
-- `search_episodic_snapshots_command` [function] `L44660`: No docstring summary.
-- `retrieval_pull_command` [function] `L44664`: No docstring summary.
-- `_execute_retrieval_pull_command` [function] `L44682`: No docstring summary.
-- `memory_retrieval_shorthand_command` [function] `L44779`: No docstring summary.
-- `show_retrieval_result_command` [function] `L44794`: No docstring summary.
-- `promote_episodic_memory_command` [function] `L44805`: No docstring summary.
-- `show_program_map_command` [function] `L44830`: No docstring summary.
-- `search_program_map_command` [function] `L44853`: No docstring summary.
-- `publish_command_discovery` [function] `L44898`: Keep terminal output and optionally deliver model lookup results into context.
-- `list_commands_command` [function] `L44914`: No docstring summary.
-- `lookup_command_command` [function] `L44930`: No docstring summary.
-- `search_commands_command` [function] `L44979`: No docstring summary.
-- `set_tile_grid_command` [function] `L45033`: No docstring summary.
-- `set_cursor_label_command` [function] `L45049`: No docstring summary.
-- `set_keypoint_grid_command` [function] `L45065`: No docstring summary.
-- `set_status_overlay_command` [function] `L45081`: No docstring summary.
-- `toggle_live_mode_command` [function] `L45097`: No docstring summary.
-- `set_live_mode_command` [function] `L45108`: No docstring summary.
-- `show_runtime_status_command` [function] `L45129`: No docstring summary.
-- `show_monitor_status_command` [function] `L45134`: No docstring summary.
-- `show_runtime_health_command` [function] `L45142`: No docstring summary.
-- `show_auth_status_command` [function] `L45160`: No docstring summary.
-- `show_locks_command` [function] `L45165`: No docstring summary.
-- `show_security_command` [function] `L45170`: No docstring summary.
-- `set_passcode_command_visibility_command` [function] `L45175`: No docstring summary.
-- `lock_setting_command` [function] `L45263`: No docstring summary.
-- `unlock_setting_command` [function] `L45276`: No docstring summary.
-- `set_auth_mode_command` [function] `L45289`: No docstring summary.
-- `shutdown_runtime_command` [function] `L45327`: No docstring summary.
-- `cancel_active_work_command` [function] `L45337`: No docstring summary.
-- `cancel_active_work_if_task_command` [function] `L45349`: Conditional global Cancel work; input release uses captured generations.
-- `set_action_mode_command` [function] `L45396`: No docstring summary.
-- `pyag_mode_command` [function] `L45419`: No docstring summary.
-- `no_action_mode_command` [function] `L45429`: No docstring summary.
-- `set_execution_mode_command` [function] `L45439`: No docstring summary.
-- `show_pending_commands_command` [function] `L45452`: No docstring summary.
-- `_resolve_pending_indexes` [function] `L45511`: No docstring summary.
-- `approve_pending_command` [function] `L45517`: No docstring summary.
-- `clear_pending_commands_command` [function] `L45522`: No docstring summary.
-- `init_command` [function] `L45558`: No docstring summary.
-- `pin_command` [function] `L45561`: No docstring summary.
-- `execute_horizon_extension_command` [function] `L45579`: Existing memory receipts/admission own explicit extension work; no scheduler.
-- `show_extended_horizons_command` [function] `L45669`: No docstring summary.
-- `preview_horizon_context_command` [function] `L45673`: No docstring summary.
-- `update_horizon_extension_command` [function] `L45677`: No docstring summary.
-- `save_horizon_bundle_command` [function] `L45681`: No docstring summary.
-- `load_horizon_extension_command` [function] `L45685`: No docstring summary.
-- `execute_horizon_identity_command` [function] `L45689`: Inspect/link/edit through the shared lock and memory receipt path.
-- `show_horizon_entries_command` [function] `L45731`: No docstring summary.
-- `preview_horizon_refresh_command` [function] `L45735`: Read-only source/current-memory comparison through the shared receipt path.
-- `draft_horizon_refresh_command` [function] `L45761`: Build a historical draft from runtime-owned locked snapshots; never publish.
-- `apply_horizon_refresh_command` [function] `L45788`: Explicit selective publication through normal memory admission and receipts.
-- `link_horizon_goal_command` [function] `L45832`: No docstring summary.
-- `edit_horizon_entry_command` [function] `L45836`: No docstring summary.
-- `append_horizon_command` [function] `L45840`: Operator/model append using shared settings, memory receipts and admission.
-- `memory_command_readback` [function] `L45880`: Bounded memory readback; its fingerprint covers the complete selected list.
-- `execute_memory_command` [function] `L45889`: Run reviewed goal/note/horizon controls through the existing mutation functions.
-- `add_goal_command` [function] `L45945`: No docstring summary.
-- `add_apriority_goal_command` [function] `L45948`: No docstring summary.
-- `add_overarching_goal_command` [function] `L45951`: No docstring summary.
-- `add_unknown_priority_command` [function] `L45954`: No docstring summary.
-- `update_inventory_command` [function] `L45957`: No docstring summary.
-- `update_party_command` [function] `L45966`: No docstring summary.
-- `update_context_command` [function] `L45975`: No docstring summary.
-- `update_current_area_command` [function] `L45988`: No docstring summary.
-- `update_target_area_command` [function] `L45996`: No docstring summary.
-- `update_travel_heading_command` [function] `L46004`: No docstring summary.
-- `update_last_landmark_command` [function] `L46012`: No docstring summary.
-- `update_route_intent_command` [function] `L46020`: No docstring summary.
-- `update_local_path_plan_command` [function] `L46028`: No docstring summary.
-- `update_route_blockers_command` [function] `L46036`: No docstring summary.
-- `update_recent_movement_results_command` [function] `L46044`: No docstring summary.
-- `horizon_command_text` [function] `L46050`: Task flow retains comma-separated prose; legacy keeps first-argument behavior.
-- `update_mid_term_context_command` [function] `L46057`: No docstring summary.
-- `update_long_term_context_command` [function] `L46060`: No docstring summary.
-- `update_active_questions_command` [function] `L46063`: No docstring summary.
-- `update_stale_assumptions_command` [function] `L46075`: No docstring summary.
-- `update_known_failures_command` [function] `L46087`: No docstring summary.
-- `update_candidate_alternatives_command` [function] `L46099`: No docstring summary.
-- `update_notes_command` [function] `L46111`: No docstring summary.
-- `add_journal_command` [function] `L46114`: No docstring summary.
-- `update_pinned_immediate_command` [function] `L46117`: No docstring summary.
-- `update_pinned_short_term_command` [function] `L46120`: No docstring summary.
-- `complete_goal_command` [function] `L46123`: No docstring summary.
-- `tasks_command` [function] `L46126`: No docstring summary.
-- `save_tasks_command` [function] `L46129`: No docstring summary.
-- `load_tasks_command` [function] `L46132`: No docstring summary.
-- `execute_goal_file_command` [function] `L46136`: No docstring summary.
-- `help_command` [function] `L46153`: No docstring summary.
-- `clear_nopin_percentage_command` [function] `L46159`: No docstring summary.
-- `clear_percentage_command` [function] `L46162`: No docstring summary.
-- `clear_all_command` [function] `L46165`: No docstring summary.
-- `clear_nonpin_command` [function] `L46169`: No docstring summary.
-- `clear_init_command` [function] `L46173`: No docstring summary.
-- `clear_pin_command` [function] `L46177`: No docstring summary.
-- `clear_handoff_command` [function] `L46181`: No docstring summary.
-- `clear_recent_context_command` [function] `L46185`: No docstring summary.
-- `clear_route_state_command` [function] `L46190`: No docstring summary.
-- `save_handoff_command` [function] `L46195`: No docstring summary.
-- `retrieve_handoff_command` [function] `L46201`: No docstring summary.
-- `check_previous_handoff_command` [function] `L46205`: No docstring summary.
-- `recall_previous_summary_command` [function] `L46209`: No docstring summary.
-- `edit_msgs_command` [function] `L46227`: No docstring summary.
-- `update_message_command` [function] `L46230`: No docstring summary.
-- `delete_msg_command` [function] `L46233`: No docstring summary.
-- `save_chat_history_command` [function] `L46236`: No docstring summary.
-- `display_history_command` [function] `L46239`: No docstring summary.
-- `save_pins_command` [function] `L46242`: No docstring summary.
-- `save_all_pins_command` [function] `L46251`: No docstring summary.
-- `toggle_auto_prompt_command` [function] `L46257`: No docstring summary.
-- `toggle_always_command` [function] `L46263`: No docstring summary.
-- `execute_retention_command` [function] `L46281`: Serialize policy-only outcomes with profiles; never acquire settings from history.
-- `set_high_detail_command` [function] `L46386`: No docstring summary.
-- `hide_user_text_command` [function] `L46407`: No docstring summary.
-- `hide_ai_text_command` [function] `L46413`: No docstring summary.
-- `hide_ai_commands_command` [function] `L46419`: No docstring summary.
-- `hide_user_commands_command` [function] `L46425`: No docstring summary.
-- `toggle_unimportant_messages_command` [function] `L46432`: No docstring summary.
-- `toggle_important_messages_command` [function] `L46435`: No docstring summary.
-- `toggle_add_umsgs_to_history_command` [function] `L46438`: No docstring summary.
-- `toggle_add_imsgs_to_history_command` [function] `L46441`: No docstring summary.
-- `toggle_umsgs_decay_check_command` [function] `L46445`: No docstring summary.
-- `toggle_imsgs_decay_check_command` [function] `L46448`: No docstring summary.
-- `display_help` [function] `L46520`: No docstring summary.
-- `drain_runtime_command_results` [function] `L48003`: No docstring summary.
+- `AgentState.attach_command_handles` [method (AgentState)] `L1085`: No docstring summary.
+- `execute_registered_setting_command` [function] `L1810`: Run a raw setter once under the transaction lock and verify its readback.
+- `execute_runtime_lock_command` [function] `L1875`: Serialize a lock read/change with settings transactions and retain observed evidence.
+- `_settings_transaction_command` [function] `L2348`: No docstring summary.
+- `preview_settings_transaction_command` [function] `L2381`: No docstring summary.
+- `apply_settings_transaction_command` [function] `L2385`: No docstring summary.
+- `rollback_settings_transaction_command` [function] `L2389`: No docstring summary.
+- `set_passcode_command_visibility` [function] `L2505`: No docstring summary.
+- `sanitize_sensitive_command_text` [function] `L2515`: No docstring summary.
+- `get_command_catalog_verbosity` [function] `L3247`: No docstring summary.
+- `load_command_catalog_rows` [function] `L3430`: No docstring summary.
+- `clear_responses_shadow_live_probe` [function] `L5175`: No docstring summary.
+- `parse_command_signature_raw` [function] `L6168`: No docstring summary.
+- `get_command_name_key` [function] `L6179`: No docstring summary.
+- `prepare_command_batch` [function] `L6230`: Resolve the complete batch once, before admission or any handler runs.
+- `format_action_command` [function] `L6310`: No docstring summary.
+- `canonicalize_pyag_command` [function] `L6367`: No docstring summary.
+- `is_prefixed_action_command` [function] `L6380`: No docstring summary.
+- `is_unprefixed_pyag_command` [function] `L6397`: No docstring summary.
+- `normalize_action_command` [function] `L6402`: No docstring summary.
+- `extract_command_arguments` [function] `L6429`: No docstring summary.
+- `parse_command_signature` [function] `L6487`: No docstring summary.
+- `format_command_text` [function] `L6492`: No docstring summary.
+- `expand_structured_memory_command` [function] `L6497`: No docstring summary.
+- `normalize_pending_queue_mode` [function] `L7097`: No docstring summary.
+- `mark_turn_scheduler_command_result_pending` [function] `L7469`: No docstring summary.
+- `clear_turn_scheduler_command_result_pending` [function] `L7514`: No docstring summary.
+- `should_request_turn_after_command_result` [function] `L7551`: No docstring summary.
+- `mark_turn_scheduler_dispatch` [function] `L7897`: No docstring summary.
+- `clear_next_inference_plan` [function] `L8015`: No docstring summary.
+- `clear_context_mark` [function] `L9636`: No docstring summary.
+- `_approved_context_marks` [function] `L9806`: No docstring summary.
+- `_evaluate_agent_command_policy` [function] `L11182`: No docstring summary.
+- `create_agent_command_suggestion` [function] `L11235`: No docstring summary.
+- `_build_agent_pending_candidate_id` [function] `L11344`: No docstring summary.
+- `stage_agent_suggestion_pending_candidate` [function] `L11604`: No docstring summary.
+- `format_agent_pending_candidate_status` [function] `L12598`: No docstring summary.
+- `_build_agent_pending_gate_preview` [function] `L12656`: No docstring summary.
+- `_build_agent_pending_gate_snapshot` [function] `L12839`: No docstring summary.
+- `format_agent_pending_gate_status` [function] `L12917`: No docstring summary.
+- `_build_agent_pending_insert_dry_run_id` [function] `L12958`: No docstring summary.
+- `_agent_pending_insert_check` [function] `L12965`: No docstring summary.
+- `_find_agent_pending_insert_queue_entry` [function] `L12975`: No docstring summary.
+- `_build_agent_pending_insert_dry_run_row` [function] `L13001`: No docstring summary.
+- `_agent_pending_insert_dry_run_matches_filter` [function] `L13103`: No docstring summary.
+- `_build_agent_pending_insert_dry_run_snapshot` [function] `L13123`: No docstring summary.
+- `run_agent_pending_insert_dry_run` [function] `L13201`: No docstring summary.
+- `_resolve_agent_pending_insert_dry_run_row` [function] `L13229`: No docstring summary.
+- `_make_agent_pending_insert_id` [function] `L13259`: No docstring summary.
+- `insert_agent_pending_command_from_dry_run` [function] `L13275`: No docstring summary.
+- `format_agent_pending_insert_dry_run_status` [function] `L13433`: No docstring summary.
+- `queue_live_visual_harness_probe_prompt` [function] `L15181`: No docstring summary.
+- `_is_sub_agent_pending_entry` [function] `L17454`: No docstring summary.
+- `build_agent_helper_closure_snapshot` [function] `L17466`: No docstring summary.
+- `format_agent_helper_closure_status` [function] `L17763`: No docstring summary.
+- `_trim_pending_commands_for_panel` [function] `L23011`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot` [function] `L23167`: No docstring summary.
+- `_agent_pending_insert_safety_summary` [function] `L24297`: No docstring summary.
+- `write_command_execution_log` [function] `L25691`: No docstring summary.
+- `write_mutation_decision_command_receipt` [function] `L25834`: No docstring summary.
+- `cleanup_queue_resource` [function] `L26252`: No docstring summary.
+- `drain_queue_latest` [function] `L26269`: No docstring summary.
+- `replace_queue_latest` [function] `L26282`: No docstring summary.
+- `get_pending_command_store` [function] `L27003`: No docstring summary.
+- `get_pending_command_snapshot` [function] `L27009`: No docstring summary.
+- `evaluate_pending_command_policy` [function] `L27015`: The most restrictive member governs a proposed/automatic command batch.
+- `prepare_pending_entry` [function] `L27033`: No docstring summary.
+- `record_pending_command_result` [function] `L27044`: Keep receipts even if optional feedback/log publication fails.
+- `submit_pending_entry` [function] `L27055`: No docstring summary.
+- `execute_pending_approval` [function] `L27097`: No docstring summary.
+- `infer_pending_queue_directive` [function] `L27156`: No docstring summary.
+- `score_pending_entry` [function] `L27170`: No docstring summary.
+- `apply_pending_entry_scores` [function] `L27207`: No docstring summary.
+- `_mark_pending_entry_shifted` [function] `L27217`: No docstring summary.
+- `shift_pending_entries_for_insert` [function] `L27260`: No docstring summary.
+- `replace_immediate_pending_entries` [function] `L27288`: No docstring summary.
+- `get_last_command_value` [function] `L27470`: No docstring summary.
+- `set_last_command_value` [function] `L27474`: No docstring summary.
+- `clear_last_command_value` [function] `L27479`: No docstring summary.
+- `refresh_pending_command_estimates` [function] `L27498`: No docstring summary.
+- `is_pending_entry_auto_approvable` [function] `L27508`: No docstring summary.
+- `auto_execute_pending_commands` [function] `L27537`: No docstring summary.
+- `build_pending_command_summary` [function] `L27546`: No docstring summary.
+- `summarize_command_batch` [function] `L30384`: No docstring summary.
+- `clear_route_local_plan` [function] `L33558`: No docstring summary.
+- `append_recent_command_proposal` [function] `L33810`: No docstring summary.
+- `get_command_drip_store` [function] `L33829`: No docstring summary.
+- `create_command_drip_bucket` [function] `L33833`: No docstring summary.
+- `trim_command_drip_history` [function] `L33850`: No docstring summary.
+- `ensure_command_drip_bucket` [function] `L33861`: No docstring summary.
+- `build_command_drip_item` [function] `L33873`: No docstring summary.
+- `append_command_drip_item` [function] `L33902`: No docstring summary.
+- `append_command_drip_note` [function] `L33912`: No docstring summary.
+- `_command_drip_turn_label` [function] `L33925`: No docstring summary.
+- `build_command_drip_snapshot` [function] `L33940`: No docstring summary.
+- `extract_command_candidate` [function] `L34172`: No docstring summary.
+- `is_non_action_command_text` [function] `L34188`: No docstring summary.
+- `get_command_name` [function] `L34565`: No docstring summary.
+- `get_queue_mode_rank` [function] `L34579`: No docstring summary.
+- `classify_assistant_command` [function] `L34589`: No docstring summary.
+- `build_semantic_command_identity` [function] `L34604`: No docstring summary.
+- `should_replace_pending_representative` [function] `L34710`: No docstring summary.
+- `supersede_conflicting_pending_entries` [function] `L34728`: No docstring summary.
+- `assess_command_risk` [function] `L34920`: No docstring summary.
+- `parse_command_int_arg` [function] `L34974`: No docstring summary.
+- `build_smoke_test_model_command_script` [function] `L35009`: No docstring summary.
+- `evaluate_assistant_command_policy` [function] `L35500`: No docstring summary.
+- `is_urgent_control_command` [function] `L35666`: Standalone controls and owner-bound direct tools stay in the controller.
+- `execute_command_entry` [function] `L35677`: Preserve request identity and full results on queued and urgent paths.
+- `enqueue_or_execute_command` [function] `L35694`: No docstring summary.
+- `queue_pending_model_command` [function] `L35804`: No docstring summary.
+- `route_assistant_commands` [function] `L36027`: No docstring summary.
+- `ingest_command_result` [function] `L36323`: No docstring summary.
+- `adjust_pending_support_from_outcome` [function] `L36695`: No docstring summary.
+- `is_command` [function] `L37519`: No docstring summary.
+- `is_known_command` [function] `L37756`: No docstring summary.
+- `handle_command_toggle` [function] `L37766`: No docstring summary.
+- `command_handler` [function] `L37778`: No docstring summary.
+- `split_commands_preserving_parentheses` [function] `L37801`: No docstring summary.
+- `wait_command` [function] `L37817`: No docstring summary.
+- `handle_commands` [function] `L37823`: No docstring summary.
+- `legacy_handle_pyautogui_command` [function] `L38031`: No docstring summary.
+- `desktop_command_arguments` [function] `L38167`: Validate the complete action against the current input key set without input.
+- `execute_desktop_command` [function] `L38409`: Return a typed desktop outcome; never replay an input after an exception.
+- `handle_pyautogui_command` [function] `L38438`: No docstring summary.
+- `move_key_command` [function] `L38517`: No docstring summary.
+- `execute_history_command` [function] `L38694`: One history authority for the existing raw/CLI/panel command bindings.
+- `clear_chat_history_except_pinned` [function] `L38820`: No docstring summary.
+- `clear_chat_history` [function] `L38825`: No docstring summary.
+- `clear_percentage_except_pinned_and_exempt` [function] `L38843`: No docstring summary.
+- `clear_history_entries_by_exemption` [function] `L38947`: No docstring summary.
+- `clear_recent_context_memory` [function] `L38957`: No docstring summary.
+- `clear_route_state_memory` [function] `L38963`: No docstring summary.
+- `clear_non_pinned_entries` [function] `L38983`: No docstring summary.
+- `reset_responses_session_command` [function] `L39247`: No docstring summary.
+- `set_model_transport_command` [function] `L39258`: No docstring summary.
+- `set_command_drip_retention_turns` [function] `L39408`: No docstring summary.
+- `set_command_drip_lookahead_turns` [function] `L39423`: No docstring summary.
+- `set_pending_queue_mode` [function] `L39434`: No docstring summary.
+- `set_command_drip_show_variants_enabled` [function] `L39445`: No docstring summary.
+- `set_command_drip_show_likely_dropped_enabled` [function] `L39453`: No docstring summary.
+- `set_assistant_policy_command` [function] `L39497`: No docstring summary.
+- `set_init_delivery_command` [function] `L39503`: No docstring summary.
+- `set_message_policy_mode_command` [function] `L39519`: No docstring summary.
+- `set_transcript_recording_command` [function] `L39532`: No docstring summary.
+- `set_message_policy_command` [function] `L39540`: No docstring summary.
+- `show_message_policy_command` [function] `L39544`: No docstring summary.
+- `set_context_accounting_command` [function] `L39548`: No docstring summary.
+- `set_context_model_limits_command` [function] `L39556`: No docstring summary.
+- `set_card_projection_command` [function] `L39564`: No docstring summary.
+- `set_navigation_context_command` [function] `L39581`: No docstring summary.
+- `set_selected_source_reads_command` [function] `L39590`: No docstring summary.
+- `freeze_message_card_command` [function] `L39599`: No docstring summary.
+- `publish_message_card_command` [function] `L39604`: No docstring summary.
+- `search_message_cards_command` [function] `L39609`: No docstring summary.
+- `search_archived_messages_command` [function] `L39614`: No docstring summary.
+- `read_message_card_command` [function] `L39619`: No docstring summary.
+- `readback_recovery_command` [function] `L39624`: No docstring summary.
+- `chat_workspace_command` [function] `L39629`: No docstring summary.
+- `show_direct_tools_command` [function] `L39634`: No docstring summary.
+- `run_direct_tool_command` [function] `L39639`: No docstring summary.
+- `read_direct_output_command` [function] `L39644`: No docstring summary.
+- `read_selected_source_command` [function] `L39649`: No docstring summary.
+- `set_compaction_advisory_percent_command` [function] `L39654`: No docstring summary.
+- `set_task_continuation_command` [function] `L39911`: No docstring summary.
+- `set_task_max_model_turns_command` [function] `L39921`: No docstring summary.
+- `set_task_max_seconds_command` [function] `L39931`: No docstring summary.
+- `set_task_max_commands_command` [function] `L39941`: No docstring summary.
+- `set_task_max_reported_tokens_command` [function] `L39952`: No docstring summary.
+- `set_execution_recording_command` [function] `L39963`: No docstring summary.
+- `retry_execution_recording_command` [function] `L39974`: No docstring summary.
+- `compact_context_command` [function] `L39986`: No docstring summary.
+- `reference_summary_command` [function] `L39991`: No docstring summary.
+- `context_source_command` [function] `L39996`: No docstring summary.
+- `show_summary_context_command` [function] `L40001`: No docstring summary.
+- `set_task_objective_mode_command` [function] `L40006`: No docstring summary.
+- `set_task_provider_recovery_command` [function] `L40017`: No docstring summary.
+- `set_task_quiet_recovery_command` [function] `L40032`: No docstring summary.
+- `set_task_plan_carry_policy_command` [function] `L40044`: No docstring summary.
+- `set_task_pending_carry_policy_command` [function] `L40055`: No docstring summary.
+- `set_task_unknown_usage_policy_command` [function] `L40066`: No docstring summary.
+- `set_task_outcome_reporting_command` [function] `L40077`: No docstring summary.
+- `show_task_status_command` [function] `L40088`: No docstring summary.
+- `execute_task_context_command` [function] `L40096`: One authority for explicit context inspection and version-bound steering.
+- `show_task_context_command` [function] `L40120`: No docstring summary.
+- `steer_task_command` [function] `L40124`: No docstring summary.
+- `report_task_outcome_command` [function] `L40128`: No docstring summary.
+- `set_readback_scope_command` [function] `L40146`: No docstring summary.
+- `set_readback_wake_command` [function] `L40155`: No docstring summary.
+- `set_subscription_policy_command` [function] `L40188`: No docstring summary.
+- `set_journal_order_command` [function] `L40205`: No docstring summary.
+- `set_completed_goal_projection_command` [function] `L40222`: No docstring summary.
+- `set_inferred_goal_policy_command` [function] `L40239`: No docstring summary.
+- `set_hierarchy_dispatch` [function] `L40248`: No docstring summary.
+- `set_horizon_provenance_command` [function] `L40276`: No docstring summary.
+- `set_horizon_responses_command` [function] `L40293`: No docstring summary.
+- `set_horizon_context_command` [function] `L40309`: No docstring summary.
+- `set_horizon_context_rows_command` [function] `L40325`: No docstring summary.
+- `set_horizon_context_chars_command` [function] `L40341`: No docstring summary.
+- `extension_setting_command` [function] `L40373`: No docstring summary.
+- `set_horizon_extension_command` [function] `L40381`: No docstring summary.
+- `set_near_horizon_capacity_command` [function] `L40385`: No docstring summary.
+- `set_extra_long_horizon_capacity_command` [function] `L40389`: No docstring summary.
+- `set_horizon_append_command` [function] `L40402`: No docstring summary.
+- `set_hierarchy_dispatch_command` [function] `L40411`: No docstring summary.
+- `set_horizon_sync_command` [function] `L40420`: No docstring summary.
+- `set_goal_save_format_command` [function] `L40435`: No docstring summary.
+- `set_capture_mode_command` [function] `L40450`: No docstring summary.
+- `set_capture_command_policy` [function] `L40464`: No docstring summary.
+- `set_capture_command_policy_command` [function] `L40471`: No docstring summary.
+- `set_capture_provenance_policy_command` [function] `L40480`: No docstring summary.
+- `set_capture_geometry_policy_command` [function] `L40495`: No docstring summary.
+- `set_capture_target_command` [function] `L40510`: No docstring summary.
+- `set_capture_resize_policy_command` [function] `L40525`: No docstring summary.
+- `set_capture_request_timeout_command` [function] `L40540`: No docstring summary.
+- `set_capture_request_attempts_command` [function] `L40555`: No docstring summary.
+- `set_passcode_command_visibility_enabled` [function] `L40595`: No docstring summary.
+- `set_show_ai_commands_enabled` [function] `L40620`: No docstring summary.
+- `set_show_user_commands_enabled` [function] `L40627`: No docstring summary.
+- `execute_default_profile_command` [function] `L41032`: No docstring summary.
+- `open_chat_head_command` [function] `L41324`: No docstring summary.
+- `close_chat_head_command` [function] `L41333`: No docstring summary.
+- `toggle_chat_head_command` [function] `L41342`: No docstring summary.
+- `show_chat_head_command` [function] `L41356`: No docstring summary.
+- `set_chat_head_opacity_command` [function] `L41361`: No docstring summary.
+- `set_chat_head_topmost_command` [function] `L41374`: No docstring summary.
+- `set_chat_head_strip_size_command` [function] `L41386`: No docstring summary.
+- `set_chat_head_history_size_command` [function] `L41405`: No docstring summary.
+- `set_chat_head_send_animation_command` [function] `L41424`: No docstring summary.
+- `set_chat_head_send_animation_seconds_command` [function] `L41441`: No docstring summary.
+- `set_text_model_command` [function] `L41458`: No docstring summary.
+- `set_reasoning_model_command` [function] `L41484`: No docstring summary.
+- `set_model_verbosity_command` [function] `L41497`: No docstring summary.
+- `set_reasoning_summary_mode_command` [function] `L41510`: No docstring summary.
+- `set_reasoning_effort_command` [function] `L41523`: No docstring summary.
+- `set_session_reasoning_effort_command` [function] `L41541`: No docstring summary.
+- `set_service_tier_command` [function] `L41545`: SET_SERVICE_TIER(regular|priority|ultrafast): Hold speed priority for this session; fast aliases priority.
+- `set_battle_reasoning_effort_command` [function] `L41555`: No docstring summary.
+- `set_review_reasoning_effort_command` [function] `L41568`: No docstring summary.
+- `set_critique_reasoning_effort_command` [function] `L41581`: No docstring summary.
+- `set_review_verbosity_command` [function] `L41594`: No docstring summary.
+- `set_battle_verbosity_command` [function] `L41607`: No docstring summary.
+- `set_critique_verbosity_command` [function] `L41620`: No docstring summary.
+- `_parse_boolean_command_arg` [function] `L41633`: No docstring summary.
+- `set_auto_dynamic_inference_command` [function] `L41647`: No docstring summary.
+- `set_review_turn_interval_command` [function] `L41659`: No docstring summary.
+- `set_critique_turn_interval_command` [function] `L41672`: No docstring summary.
+- `set_turn_scheduler_mode_command` [function] `L41685`: No docstring summary.
+- `set_turn_scheduler_profile_command` [function] `L41702`: No docstring summary.
+- `show_turn_scheduler_profiles_command` [function] `L41722`: No docstring summary.
+- `set_turn_heartbeat_seconds_command` [function] `L41739`: No docstring summary.
+- `set_turn_min_gap_seconds_command` [function] `L41752`: No docstring summary.
+- `set_turn_capture_wake_command` [function] `L41765`: No docstring summary.
+- `set_turn_capture_wake_debounce_command` [function] `L41781`: No docstring summary.
+- `set_turn_post_action_settle_command` [function] `L41794`: No docstring summary.
+- `show_turn_scheduler_command` [function] `L41807`: No docstring summary.
+- `set_demand_capture_command` [function] `L41812`: No docstring summary.
+- `observe_screen_quiet_command` [function] `L41867`: Observe sampled quiet without advancing dialogue or granting input.
+- `observe_screen_change_command` [function] `L41872`: Optional bounded observation in the command worker; no desktop input.
+- `set_command_drip_retention_command` [function] `L41923`: No docstring summary.
+- `set_command_drip_lookahead_command` [function] `L41936`: No docstring summary.
+- `build_queue_next_action_runtime_cue` [function] `L41966`: No docstring summary.
+- `set_pending_queue_mode_command` [function] `L42007`: No docstring summary.
+- `set_command_drip_show_variants_command` [function] `L42028`: No docstring summary.
+- `set_command_drip_show_likely_dropped_command` [function] `L42044`: No docstring summary.
+- `show_command_drip_command` [function] `L42063`: No docstring summary.
+- `_queue_pending_from_wrapper` [function] `L42105`: No docstring summary.
+- `queue_pending_command_command` [function] `L42131`: No docstring summary.
+- `insert_pending_command_command` [function] `L42135`: No docstring summary.
+- `replace_pending_command_command` [function] `L42139`: No docstring summary.
+- `execute_inference_plan_command` [function] `L42144`: Observe queue transitions; a receipt never claims the provider applied these values.
+- `set_next_inference_command` [function] `L42186`: No docstring summary.
+- `set_next_reasoning_effort_command` [function] `L42191`: No docstring summary.
+- `clear_next_inference_command` [function] `L42196`: No docstring summary.
+- `show_next_inference_command` [function] `L42201`: No docstring summary.
+- `save_personal_defaults_command` [function] `L42205`: No docstring summary.
+- `apply_personal_defaults_command` [function] `L42209`: No docstring summary.
+- `apply_system_defaults_command` [function] `L42213`: No docstring summary.
+- `show_default_profiles_command` [function] `L42217`: No docstring summary.
+- `set_temperature_command` [function] `L42221`: No docstring summary.
+- `set_live_init_command` [function] `L42247`: No docstring summary.
+- `set_sound_effects_command` [function] `L42268`: No docstring summary.
+- `set_time_logging_command` [function] `L42289`: No docstring summary.
+- `set_chat_log_echo_command` [function] `L42310`: No docstring summary.
+- `set_auto_prompt_command` [function] `L42331`: No docstring summary.
+- `set_show_user_text_command` [function] `L42343`: No docstring summary.
+- `set_show_ai_text_command` [function] `L42355`: No docstring summary.
+- `set_show_ai_commands_command` [function] `L42367`: No docstring summary.
+- `set_show_user_commands_command` [function] `L42379`: No docstring summary.
+- `set_unimportant_messages_command` [function] `L42391`: No docstring summary.
+- `set_important_messages_command` [function] `L42395`: No docstring summary.
+- `set_add_umsgs_to_history_command` [function] `L42399`: No docstring summary.
+- `set_add_imsgs_to_history_command` [function] `L42403`: No docstring summary.
+- `set_umsgs_decay_check_command` [function] `L42407`: No docstring summary.
+- `set_imsgs_decay_check_command` [function] `L42411`: No docstring summary.
+- `set_always_command` [function] `L42415`: No docstring summary.
+- `show_model_catalog_command` [function] `L42432`: No docstring summary.
+- `show_model_status_command` [function] `L42445`: No docstring summary.
+- `show_responses_shadow_transport_command` [function] `L42508`: No docstring summary.
+- `show_responses_shadow_payload_preview_command` [function] `L42514`: No docstring summary.
+- `build_responses_shadow_payload_preview_command` [function] `L42521`: No docstring summary.
+- `show_responses_shadow_offline_posture_command` [function] `L42550`: No docstring summary.
+- `build_responses_shadow_offline_posture_command` [function] `L42557`: No docstring summary.
+- `show_responses_shadow_probe_command` [function] `L42590`: No docstring summary.
+- `arm_responses_shadow_probe_command` [function] `L42597`: No docstring summary.
+- `arm_cheap_responses_shadow_probe_command` [function] `L42621`: No docstring summary.
+- `clear_responses_shadow_probe_command` [function] `L42645`: No docstring summary.
+- `show_responses_shadow_closure_command` [function] `L42663`: No docstring summary.
+- `run_responses_shadow_closure_check_command` [function] `L42670`: No docstring summary.
+- `show_live_visual_harness_command` [function] `L42705`: No docstring summary.
+- `run_live_visual_harness_rehearsal_command` [function] `L42711`: No docstring summary.
+- `show_live_visual_harness_rehearsal_command` [function] `L42717`: No docstring summary.
+- `arm_cheap_live_visual_harness_command` [function] `L42723`: No docstring summary.
+- `arm_live_visual_harness_probe_command` [function] `L42730`: No docstring summary.
+- `arm_strong_live_visual_harness_command` [function] `L42737`: No docstring summary.
+- `queue_live_visual_harness_probe_prompt_command` [function] `L42744`: No docstring summary.
+- `record_live_visual_harness_probe_result_command` [function] `L42750`: No docstring summary.
+- `show_live_visual_harness_probe_command` [function] `L42756`: No docstring summary.
+- `show_stateful_model_presets_command` [function] `L42858`: No docstring summary.
+- `set_stateful_model_preset_command` [function] `L42882`: No docstring summary.
+- `add_model_command` [function] `L42899`: No docstring summary.
+- `remove_model_command` [function] `L42911`: No docstring summary.
+- `visual_cue_command` [function] `L42923`: Offer a temporary presentation cue to an opted-in panel. Never open a window.
+- `buddy_say_command` [function] `L42933`: Offer plain text or one named voice emote without activating a listener.
+- `show_overlay_status_command` [function] `L42944`: No docstring summary.
+- `show_reference_topics_command` [function] `L42956`: No docstring summary.
+- `show_reference_pack_command` [function] `L42964`: No docstring summary.
+- `search_reference_pack_command` [function] `L42981`: No docstring summary.
+- `reference_shorthand_command` [function] `L43022`: No docstring summary.
+- `set_episodic_memory_command` [function] `L43045`: No docstring summary.
+- `set_episodic_memory_interval_command` [function] `L43057`: No docstring summary.
+- `set_episodic_memory_periodic_command` [function] `L43072`: No docstring summary.
+- `set_episodic_embeddings_command` [function] `L43098`: No docstring summary.
+- `set_episodic_planning_assist_command` [function] `L43122`: No docstring summary.
+- `set_episodic_planning_assist_k_command` [function] `L43150`: No docstring summary.
+- `set_episodic_planning_assist_cooldown_command` [function] `L43169`: No docstring summary.
+- `set_episodic_embedding_model_command` [function] `L43190`: No docstring summary.
+- `show_episodic_memory_status_command` [function] `L43202`: No docstring summary.
+- `show_rehydration_status_command` [function] `L43237`: No docstring summary.
+- `show_context_marks_command` [function] `L43245`: No docstring summary.
+- `show_prompt_pins_command` [function] `L43250`: No docstring summary.
+- `show_do_not_include_command` [function] `L43255`: No docstring summary.
+- `show_prompt_inclusion_readiness_command` [function] `L43260`: No docstring summary.
+- `show_prompt_inclusion_preview_command` [function] `L43269`: No docstring summary.
+- `run_prompt_inclusion_preview_rehearsal_command` [function] `L43278`: No docstring summary.
+- `show_prompt_inclusion_rehearsal_command` [function] `L43284`: No docstring summary.
+- `show_prompt_inclusion_activation_checklist_command` [function] `L43290`: No docstring summary.
+- `context_mark_command_snapshot` [function] `L43340`: No docstring summary.
+- `execute_context_mark_command` [function] `L43345`: Existing handlers/stores, serialized bounded evidence, shared result envelope.
+- `_legacy_set_prompt_inclusion_activation_command` [function] `L43398`: No docstring summary.
+- `set_prompt_inclusion_activation_command` [function] `L43496`: No docstring summary.
+- `show_prompt_inclusion_activation_command` [function] `L43500`: No docstring summary.
+- `show_prompt_inclusion_closure_command` [function] `L43505`: No docstring summary.
+- `run_prompt_inclusion_closure_check_command` [function] `L43514`: No docstring summary.
+- `show_agent_helper_closure_command` [function] `L43547`: No docstring summary.
+- `run_agent_helper_closure_check_command` [function] `L43556`: No docstring summary.
+- `show_history_context_service_command` [function] `L43598`: No docstring summary.
+- `show_companion_contract_readiness_command` [function] `L43603`: No docstring summary.
+- `show_companion_protocol_contract_command` [function] `L43608`: No docstring summary.
+- `show_companion_receipt_audit_command` [function] `L43613`: No docstring summary.
+- `show_companion_contract_closure_command` [function] `L43618`: No docstring summary.
+- `run_companion_contract_closure_check_command` [function] `L43627`: No docstring summary.
+- `show_portal_companion_intake_command` [function] `L43670`: No docstring summary.
+- `show_portal_intake_gates_command` [function] `L43679`: No docstring summary.
+- `show_portal_intake_review_command` [function] `L43689`: No docstring summary.
+- `show_portal_intake_registry_command` [function] `L43699`: No docstring summary.
+- `show_portal_intake_audit_command` [function] `L43709`: No docstring summary.
+- `show_portal_intake_docket_command` [function] `L43720`: No docstring summary.
+- `show_portal_intake_handoffs_command` [function] `L43731`: No docstring summary.
+- `show_portal_intake_proof_command` [function] `L43742`: No docstring summary.
+- `show_portal_intake_report_command` [function] `L43753`: No docstring summary.
+- `show_portal_intake_unblockers_command` [function] `L43764`: No docstring summary.
+- `show_portal_intake_waitlist_command` [function] `L43775`: No docstring summary.
+- `show_portal_intake_parking_command` [function] `L43786`: No docstring summary.
+- `show_portal_intake_closure_command` [function] `L43797`: No docstring summary.
+- `show_window_18_21_checkpoint_readiness_command` [function] `L43808`: No docstring summary.
+- `show_agents_command` [function] `L43817`: No docstring summary.
+- `show_agent_history_acls_command` [function] `L43822`: No docstring summary.
+- `show_agent_history_command` [function] `L43827`: No docstring summary.
+- `show_agent_suggestion_routes_command` [function] `L43833`: No docstring summary.
+- `show_agent_suggestions_command` [function] `L43838`: No docstring summary.
+- `show_agent_tasks_command` [function] `L43844`: No docstring summary.
+- `assign_agent_task_command` [function] `L43850`: No docstring summary.
+- `set_agent_task_status_command` [function] `L43897`: No docstring summary.
+- `suggest_agent_command_command` [function] `L43944`: No docstring summary.
+- `append_agent_history_command` [function] `L43972`: No docstring summary.
+- `set_agent_suggestion_approval_command` [function] `L44017`: No docstring summary.
+- `approve_agent_suggestion_command` [function] `L44050`: No docstring summary.
+- `reject_agent_suggestion_command` [function] `L44071`: No docstring summary.
+- `stage_agent_suggestion_command` [function] `L44092`: No docstring summary.
+- `mark_agent_suggestion_provenance_command` [function] `L44115`: No docstring summary.
+- `link_agent_task_suggestion_command` [function] `L44140`: No docstring summary.
+- `show_agent_pending_gate_command` [function] `L44186`: No docstring summary.
+- `show_agent_pending_insert_checklist_command` [function] `L44193`: No docstring summary.
+- `run_agent_pending_insert_dry_run_command` [function] `L44200`: No docstring summary.
+- `insert_agent_pending_command_command` [function] `L44207`: No docstring summary.
+- `summon_agent_command` [function] `L44236`: No docstring summary.
+- `mod_agent_command` [function] `L44264`: No docstring summary.
+- `silence_agent_command` [function] `L44291`: No docstring summary.
+- `_legacy_mark_context_command` [function] `L44315`: No docstring summary.
+- `mark_context_command` [function] `L44342`: No docstring summary.
+- `_legacy_mark_turn_command` [function] `L44346`: No docstring summary.
+- `mark_turn_command` [function] `L44373`: No docstring summary.
+- `_legacy_mark_reply_command` [function] `L44377`: No docstring summary.
+- `mark_reply_command` [function] `L44404`: No docstring summary.
+- `_legacy_clear_context_mark_command` [function] `L44408`: No docstring summary.
+- `clear_context_mark_command` [function] `L44431`: No docstring summary.
+- `_legacy_mark_do_not_include_command` [function] `L44435`: No docstring summary.
+- `mark_do_not_include_command` [function] `L44460`: No docstring summary.
+- `_legacy_clear_do_not_include_command` [function] `L44464`: No docstring summary.
+- `clear_do_not_include_command` [function] `L44488`: No docstring summary.
+- `_legacy_request_prompt_pin_command` [function] `L44492`: No docstring summary.
+- `request_prompt_pin_command` [function] `L44514`: No docstring summary.
+- `_legacy_set_context_mark_approval_command` [function] `L44518`: No docstring summary.
+- `set_context_mark_approval_command` [function] `L44548`: No docstring summary.
+- `_legacy_approve_prompt_pin_command` [function] `L44552`: No docstring summary.
+- `approve_prompt_pin_command` [function] `L44575`: No docstring summary.
+- `_legacy_reject_prompt_pin_command` [function] `L44579`: No docstring summary.
+- `reject_prompt_pin_command` [function] `L44602`: No docstring summary.
+- `execute_episodic_snapshot_command` [function] `L44606`: No docstring summary.
+- `write_episodic_snapshot_command` [function] `L44682`: No docstring summary.
+- `list_episodic_snapshots_command` [function] `L44686`: No docstring summary.
+- `search_episodic_snapshots_command` [function] `L44690`: No docstring summary.
+- `retrieval_pull_command` [function] `L44694`: No docstring summary.
+- `_execute_retrieval_pull_command` [function] `L44712`: No docstring summary.
+- `memory_retrieval_shorthand_command` [function] `L44809`: No docstring summary.
+- `show_retrieval_result_command` [function] `L44824`: No docstring summary.
+- `promote_episodic_memory_command` [function] `L44835`: No docstring summary.
+- `show_program_map_command` [function] `L44860`: No docstring summary.
+- `search_program_map_command` [function] `L44883`: No docstring summary.
+- `publish_command_discovery` [function] `L44928`: Keep terminal output and optionally deliver model lookup results into context.
+- `list_commands_command` [function] `L44944`: No docstring summary.
+- `lookup_command_command` [function] `L44960`: No docstring summary.
+- `search_commands_command` [function] `L45009`: No docstring summary.
+- `set_tile_grid_command` [function] `L45063`: No docstring summary.
+- `set_cursor_label_command` [function] `L45079`: No docstring summary.
+- `set_keypoint_grid_command` [function] `L45095`: No docstring summary.
+- `set_status_overlay_command` [function] `L45111`: No docstring summary.
+- `toggle_live_mode_command` [function] `L45127`: No docstring summary.
+- `set_live_mode_command` [function] `L45138`: No docstring summary.
+- `show_runtime_status_command` [function] `L45159`: No docstring summary.
+- `show_monitor_status_command` [function] `L45164`: No docstring summary.
+- `show_runtime_health_command` [function] `L45172`: No docstring summary.
+- `show_auth_status_command` [function] `L45190`: No docstring summary.
+- `show_locks_command` [function] `L45195`: No docstring summary.
+- `show_security_command` [function] `L45200`: No docstring summary.
+- `set_passcode_command_visibility_command` [function] `L45205`: No docstring summary.
+- `lock_setting_command` [function] `L45293`: No docstring summary.
+- `unlock_setting_command` [function] `L45306`: No docstring summary.
+- `set_auth_mode_command` [function] `L45319`: No docstring summary.
+- `shutdown_runtime_command` [function] `L45357`: No docstring summary.
+- `cancel_active_work_command` [function] `L45367`: No docstring summary.
+- `cancel_active_work_if_task_command` [function] `L45379`: Conditional global Cancel work; input release uses captured generations.
+- `set_action_mode_command` [function] `L45426`: No docstring summary.
+- `pyag_mode_command` [function] `L45449`: No docstring summary.
+- `no_action_mode_command` [function] `L45459`: No docstring summary.
+- `set_execution_mode_command` [function] `L45469`: No docstring summary.
+- `show_pending_commands_command` [function] `L45482`: No docstring summary.
+- `_resolve_pending_indexes` [function] `L45541`: No docstring summary.
+- `approve_pending_command` [function] `L45547`: No docstring summary.
+- `clear_pending_commands_command` [function] `L45552`: No docstring summary.
+- `init_command` [function] `L45588`: No docstring summary.
+- `pin_command` [function] `L45591`: No docstring summary.
+- `execute_horizon_extension_command` [function] `L45609`: Existing memory receipts/admission own explicit extension work; no scheduler.
+- `show_extended_horizons_command` [function] `L45699`: No docstring summary.
+- `preview_horizon_context_command` [function] `L45703`: No docstring summary.
+- `update_horizon_extension_command` [function] `L45707`: No docstring summary.
+- `save_horizon_bundle_command` [function] `L45711`: No docstring summary.
+- `load_horizon_extension_command` [function] `L45715`: No docstring summary.
+- `execute_horizon_identity_command` [function] `L45719`: Inspect/link/edit through the shared lock and memory receipt path.
+- `show_horizon_entries_command` [function] `L45761`: No docstring summary.
+- `preview_horizon_refresh_command` [function] `L45765`: Read-only source/current-memory comparison through the shared receipt path.
+- `draft_horizon_refresh_command` [function] `L45791`: Build a historical draft from runtime-owned locked snapshots; never publish.
+- `apply_horizon_refresh_command` [function] `L45818`: Explicit selective publication through normal memory admission and receipts.
+- `link_horizon_goal_command` [function] `L45862`: No docstring summary.
+- `edit_horizon_entry_command` [function] `L45866`: No docstring summary.
+- `append_horizon_command` [function] `L45870`: Operator/model append using shared settings, memory receipts and admission.
+- `memory_command_readback` [function] `L45910`: Bounded memory readback; its fingerprint covers the complete selected list.
+- `execute_memory_command` [function] `L45919`: Run reviewed goal/note/horizon controls through the existing mutation functions.
+- `add_goal_command` [function] `L45975`: No docstring summary.
+- `add_apriority_goal_command` [function] `L45978`: No docstring summary.
+- `add_overarching_goal_command` [function] `L45981`: No docstring summary.
+- `add_unknown_priority_command` [function] `L45984`: No docstring summary.
+- `update_inventory_command` [function] `L45987`: No docstring summary.
+- `update_party_command` [function] `L45996`: No docstring summary.
+- `update_context_command` [function] `L46005`: No docstring summary.
+- `update_current_area_command` [function] `L46018`: No docstring summary.
+- `update_target_area_command` [function] `L46026`: No docstring summary.
+- `update_travel_heading_command` [function] `L46034`: No docstring summary.
+- `update_last_landmark_command` [function] `L46042`: No docstring summary.
+- `update_route_intent_command` [function] `L46050`: No docstring summary.
+- `update_local_path_plan_command` [function] `L46058`: No docstring summary.
+- `update_route_blockers_command` [function] `L46066`: No docstring summary.
+- `update_recent_movement_results_command` [function] `L46074`: No docstring summary.
+- `horizon_command_text` [function] `L46080`: Task flow retains comma-separated prose; legacy keeps first-argument behavior.
+- `update_mid_term_context_command` [function] `L46087`: No docstring summary.
+- `update_long_term_context_command` [function] `L46090`: No docstring summary.
+- `update_active_questions_command` [function] `L46093`: No docstring summary.
+- `update_stale_assumptions_command` [function] `L46105`: No docstring summary.
+- `update_known_failures_command` [function] `L46117`: No docstring summary.
+- `update_candidate_alternatives_command` [function] `L46129`: No docstring summary.
+- `update_notes_command` [function] `L46141`: No docstring summary.
+- `add_journal_command` [function] `L46144`: No docstring summary.
+- `update_pinned_immediate_command` [function] `L46147`: No docstring summary.
+- `update_pinned_short_term_command` [function] `L46150`: No docstring summary.
+- `complete_goal_command` [function] `L46153`: No docstring summary.
+- `tasks_command` [function] `L46156`: No docstring summary.
+- `save_tasks_command` [function] `L46159`: No docstring summary.
+- `load_tasks_command` [function] `L46162`: No docstring summary.
+- `execute_goal_file_command` [function] `L46166`: No docstring summary.
+- `help_command` [function] `L46183`: No docstring summary.
+- `clear_nopin_percentage_command` [function] `L46189`: No docstring summary.
+- `clear_percentage_command` [function] `L46192`: No docstring summary.
+- `clear_all_command` [function] `L46195`: No docstring summary.
+- `clear_nonpin_command` [function] `L46199`: No docstring summary.
+- `clear_init_command` [function] `L46203`: No docstring summary.
+- `clear_pin_command` [function] `L46207`: No docstring summary.
+- `clear_handoff_command` [function] `L46211`: No docstring summary.
+- `clear_recent_context_command` [function] `L46215`: No docstring summary.
+- `clear_route_state_command` [function] `L46220`: No docstring summary.
+- `save_handoff_command` [function] `L46225`: No docstring summary.
+- `retrieve_handoff_command` [function] `L46231`: No docstring summary.
+- `check_previous_handoff_command` [function] `L46235`: No docstring summary.
+- `recall_previous_summary_command` [function] `L46239`: No docstring summary.
+- `edit_msgs_command` [function] `L46257`: No docstring summary.
+- `update_message_command` [function] `L46260`: No docstring summary.
+- `delete_msg_command` [function] `L46263`: No docstring summary.
+- `save_chat_history_command` [function] `L46266`: No docstring summary.
+- `display_history_command` [function] `L46269`: No docstring summary.
+- `save_pins_command` [function] `L46272`: No docstring summary.
+- `save_all_pins_command` [function] `L46281`: No docstring summary.
+- `toggle_auto_prompt_command` [function] `L46287`: No docstring summary.
+- `toggle_always_command` [function] `L46293`: No docstring summary.
+- `execute_retention_command` [function] `L46311`: Serialize policy-only outcomes with profiles; never acquire settings from history.
+- `set_high_detail_command` [function] `L46416`: No docstring summary.
+- `hide_user_text_command` [function] `L46437`: No docstring summary.
+- `hide_ai_text_command` [function] `L46443`: No docstring summary.
+- `hide_ai_commands_command` [function] `L46449`: No docstring summary.
+- `hide_user_commands_command` [function] `L46455`: No docstring summary.
+- `toggle_unimportant_messages_command` [function] `L46462`: No docstring summary.
+- `toggle_important_messages_command` [function] `L46465`: No docstring summary.
+- `toggle_add_umsgs_to_history_command` [function] `L46468`: No docstring summary.
+- `toggle_add_imsgs_to_history_command` [function] `L46471`: No docstring summary.
+- `toggle_umsgs_decay_check_command` [function] `L46475`: No docstring summary.
+- `toggle_imsgs_decay_check_command` [function] `L46478`: No docstring summary.
+- `display_help` [function] `L46550`: No docstring summary.
+- `drain_runtime_command_results` [function] `L48039`: No docstring summary.
 
 ## External Operator Bridge
 
-- `hash_operator_passcode` [function] `L2392`: No docstring summary.
-- `has_operator_passcode` [function] `L2399`: No docstring summary.
-- `is_operator_passcode_required` [function] `L2403`: No docstring summary.
-- `clear_operator_authorization` [function] `L2407`: No docstring summary.
-- `is_operator_authorized` [function] `L2415`: No docstring summary.
-- `set_operator_passcode` [function] `L2421`: No docstring summary.
-- `clear_operator_passcode` [function] `L2433`: No docstring summary.
-- `set_operator_passcode_required` [function] `L2442`: No docstring summary.
-- `authorize_operator` [function] `L2456`: No docstring summary.
-- `get_operator_security_snapshot` [function] `L2472`: No docstring summary.
-- `get_operator_security_summary` [function] `L2488`: No docstring summary.
-- `get_codex_oauth_manager` [function] `L2560`: No docstring summary.
-- `create_default_external_bridge_state` [function] `L2976`: No docstring summary.
-- `is_privileged_operator_command` [function] `L6189`: No docstring summary.
-- `can_dispatch_external_single_command` [function] `L6202`: No docstring summary.
-- `can_dispatch_external_raw_command` [function] `L6283`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_inbox_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23194`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_command_inbox_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23200`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot.<locals>.is_external_command_result` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23213`: No docstring summary.
-- `_operator_risk_row` [function] `L24620`: No docstring summary.
-- `build_operator_risk_summary_snapshot` [function] `L24645`: No docstring summary.
-- `format_operator_risk_summary_status` [function] `L24998`: No docstring summary.
-- `ensure_external_bridge_files` [function] `L25732`: No docstring summary.
-- `load_external_bridge_state` [function] `L25740`: No docstring summary.
-- `save_external_bridge_state` [function] `L25758`: No docstring summary.
-- `write_external_bridge_log` [function] `L25774`: No docstring summary.
-- `is_external_mutation_command` [function] `L25817`: No docstring summary.
-- `append_external_message_record` [function] `L25848`: No docstring summary.
-- `ingest_external_drop_file` [function] `L25889`: No docstring summary.
-- `poll_external_inbox_messages` [function] `L25919`: Allow control reentry without rereading work or durably skipping unfinished input.
-- `_poll_external_inbox_batch` [function] `L25944`: No docstring summary.
-- `poll_external_reply_bridges` [function] `L26237`: No docstring summary.
-- `get_input_recovery` [function] `L27362`: Lazy optional store; startup loads evidence, never re-enqueues old input.
-- `get_input_recovery_readiness` [function] `L27382`: Non-mutating shared status; inspection never initializes/retries the store.
-- `queue_recoverable_input` [function] `L27400`: No docstring summary.
-- `guard_input_delivery` [function] `L27416`: Durable request-start evidence is required before network submission.
-- `_build_rehydration_operator_hint` [function] `L28345`: No docstring summary.
-- `set_input_recovery` [function] `L39653`: No docstring summary.
-- `set_input_recovery_command` [function] `L39682`: No docstring summary.
-- `set_input_recovery_archives` [function] `L39691`: No docstring summary.
-- `set_input_recovery_archives_command` [function] `L39708`: No docstring summary.
-- `execute_input_recovery_command` [function] `L39718`: No docstring summary.
-- `show_input_recovery_command` [function] `L39850`: No docstring summary.
-- `show_input_recovery_status_command` [function] `L39854`: No docstring summary.
-- `inspect_input_recovery_storage_command` [function] `L39858`: No docstring summary.
-- `acknowledge_input_recovery_diagnostic_command` [function] `L39862`: No docstring summary.
-- `preview_input_recovery_compaction_command` [function] `L39874`: No docstring summary.
-- `preview_input_recovery_archive_command` [function] `L39878`: No docstring summary.
-- `preview_input_recovery_archive_activation_command` [function] `L39882`: No docstring summary.
-- `activate_input_recovery_archive_command` [function] `L39886`: No docstring summary.
-- `compact_input_recovery_command` [function] `L39890`: No docstring summary.
-- `launch_codex_oauth_login` [function] `L41177`: No docstring summary.
-- `pending_queue_mode_operator_note` [function] `L41947`: No docstring summary.
-- `show_operator_risk_summary_command` [function] `L45151`: No docstring summary.
-- `set_operator_passcode_command` [function] `L45196`: No docstring summary.
-- `clear_operator_passcode_command` [function] `L45214`: No docstring summary.
-- `set_operator_passcode_required_command` [function] `L45224`: No docstring summary.
-- `authorize_operator_command` [function] `L45241`: No docstring summary.
-- `lock_operator_access_command` [function] `L45257`: No docstring summary.
-- `login_codex_oauth_command` [function] `L45302`: No docstring summary.
+- `hash_operator_passcode` [function] `L2393`: No docstring summary.
+- `has_operator_passcode` [function] `L2400`: No docstring summary.
+- `is_operator_passcode_required` [function] `L2404`: No docstring summary.
+- `clear_operator_authorization` [function] `L2408`: No docstring summary.
+- `is_operator_authorized` [function] `L2416`: No docstring summary.
+- `set_operator_passcode` [function] `L2422`: No docstring summary.
+- `clear_operator_passcode` [function] `L2434`: No docstring summary.
+- `set_operator_passcode_required` [function] `L2443`: No docstring summary.
+- `authorize_operator` [function] `L2457`: No docstring summary.
+- `get_operator_security_snapshot` [function] `L2473`: No docstring summary.
+- `get_operator_security_summary` [function] `L2489`: No docstring summary.
+- `get_codex_oauth_manager` [function] `L2561`: No docstring summary.
+- `create_default_external_bridge_state` [function] `L2977`: No docstring summary.
+- `is_privileged_operator_command` [function] `L6192`: No docstring summary.
+- `can_dispatch_external_single_command` [function] `L6205`: No docstring summary.
+- `can_dispatch_external_raw_command` [function] `L6286`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_inbox_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23197`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_command_inbox_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23203`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot.<locals>.is_external_command_result` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23216`: No docstring summary.
+- `_operator_risk_row` [function] `L24623`: No docstring summary.
+- `build_operator_risk_summary_snapshot` [function] `L24648`: No docstring summary.
+- `format_operator_risk_summary_status` [function] `L25001`: No docstring summary.
+- `ensure_external_bridge_files` [function] `L25739`: No docstring summary.
+- `load_external_bridge_state` [function] `L25747`: No docstring summary.
+- `save_external_bridge_state` [function] `L25765`: No docstring summary.
+- `write_external_bridge_log` [function] `L25781`: No docstring summary.
+- `is_external_mutation_command` [function] `L25824`: No docstring summary.
+- `append_external_message_record` [function] `L25855`: No docstring summary.
+- `ingest_external_drop_file` [function] `L25896`: No docstring summary.
+- `poll_external_inbox_messages` [function] `L25926`: Allow control reentry without rereading work or durably skipping unfinished input.
+- `_poll_external_inbox_batch` [function] `L25951`: No docstring summary.
+- `poll_external_reply_bridges` [function] `L26244`: No docstring summary.
+- `get_input_recovery` [function] `L27369`: Lazy optional store; startup loads evidence, never re-enqueues old input.
+- `get_input_recovery_readiness` [function] `L27389`: Non-mutating shared status; inspection never initializes/retries the store.
+- `queue_recoverable_input` [function] `L27407`: No docstring summary.
+- `guard_input_delivery` [function] `L27423`: Durable request-start evidence is required before network submission.
+- `_build_rehydration_operator_hint` [function] `L28352`: No docstring summary.
+- `set_input_recovery` [function] `L39662`: No docstring summary.
+- `set_input_recovery_command` [function] `L39691`: No docstring summary.
+- `set_input_recovery_archives` [function] `L39700`: No docstring summary.
+- `set_input_recovery_archives_command` [function] `L39717`: No docstring summary.
+- `execute_input_recovery_command` [function] `L39727`: No docstring summary.
+- `show_input_recovery_command` [function] `L39859`: No docstring summary.
+- `show_input_recovery_status_command` [function] `L39863`: No docstring summary.
+- `inspect_input_recovery_storage_command` [function] `L39867`: No docstring summary.
+- `acknowledge_input_recovery_diagnostic_command` [function] `L39871`: No docstring summary.
+- `preview_input_recovery_compaction_command` [function] `L39883`: No docstring summary.
+- `preview_input_recovery_archive_command` [function] `L39887`: No docstring summary.
+- `preview_input_recovery_archive_activation_command` [function] `L39891`: No docstring summary.
+- `activate_input_recovery_archive_command` [function] `L39895`: No docstring summary.
+- `compact_input_recovery_command` [function] `L39899`: No docstring summary.
+- `launch_codex_oauth_login` [function] `L41186`: No docstring summary.
+- `pending_queue_mode_operator_note` [function] `L41956`: No docstring summary.
+- `show_operator_risk_summary_command` [function] `L45181`: No docstring summary.
+- `set_operator_passcode_command` [function] `L45226`: No docstring summary.
+- `clear_operator_passcode_command` [function] `L45244`: No docstring summary.
+- `set_operator_passcode_required_command` [function] `L45254`: No docstring summary.
+- `authorize_operator_command` [function] `L45271`: No docstring summary.
+- `lock_operator_access_command` [function] `L45287`: No docstring summary.
+- `login_codex_oauth_command` [function] `L45332`: No docstring summary.
 
 ## Other
 
-- `create_empty_next_inference_plan` [function] `L908`: No docstring summary.
-- `AgentState.reset` [method (AgentState)] `L961`: No docstring summary.
-- `AgentState.bind_globals` [method (AgentState)] `L1020`: No docstring summary.
-- `acquire_windows_single_instance_mutex` [function] `L1579`: No docstring summary.
-- `release_windows_single_instance_mutex` [function] `L1591`: No docstring summary.
-- `is_windows_pid_running` [function] `L1597`: No docstring summary.
-- `read_pid_file` [function] `L1617`: No docstring summary.
-- `write_pid_file` [function] `L1625`: No docstring summary.
-- `remove_pid_file` [function] `L1631`: No docstring summary.
-- `normalize_runtime_lock_name` [function] `L1669`: No docstring summary.
-- `get_runtime_lock_summary` [function] `L1677`: No docstring summary.
-- `is_runtime_setting_locked` [function] `L1693`: No docstring summary.
-- `set_runtime_setting_lock` [function] `L1700`: No docstring summary.
-- `require_runtime_setting_unlocked` [function] `L1715`: No docstring summary.
-- `observe_registered_setting` [function] `L1802`: Read a registered setting and the shared version from one in-memory snapshot.
-- `_settings_transaction_receipt_base` [function] `L1913`: No docstring summary.
-- `_remember_settings_transaction_receipt` [function] `L1936`: No docstring summary.
-- `_capture_settings_transaction_auxiliary` [function] `L1941`: No docstring summary.
-- `_invoke_registered_setting_change` [function] `L1957`: No docstring summary.
-- `_restore_scheduler_transaction_auxiliary` [function] `L1968`: No docstring summary.
-- `_restore_settings_transaction_rows` [function] `L1978`: No docstring summary.
-- `_build_settings_transaction_change_receipts` [function] `L2007`: No docstring summary.
-- `_store_settings_rollback_handle` [function] `L2034`: No docstring summary.
-- `_execute_settings_preview_or_apply` [function] `L2101`: No docstring summary.
-- `_execute_settings_rollback` [function] `L2208`: No docstring summary.
-- `execute_settings_transaction_request` [function] `L2306`: No docstring summary.
-- `sanitize_sensitive_payload` [function] `L2532`: No docstring summary.
-- `sanitize_sensitive_record` [function] `L2546`: No docstring summary.
-- `get_openai_bearer_token` [function] `L2572`: No docstring summary.
-- `build_openai_headers` [function] `L2606`: No docstring summary.
-- `perform_model_http_request.<locals>.headers` [function (perform_model_http_request.<locals>)] `L2628`: No docstring summary.
-- `post_openai_model_request.<locals>.transport` [function (post_openai_model_request.<locals>)] `L2744`: No docstring summary.
-- `post_openai_chat_completions` [function] `L2774`: No docstring summary.
-- `post_openai_turn_request` [function] `L2778`: Use one explicit model transport; never fall back or replay after failure.
-- `post_openai_turn_request.<locals>.CompletedTurn` [class (post_openai_turn_request.<locals>)] `L2849`: No docstring summary.
-- `post_openai_turn_request.<locals>.CompletedTurn.json` [method (post_openai_turn_request.<locals>.CompletedTurn)] `L2851`: No docstring summary.
-- `post_openai_embeddings` [function] `L2857`: No docstring summary.
-- `ftime` [function] `L3046`: No docstring summary.
-- `normalize_text_content` [function] `L3050`: No docstring summary.
-- `_limit_lines` [function] `L3060`: No docstring summary.
-- `horizon_goal_rows.<locals>.visit` [function (horizon_goal_rows.<locals>)] `L3102`: No docstring summary.
-- `project_horizon_entries` [function] `L3110`: Add review hints for exact completed-goal text; preserve all stored plans.
-- `get_history_entry_text` [function] `L3164`: No docstring summary.
-- `truncate_text` [function] `L3168`: No docstring summary.
-- `summarize_runtime_text` [function] `L3174`: No docstring summary.
-- `read_text_file_forgiving` [function] `L3182`: No docstring summary.
-- `load_json_file_forgiving` [function] `L3193`: No docstring summary.
-- `read_reference_text` [function] `L3202`: No docstring summary.
-- `parse_tsv_rows` [function] `L3211`: No docstring summary.
-- `get_reference_topics_summary` [function] `L3229`: No docstring summary.
-- `get_program_map_target` [function] `L3255`: No docstring summary.
-- `get_reference_pack_name` [function] `L3264`: No docstring summary.
-- `get_program_map_section` [function] `L3386`: No docstring summary.
-- `get_reference_display_text` [function] `L3420`: No docstring summary.
-- `extract_markdown_section` [function] `L3433`: No docstring summary.
-- `_read_json_file_safely` [function] `L3488`: No docstring summary.
-- `uses_max_completion_tokens` [function] `L3982`: No docstring summary.
-- `supports_reasoning_effort` [function] `L3987`: No docstring summary.
-- `get_supported_reasoning_efforts` [function] `L4010`: No docstring summary.
-- `supports_temperature_override` [function] `L4062`: No docstring summary.
-- `supports_reasoning_summary` [function] `L4072`: No docstring summary.
-- `get_reasoning_effort_latency_multiplier` [function] `L4099`: No docstring summary.
-- `_responses_shadow_contract_row` [function] `L4281`: No docstring summary.
-- `_responses_shadow_readiness_row` [function] `L4293`: No docstring summary.
-- `_responses_shadow_preview_row` [function] `L4303`: No docstring summary.
-- `_collect_responses_shadow_ledger_rows` [function] `L4341`: No docstring summary.
-- `_responses_shadow_visual_placeholder` [function] `L4375`: No docstring summary.
-- `build_responses_shadow_payload_preview` [function] `L4395`: No docstring summary.
-- `_responses_shadow_count_text_tokens` [function] `L4637`: No docstring summary.
-- `_responses_shadow_payload_text_parts` [function] `L4647`: No docstring summary.
-- `_responses_shadow_get_pricing` [function] `L4674`: No docstring summary.
-- `_responses_shadow_usd_for_tokens` [function] `L4686`: No docstring summary.
-- `build_responses_shadow_offline_posture` [function] `L4695`: No docstring summary.
-- `classify_responses_shadow_probe_tier` [function] `L4934`: No docstring summary.
-- `_responses_shadow_probe_check` [function] `L4943`: No docstring summary.
-- `_responses_shadow_status_counts` [function] `L5192`: No docstring summary.
-- `build_responses_shadow_closure_readiness` [function] `L5204`: No docstring summary.
-- `format_responses_shadow_transport_status` [function] `L5662`: No docstring summary.
-- `format_responses_shadow_closure_readiness_status` [function] `L5757`: No docstring summary.
-- `format_responses_shadow_payload_preview_status` [function] `L5867`: No docstring summary.
-- `format_responses_shadow_offline_posture_status` [function] `L5923`: No docstring summary.
-- `normalize_reasoning_effort` [function] `L6080`: No docstring summary.
-- `signal_mentions_keyword` [function] `L6087`: No docstring summary.
-- `infer_reasoning_effort` [function] `L6095`: No docstring summary.
-- `format_action_argument` [function] `L6295`: No docstring summary.
-- `get_pyag_action_name` [function] `L6416`: No docstring summary.
-- `set_runtime_value` [function] `L6544`: No docstring summary.
-- `set_chat_head_open` [function] `L6548`: No docstring summary.
-- `_normalize_chat_head_opacity` [function] `L6557`: No docstring summary.
-- `_normalize_chat_head_dimension` [function] `L6567`: No docstring summary.
-- `_parse_chat_head_size_args` [function] `L6578`: No docstring summary.
-- `set_chat_head_opacity` [function] `L6596`: No docstring summary.
-- `set_chat_head_topmost` [function] `L6603`: No docstring summary.
-- `set_chat_head_strip_size` [function] `L6610`: No docstring summary.
-- `set_chat_head_history_size` [function] `L6619`: No docstring summary.
-- `normalize_chat_head_send_animation` [function] `L6628`: No docstring summary.
-- `set_chat_head_send_animation` [function] `L6635`: No docstring summary.
-- `set_chat_head_send_animation_seconds` [function] `L6647`: No docstring summary.
-- `get_chat_head_status_summary` [function] `L6660`: No docstring summary.
-- `should_treat_obstruction_signal_as_stale` [function] `L6717`: No docstring summary.
-- `append_runtime_feedback` [function] `L6733`: No docstring summary.
-- `_normalize_episodic_promotion_target` [function] `L6758`: No docstring summary.
-- `_truncate_episodic_embedding_text` [function] `L6763`: No docstring summary.
-- `_get_episodic_embedding_cache` [function] `L6770`: No docstring summary.
-- `_save_episodic_embedding_cache` [function] `L6792`: No docstring summary.
-- `_episodic_embedding_cache_key` [function] `L6800`: No docstring summary.
-- `_update_episodic_embedding_cache_entries` [function] `L6808`: Merge under one lock and publish memory only after atomic disk replacement.
-- `_update_episodic_embedding_cache_entry` [function] `L6826`: No docstring summary.
-- `_get_cached_episodic_embedding` [function] `L6830`: No docstring summary.
-- `_get_episodic_embedding_cache_entry_count` [function] `L6842`: No docstring summary.
-- `_request_openai_text_embeddings` [function] `L6847`: No docstring summary.
-- `_dot_product` [function] `L6869`: No docstring summary.
-- `_vector_norm` [function] `L6875`: No docstring summary.
-- `_cosine_similarity` [function] `L6881`: No docstring summary.
-- `_normalize_cosine_similarity` [function] `L6890`: No docstring summary.
-- `record_focus_recovery_result` [function] `L7066`: No docstring summary.
-- `normalize_nonnegative_int` [function] `L7087`: No docstring summary.
-- `normalize_turn_scheduler_profile_name` [function] `L7127`: No docstring summary.
-- `infer_turn_scheduler_profile_name` [function] `L7151`: No docstring summary.
-- `get_turn_scheduler_profile_description` [function] `L7165`: No docstring summary.
-- `get_turn_scheduler_description` [function] `L7197`: No docstring summary.
-- `build_turn_scheduler_summary` [function] `L7207`: No docstring summary.
-- `apply_turn_scheduler_profile` [function] `L7244`: No docstring summary.
-- `set_turn_heartbeat_seconds` [function] `L7278`: No docstring summary.
-- `set_turn_min_gap_seconds` [function] `L7289`: No docstring summary.
-- `set_turn_capture_wake_enabled` [function] `L7300`: No docstring summary.
-- `set_turn_capture_wake_debounce_seconds` [function] `L7313`: No docstring summary.
-- `set_turn_post_action_settle_seconds` [function] `L7324`: No docstring summary.
-- `get_demand_capture_settle_seconds` [function] `L7335`: No docstring summary.
-- `set_demand_capture_enabled` [function] `L7345`: No docstring summary.
-- `cancel_capture_requests` [function] `L7384`: No docstring summary.
-- `acquire_runtime_frame` [function] `L7393`: Stamp immediately around the pixel acquisition, before drawing or I/O.
-- `request_demand_capture` [function] `L7421`: No docstring summary.
-- `get_due_demand_capture_reason` [function] `L7444`: No docstring summary.
-- `get_next_demand_capture_due_at` [function] `L7452`: No docstring summary.
-- `complete_demand_capture` [function] `L7459`: Compatibility readback only; a bare reason cannot acknowledge a frame.
-- `publish_batch_observation` [function] `L7490`: Coalesce opted-in explicit captures with automatic terminal readbacks.
-- `register_turn_scheduler_capture` [function] `L7523`: No docstring summary.
-- `provider_recovery_gate` [function] `L7584`: Pure live-gate readback; no retries or settings changes.
-- `stop_provider_recovery` [function] `L7610`: Stop only this ticket's task and its owned capture request.
-- `arm_provider_recovery` [function] `L7623`: An exact failed request may wait; never replay its response or commands.
-- `evaluate_provider_recovery` [function] `L7657`: Nonblocking scheduler lane; old heartbeat wakes cannot bypass its wait.
-- `evaluate_turn_scheduler` [function] `L7741`: No docstring summary.
-- `split_option_segments` [function] `L7920`: No docstring summary.
-- `parse_named_option_pairs` [function] `L7968`: No docstring summary.
-- `build_next_inference_plan_summary` [function] `L7984`: No docstring summary.
-- `has_effective_next_inference_plan` [function] `L8001`: No docstring summary.
-- `set_next_inference_plan_from_pairs` [function] `L8023`: Replace a validated one-turn plan atomically with respect to locks and consumption.
-- `resolve_next_inference_plan_for_turn` [function] `L8053`: Consume at most one due plan without clearing a concurrent replacement.
-- `detect_blocked_progress_signal` [function] `L8067`: No docstring summary.
-- `has_recent_known_failures` [function] `L8075`: No docstring summary.
-- `_select_recent_prompt_history_from_store` [function] `L8513`: No docstring summary.
-- `HistoryContextService.recent_prompt_history` [method (HistoryContextService)] `L8658`: No docstring summary.
-- `HistoryContextService.prompt_window_counts` [method (HistoryContextService)] `L8661`: No docstring summary.
-- `_prompt_inclusion_bool_from_pairs` [function] `L9788`: No docstring summary.
-- `_prompt_inclusion_activation_is_effective` [function] `L9794`: No docstring summary.
-- `build_prompt_inclusion_effects` [function] `L9846`: No docstring summary.
-- `build_prompt_inclusion_payload_messages` [function] `L9926`: No docstring summary.
-- `format_prompt_inclusion_activation_status` [function] `L10063`: No docstring summary.
-- `_slug_agent_id` [function] `L10152`: No docstring summary.
-- `_normalize_agent_label` [function] `L10162`: No docstring summary.
-- `_parse_agent_int` [function] `L10167`: No docstring summary.
-- `_split_agent_list` [function] `L10175`: No docstring summary.
-- `_normalize_agent_history_scopes` [function] `L10190`: No docstring summary.
-- `_normalize_agent_status` [function] `L10202`: No docstring summary.
-- `_build_agent_history_acl` [function] `L10211`: No docstring summary.
-- `_build_parent_agent_record` [function] `L10233`: No docstring summary.
-- `_read_agent_registry_events` [function] `L10260`: No docstring summary.
-- `_append_agent_registry_event` [function] `L10284`: No docstring summary.
-- `_count_jsonl_events` [function] `L10290`: No docstring summary.
-- `_agent_private_history_path_for_agent` [function] `L10314`: No docstring summary.
-- `_normalize_agent_private_history_visibility` [function] `L10323`: No docstring summary.
-- `_read_agent_private_history_events` [function] `L10339`: No docstring summary.
-- `_build_agent_private_history_row` [function] `L10417`: No docstring summary.
-- `_build_agent_history_acl_preview_row` [function] `L10523`: No docstring summary.
-- `_build_agent_history_acl_preview` [function] `L10572`: No docstring summary.
-- `_build_agent_suggestion_policy_tags` [function] `L10630`: No docstring summary.
-- `_build_agent_record` [function] `L10736`: No docstring summary.
-- `_agent_registry_matches` [function] `L10791`: No docstring summary.
-- `summon_agent` [function] `L10918`: No docstring summary.
-- `modify_agent` [function] `L10938`: No docstring summary.
-- `silence_agent` [function] `L10960`: No docstring summary.
-- `append_agent_private_history` [function] `L10982`: No docstring summary.
-- `_read_agent_suggestion_events` [function] `L11074`: No docstring summary.
-- `_append_agent_suggestion_event` [function] `L11098`: No docstring summary.
-- `_normalize_agent_suggestion_risk` [function] `L11104`: No docstring summary.
-- `_normalize_agent_suggestion_visibility` [function] `L11117`: No docstring summary.
-- `_normalize_agent_suggestion_target` [function] `L11133`: No docstring summary.
-- `_normalize_agent_suggestion_approval` [function] `L11148`: No docstring summary.
-- `_agent_policy_pattern_matches` [function] `L11167`: No docstring summary.
-- `_find_agent_registry_row` [function] `L11213`: No docstring summary.
-- `_make_agent_suggestion_id` [function] `L11226`: No docstring summary.
-- `_normalize_agent_suggestion_approval_strict` [function] `L11318`: No docstring summary.
-- `_append_unique_agent_suggestion_tag` [function] `L11329`: No docstring summary.
-- `_apply_agent_suggestion_event_to_row` [function] `L11349`: No docstring summary.
-- `_resolve_agent_suggestion_row` [function] `L11539`: No docstring summary.
-- `set_agent_suggestion_approval` [function] `L11561`: No docstring summary.
-- `mark_agent_suggestion_provenance` [function] `L11657`: No docstring summary.
-- `_agent_suggestion_matches_filter` [function] `L11738`: No docstring summary.
-- `format_agent_suggestions_status` [function] `L11893`: No docstring summary.
-- `_read_agent_task_events` [function] `L11976`: No docstring summary.
-- `_append_agent_task_event` [function] `L12000`: No docstring summary.
-- `_normalize_agent_task_visibility` [function] `L12006`: No docstring summary.
-- `_normalize_agent_task_status` [function] `L12029`: No docstring summary.
-- `_make_agent_task_id` [function] `L12059`: No docstring summary.
-- `_build_agent_task_policy_tags` [function] `L12065`: No docstring summary.
-- `assign_agent_task` [function] `L12088`: No docstring summary.
-- `_append_unique_agent_task_tag` [function] `L12182`: No docstring summary.
-- `_apply_agent_task_event_to_row` [function] `L12194`: No docstring summary.
-- `_resolve_agent_task_row` [function] `L12313`: No docstring summary.
-- `set_agent_task_status` [function] `L12339`: No docstring summary.
-- `_agent_task_matches_filter` [function] `L12377`: No docstring summary.
-- `format_agent_tasks_status` [function] `L12533`: No docstring summary.
-- `_build_agent_review_link_id` [function] `L12637`: No docstring summary.
-- `_agent_gate_check` [function] `L12644`: No docstring summary.
-- `_build_agent_review_link_preview` [function] `L12702`: No docstring summary.
-- `link_agent_task_suggestion` [function] `L12747`: No docstring summary.
-- `_agent_review_link_matches_filter` [function] `L12815`: No docstring summary.
-- `format_agent_registry_status` [function] `L13487`: No docstring summary.
-- `format_agent_history_acl_status` [function] `L13632`: No docstring summary.
-- `format_agent_private_history_status` [function] `L13699`: No docstring summary.
-- `format_prompt_pins_status` [function] `L14607`: No docstring summary.
-- `format_do_not_include_status` [function] `L14648`: No docstring summary.
-- `_build_live_visual_harness_rehearsal_result.<locals>.add_check` [function (_build_live_visual_harness_rehearsal_result.<locals>)] `L14855`: No docstring summary.
-- `arm_live_visual_harness_probe.<locals>.add_check` [function (arm_live_visual_harness_probe.<locals>)] `L15103`: No docstring summary.
-- `record_live_visual_harness_probe_result.<locals>.add_check` [function (record_live_visual_harness_probe_result.<locals>)] `L15207`: No docstring summary.
-- `_prompt_inclusion_readiness_row` [function] `L15663`: No docstring summary.
-- `build_prompt_inclusion_readiness_snapshot.<locals>.to_int` [function (build_prompt_inclusion_readiness_snapshot.<locals>)] `L15711`: No docstring summary.
-- `format_prompt_inclusion_readiness_status` [function] `L16020`: No docstring summary.
-- `_prompt_inclusion_preview_diff_row` [function] `L16076`: No docstring summary.
-- `_prompt_inclusion_candidate_from_ledger_row` [function] `L16091`: No docstring summary.
-- `build_prompt_inclusion_preview_snapshot.<locals>.to_int` [function (build_prompt_inclusion_preview_snapshot.<locals>)] `L16146`: No docstring summary.
-- `format_prompt_inclusion_preview_status` [function] `L16335`: No docstring summary.
-- `run_prompt_inclusion_preview_rehearsal` [function] `L16436`: No docstring summary.
-- `format_prompt_inclusion_rehearsal_status` [function] `L16598`: No docstring summary.
-- `build_prompt_inclusion_activation_checklist_snapshot.<locals>.to_int` [function (build_prompt_inclusion_activation_checklist_snapshot.<locals>)] `L16664`: No docstring summary.
-- `format_prompt_inclusion_activation_checklist_status` [function] `L16920`: No docstring summary.
-- `_latest_prompt_inclusion_closure_audit_event` [function] `L16971`: No docstring summary.
-- `build_prompt_inclusion_closure_snapshot.<locals>.to_int` [function (build_prompt_inclusion_closure_snapshot.<locals>)] `L17089`: No docstring summary.
-- `format_prompt_inclusion_closure_status` [function] `L17396`: No docstring summary.
-- `build_agent_helper_closure_snapshot.<locals>.to_int` [function (build_agent_helper_closure_snapshot.<locals>)] `L17485`: No docstring summary.
-- `_companion_contract_app_row` [function] `L18813`: No docstring summary.
-- `_companion_contract_readiness_row` [function] `L18848`: No docstring summary.
-- `format_companion_contract_readiness_status` [function] `L19136`: No docstring summary.
-- `_companion_protocol_field` [function] `L19214`: No docstring summary.
-- `_companion_protocol_row` [function] `L19225`: No docstring summary.
-- `format_companion_protocol_contract_status` [function] `L19418`: No docstring summary.
-- `_companion_receipt_row` [function] `L19492`: No docstring summary.
-- `format_companion_receipt_audit_status` [function] `L19654`: No docstring summary.
-- `format_companion_contract_closure_status` [function] `L19958`: No docstring summary.
-- `format_portal_companion_intake_status` [function] `L21764`: No docstring summary.
-- `format_portal_companion_intake_gates` [function] `L21945`: No docstring summary.
-- `format_portal_companion_intake_review` [function] `L22006`: No docstring summary.
-- `format_portal_companion_intake_registry` [function] `L22058`: No docstring summary.
-- `format_portal_companion_intake_audit` [function] `L22121`: No docstring summary.
-- `format_portal_companion_intake_docket` [function] `L22183`: No docstring summary.
-- `format_portal_companion_intake_proof` [function] `L22299`: No docstring summary.
-- `format_portal_companion_intake_report` [function] `L22359`: No docstring summary.
-- `format_portal_companion_intake_unblockers` [function] `L22433`: No docstring summary.
-- `format_portal_companion_intake_waitlist` [function] `L22492`: No docstring summary.
-- `format_portal_companion_intake_parking` [function] `L22553`: No docstring summary.
-- `format_portal_companion_intake_closure` [function] `L22628`: No docstring summary.
-- `build_window_18_21_checkpoint_readiness_snapshot.<locals>.to_int` [function (build_window_18_21_checkpoint_readiness_snapshot.<locals>)] `L22709`: No docstring summary.
-- `format_window_18_21_checkpoint_readiness_status` [function] `L22917`: No docstring summary.
-- `_trim_panel_items` [function] `L22988`: No docstring summary.
-- `parse_runtime_timestamp_epoch` [function] `L23053`: No docstring summary.
-- `format_runtime_age_seconds` [function] `L23065`: No docstring summary.
-- `read_text_tail_lines` [function] `L23081`: No docstring summary.
-- `read_jsonl_tail_records` [function] `L23109`: No docstring summary.
-- `get_file_size_bytes` [function] `L23124`: No docstring summary.
-- `get_record_epoch` [function] `L23131`: No docstring summary.
-- `find_latest_record` [function] `L23137`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot.<locals>.add_check` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23168`: No docstring summary.
-- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_bridge_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23206`: No docstring summary.
-- `build_state_export_monitor_snapshot.<locals>.add_check` [function (build_state_export_monitor_snapshot.<locals>)] `L23410`: No docstring summary.
-- `build_runtime_state_consistency_monitor_snapshot.<locals>.add_check` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23520`: No docstring summary.
-- `build_runtime_state_consistency_monitor_snapshot.<locals>.compare_text` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23525`: No docstring summary.
-- `build_runtime_state_consistency_monitor_snapshot.<locals>.compare_float` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23531`: No docstring summary.
-- `build_gameplay_monitor_snapshot.<locals>.add_check` [function (build_gameplay_monitor_snapshot.<locals>)] `L23610`: No docstring summary.
-- `build_runtime_monitor_snapshot.<locals>.add_check` [function (build_runtime_monitor_snapshot.<locals>)] `L23795`: No docstring summary.
-- `_runtime_health_row` [function] `L24000`: No docstring summary.
-- `_runtime_health_worst_status` [function] `L24022`: No docstring summary.
-- `_agent_pending_insert_safety_summary.<locals>.to_int` [function (_agent_pending_insert_safety_summary.<locals>)] `L24298`: No docstring summary.
-- `format_runtime_health_status` [function] `L24595`: No docstring summary.
-- `build_operator_risk_summary_snapshot.<locals>.to_int` [function (build_operator_risk_summary_snapshot.<locals>)] `L24671`: No docstring summary.
-- `write_chat_history_log` [function] `L25710`: No docstring summary.
-- `get_mutation_admission_summary` [function] `L25804`: No docstring summary.
-- `record_mutation_terminal_result` [function] `L25837`: No docstring summary.
-- `get_window_text` [function] `L26323`: No docstring summary.
-- `window_title_matches` [function] `L26334`: No docstring summary.
-- `get_foreground_window_title` [function] `L26342`: No docstring summary.
-- `find_window_handle_by_title` [function] `L26350`: No docstring summary.
-- `find_window_handle_by_title.<locals>.enum_windows_proc` [function (find_window_handle_by_title.<locals>)] `L26358`: No docstring summary.
-- `focus_window_by_title` [function] `L26488`: No docstring summary.
-- `is_valid_keyboard_key_token` [function] `L26650`: No docstring summary.
-- `send_scancode_key_event` [function] `L26751`: No docstring summary.
-- `send_scancode_backend_press` [function] `L26786`: No docstring summary.
-- `send_keyboard_backend_press` [function] `L26798`: No docstring summary.
-- `get_chat_history_store` [function] `L26956`: No docstring summary.
-- `prepare_scoped_chat_plan` [function] `L26960`: Explicit current-default snapshot for an independent Chat; no dispatch.
-- `publish_chat_history` [function] `L26990`: Shared durable-journal boundary; legacy mode preserves existing mutation behavior.
-- `get_recent_executed_actions_store` [function] `L27352`: No docstring summary.
-- `is_agent_running` [function] `L27436`: No docstring summary.
-- `set_agent_running` [function] `L27440`: No docstring summary.
-- `touch_last_interaction` [function] `L27449`: No docstring summary.
-- `get_last_key_value` [function] `L27454`: No docstring summary.
-- `set_last_key_value` [function] `L27458`: No docstring summary.
-- `increment_inference_counter` [function] `L27486`: No docstring summary.
-- `notify_legacy_runtime_call` [function] `L27705`: No docstring summary.
-- `_build_episodic_snapshot_tags.<locals>.add_tag` [function (_build_episodic_snapshot_tags.<locals>)] `L27996`: No docstring summary.
-- `append_episodic_snapshot.<locals>.check_cancel` [function (append_episodic_snapshot.<locals>)] `L28165`: No docstring summary.
-- `_latest_chat_history_summary` [function] `L28312`: No docstring summary.
-- `_classify_rehydration_planning_outcome` [function] `L28326`: No docstring summary.
-- `format_rehydration_status` [function] `L28519`: No docstring summary.
-- `set_episodic_planning_decision` [function] `L28609`: No docstring summary.
-- `_score_episodic_record_lexical` [function] `L28659`: No docstring summary.
-- `_normalize_retrieval_weight` [function] `L28684`: No docstring summary.
-- `_normalize_retrieval_positive_float` [function] `L28694`: No docstring summary.
-- `_normalize_retrieval_int` [function] `L28707`: No docstring summary.
-- `_normalize_distribution_shape` [function] `L28715`: No docstring summary.
-- `_normalize_distribution_center` [function] `L28722`: No docstring summary.
-- `_normalize_distribution_spread` [function] `L28736`: No docstring summary.
-- `_parse_optional_tag_list` [function] `L28750`: No docstring summary.
-- `_parse_optional_source_buckets` [function] `L28754`: No docstring summary.
-- `_build_retrieval_request` [function] `L28758`: No docstring summary.
-- `_normalize_time_anchor_to_percent` [function] `L28763`: No docstring summary.
-- `_compute_retrieval_time_score` [function] `L28788`: No docstring summary.
-- `_compute_distribution_rank_weight` [function] `L28797`: No docstring summary.
-- `_compute_retrieval_candidate` [function] `L28801`: No docstring summary.
-- `_select_retrieval_candidates` [function] `L28911`: No docstring summary.
-- `run_episodic_retrieval` [function] `L29001`: No docstring summary.
-- `run_episodic_retrieval.<locals>.check_cancel` [function (run_episodic_retrieval.<locals>)] `L29016`: No docstring summary.
-- `_normalize_episodic_planning_query_value` [function] `L29217`: No docstring summary.
-- `_append_episodic_planning_query_part` [function] `L29227`: No docstring summary.
-- `_append_episodic_planning_query_items` [function] `L29236`: No docstring summary.
-- `should_use_episodic_planning_assist` [function] `L29266`: No docstring summary.
-- `build_episodic_planning_query` [function] `L29277`: No docstring summary.
-- `_get_last_episodic_retrieval_items` [function] `L29481`: No docstring summary.
-- `_build_episodic_promotion_text` [function] `L29487`: No docstring summary.
-- `promote_episodic_retrieval_item` [function] `L29509`: No docstring summary.
-- `get_recent_prompt_history` [function] `L29590`: No docstring summary.
-- `build_default_pinned_message` [function] `L29594`: No docstring summary.
-- `ensure_default_pinned_message` [function] `L29601`: No docstring summary.
-- `build_recent_history_messages` [function] `L29608`: No docstring summary.
-- `build_base_system_prompt` [function] `L29664`: No docstring summary.
-- `build_visual_user_prompt` [function] `L29798`: No docstring summary.
-- `load_font` [function] `L29861`: No docstring summary.
-- `tick_execution_recording` [function] `L29952`: Reconcile desired mode after settings transactions; never wait for publication.
-- `get_color` [function] `L30065`: No docstring summary.
-- `safe_print` [function] `L30073`: No docstring summary.
-- `play_sound` [function] `L30080`: No docstring summary.
-- `time_logger` [function] `L30094`: No docstring summary.
-- `time_logger.<locals>.wrapper` [function (time_logger.<locals>)] `L30096`: No docstring summary.
-- `initialize_application.<locals>.read_text_file` [function (initialize_application.<locals>)] `L30129`: No docstring summary.
-- `transcribe_audio_file` [function] `L30225`: No docstring summary.
-- `audio_callback` [function] `L30252`: No docstring summary.
-- `scale_resolution` [function] `L30325`: No docstring summary.
-- `scale_coordinates` [function] `L30328`: No docstring summary.
-- `coerce_optional_int` [function] `L30341`: No docstring summary.
-- `coerce_xy_tuple` [function] `L30348`: No docstring summary.
-- `get_point_xy` [function] `L30362`: No docstring summary.
-- `get_scaled_key_points` [function] `L30390`: No docstring summary.
-- `get_scaled_tile_geometry` [function] `L30403`: No docstring summary.
-- `get_keypoint_grid_summary` [function] `L30415`: No docstring summary.
-- `add_colored_tile_grid_v3` [function] `L30741`: No docstring summary.
-- `draw_tile_with_colors` [function] `L30777`: No docstring summary.
-- `draw_custom_cursor` [function] `L30788`: No docstring summary.
-- `CursorPosition` [class] `L30861`: No docstring summary.
-- `normalize_cursor_position` [function] `L30867`: No docstring summary.
-- `draw_cursor` [function] `L30880`: No docstring summary.
-- `draw_cursor_label` [function] `L30898`: No docstring summary.
-- `draw_text_with_background` [function] `L30926`: No docstring summary.
-- `add_dot_grid_with_labels` [function] `L30963`: No docstring summary.
-- `add_grids_and_labels` [function] `L30978`: No docstring summary.
-- `POINT` [class] `L31047`: No docstring summary.
-- `CURSORINFO` [class] `L31052`: No docstring summary.
-- `ICONINFO` [class] `L31060`: No docstring summary.
-- `BITMAP` [class] `L31069`: No docstring summary.
-- `BITMAPINFOHEADER` [class] `L31080`: No docstring summary.
-- `BITMAPINFO` [class] `L31103`: No docstring summary.
-- `get_cursor` [function] `L31224`: Copy the cursor image, releasing only GDI objects acquired by this call.
-- `get_cursor.<locals>.release` [function (get_cursor.<locals>)] `L31286`: No docstring summary.
-- `RECT` [class] `L31309`: No docstring summary.
-- `hbitmap_to_pil_color_cursor` [function] `L31328`: No docstring summary.
-- `hbitmap_to_pil_monochrome_cursor` [function] `L31371`: No docstring summary.
-- `listen_to_keyboard` [function] `L31697`: No docstring summary.
-- `maybe_run_due_inference_turn` [function] `L31819`: No docstring summary.
-- `prepare_prompt` [function] `L31863`: No docstring summary.
-- `current_task_artifact_origin` [function] `L31890`: Use trusted execution context, never a source label supplied in a command.
-- `require_current_artifact_origin` [function] `L31903`: Strict policies reject a late prior-task publication before any store change.
-- `reserve_task_continuation_for_turn` [function] `L31913`: Latch a new task and reconcile queued artifacts before model preparation.
-- `record_task_progress` [function] `L31987`: Observe local request phases without changing scheduling or delivery.
-- `serialized_model_turn.<locals>.run` [function (serialized_model_turn.<locals>)] `L32003`: No docstring summary.
-- `serialized_model_turn.<locals>.recoverable_run` [function (serialized_model_turn.<locals>)] `L32101`: No docstring summary.
-- `send_prompt_to_chatgpt` [function] `L32117`: No docstring summary.
-- `update_chat_history` [function] `L32845`: No docstring summary.
-- `dedupe_preserve_order` [function] `L33192`: No docstring summary.
-- `normalize_planning_confidence` [function] `L33310`: No docstring summary.
-- `normalize_planning_freshness` [function] `L33317`: No docstring summary.
-- `infer_default_planning_confidence` [function] `L33324`: No docstring summary.
-- `infer_default_planning_freshness` [function] `L33333`: No docstring summary.
-- `_replace_planning_store` [function] `L33435`: No docstring summary.
-- `_append_planning_store` [function] `L33447`: No docstring summary.
-- `_prune_planning_store_by_turns` [function] `L33464`: No docstring summary.
-- `_serialize_planning_store` [function] `L33477`: No docstring summary.
-- `_planning_entry_is_fresh` [function] `L33484`: No docstring summary.
-- `update_current_area` [function] `L33619`: No docstring summary.
-- `update_target_area` [function] `L33629`: No docstring summary.
-- `update_travel_heading` [function] `L33639`: No docstring summary.
-- `update_last_landmark` [function] `L33649`: No docstring summary.
-- `update_recent_movement_results` [function] `L33670`: No docstring summary.
-- `update_active_questions` [function] `L33687`: No docstring summary.
-- `update_stale_assumptions` [function] `L33698`: No docstring summary.
-- `update_known_failures` [function] `L33709`: No docstring summary.
-- `append_known_failure` [function] `L33720`: No docstring summary.
-- `update_candidate_alternatives` [function] `L33731`: No docstring summary.
-- `append_candidate_alternative` [function] `L33742`: No docstring summary.
-- `append_active_question` [function] `L33753`: No docstring summary.
-- `append_stale_assumption` [function] `L33764`: No docstring summary.
-- `_append_recent_structured_entry` [function] `L33775`: No docstring summary.
-- `append_recent_action_intent` [function] `L33785`: No docstring summary.
-- `identify_response_section` [function] `L34146`: No docstring summary.
-- `clean_response_line` [function] `L34157`: No docstring summary.
-- `split_response_sections` [function] `L34199`: No docstring summary.
-- `project_apriority_entries` [function] `L34342`: Label generic retained goals without guessing their origin or deleting them.
-- `append_recent_executed_action` [function] `L34535`: No docstring summary.
-- `get_risk_rank` [function] `L34567`: No docstring summary.
-- `canonicalize_hotkey_tokens` [function] `L34577`: No docstring summary.
-- `is_destructive_hotkey` [function] `L34957`: No docstring summary.
-- `get_smoke_test_cycle_key` [function] `L35056`: No docstring summary.
-- `maybe_run_smoke_test_step` [function] `L35230`: No docstring summary.
-- `infer_expected_outcome` [function] `L35382`: No docstring summary.
-- `evaluate_task_flow_permission` [function] `L35424`: Optional narrow admission changes; execution mode and handlers still enforce authority.
-- `build_outcome_observation_text` [function] `L36531`: No docstring summary.
-- `observation_contains_any` [function] `L36567`: No docstring summary.
-- `infer_action_outcome` [function] `L36573`: No docstring summary.
-- `score_recent_action_outcomes` [function] `L36735`: No docstring summary.
-- `execute_immediate_actions` [function] `L36878`: No docstring summary.
-- `summarize_hierarchical_action` [function] `L36903`: No docstring summary.
-- `build_horizon_projection` [function] `L36911`: Shared legacy hierarchy projection and cap accounting; no runtime mutation.
-- `sync_action_horizons_from_hierarchical_tasks` [function] `L36927`: Publish four derived lists from one frozen source; preserve stays a global freeze.
-- `construct_hierarchical_tasks_text` [function] `L36958`: No docstring summary.
-- `parse_hierarchical_tasks` [function] `L36994`: Prepare parsing before publication; optionally publish derived horizons with it.
-- `build_hierarchical_tasks` [function] `L37008`: Parse the existing hierarchy syntax without mutating live runtime state.
-- `update_pinned_information` [function] `L37154`: No docstring summary.
-- `add_unknown_priority_candidate` [function] `L37359`: No docstring summary.
-- `update_local_path_plan` [function] `L37375`: No docstring summary.
-- `update_notes` [function] `L37397`: No docstring summary.
-- `update_pinned_immediate_actions` [function] `L37408`: No docstring summary.
-- `update_pinned_short_term_actions` [function] `L37412`: No docstring summary.
-- `update_inventory` [function] `L37466`: No docstring summary.
-- `update_party_status` [function] `L37471`: No docstring summary.
-- `strip_wrapping_quotes` [function] `L37802`: No docstring summary.
-- `release_desktop_keys` [function] `L38171`: Attempt all requested releases even after a partial backend failure.
-- `release_owned_key` [function] `L38236`: No docstring summary.
-- `send_desktop_key_sequence` [function] `L38267`: Preserve PyAutoGUI character semantics with tracked failure cleanup.
-- `pyautogui_move` [function] `L38278`: No docstring summary.
-- `pyautogui_drag` [function] `L38288`: No docstring summary.
-- `pyautogui_scroll_up` [function] `L38300`: No docstring summary.
-- `pyautogui_scroll_down` [function] `L38306`: No docstring summary.
-- `pyautogui_release` [function] `L38312`: No docstring summary.
-- `pyautogui_hotkey` [function] `L38326`: No docstring summary.
-- `pyautogui_type` [function] `L38338`: No docstring summary.
-- `pyautogui_multi_press` [function] `L38344`: No docstring summary.
-- `pyautogui_multi_hold` [function] `L38350`: No docstring summary.
-- `pyautogui_multi_release` [function] `L38363`: No docstring summary.
-- `pyautogui_focus_window` [function] `L38434`: No docstring summary.
-- `pyautogui_press` [function] `L38451`: No docstring summary.
-- `pyautogui_hold` [function] `L38479`: No docstring summary.
-- `move_key` [function] `L38514`: No docstring summary.
-- `mouse_easing_func` [function] `L38554`: No docstring summary.
-- `ChatMessage` [class] `L38598`: No docstring summary.
-- `ChatMessage.format_for_chatgpt` [method (ChatMessage)] `L38613`: No docstring summary.
-- `is_important_message` [function] `L38622`: No docstring summary.
-- `is_unimportant_message` [function] `L38630`: No docstring summary.
-- `count_tokens_in_history` [function] `L38639`: No docstring summary.
-- `invalidate_responses_history` [function] `L38654`: An explicit context clear must not silently reconnect old provider history.
-- `history_entry_age_minutes` [function] `L38667`: Unparseable legacy timestamps stay retained, rather than breaking an append.
-- `make_history_control_entry` [function] `L38674`: No docstring summary.
-- `check_and_save_chat_history` [function] `L38821`: Check the token count in the chat history, and if it reaches the defined limit,
-- `daily_summary_completed` [function] `L38981`: No docstring summary.
-- `save_daily_summary` [function] `L38986`: No docstring summary.
-- `check_daily_summary_time` [function] `L38996`: No docstring summary.
-- `daily_summary` [function] `L39001`: No docstring summary.
-- `recall_previous_summary` [function] `L39077`: No docstring summary.
-- `save_pinned_tasks` [function] `L39143`: No docstring summary.
-- `load_pinned_tasks` [function] `L39159`: No docstring summary.
-- `toggle_power_word` [function] `L39203`: No docstring summary.
-- `set_default_reasoning_effort` [function] `L39285`: No docstring summary.
-- `set_battle_reasoning_effort` [function] `L39294`: No docstring summary.
-- `set_review_reasoning_effort` [function] `L39325`: No docstring summary.
-- `set_critique_reasoning_effort` [function] `L39336`: No docstring summary.
-- `set_review_turn_interval` [function] `L39380`: No docstring summary.
-- `set_critique_turn_interval` [function] `L39390`: No docstring summary.
-- `set_auto_dynamic_inference_enabled` [function] `L39454`: No docstring summary.
-- `set_assistant_policy` [function] `L39481`: No docstring summary.
-- `message_decay_settings` [function] `L39505`: No docstring summary.
-- `execute_input_recovery_command.<locals>.before_publish` [function (execute_input_recovery_command.<locals>)] `L39758`: No docstring summary.
-- `execute_input_recovery_command.<locals>.check_activation` [function (execute_input_recovery_command.<locals>)] `L39783`: No docstring summary.
-- `set_subscription_policy` [function] `L40171`: No docstring summary.
-- `set_horizon_sync` [function] `L40250`: No docstring summary.
-- `set_horizon_provenance` [function] `L40258`: Select future exact/link/replacement/hierarchy recording; no backfill.
-- `set_horizon_responses` [function] `L40276`: No docstring summary.
-- `set_horizon_extension` [function] `L40340`: No docstring summary.
-- `set_near_horizon_capacity` [function] `L40348`: No docstring summary.
-- `set_extra_long_horizon_capacity` [function] `L40356`: No docstring summary.
-- `set_horizon_append` [function] `L40384`: Choose the next append policy; changing this setting never rewrites memory.
-- `set_capture_provenance_policy` [function] `L40447`: No docstring summary.
-- `set_capture_geometry_policy` [function] `L40478`: No docstring summary.
-- `set_capture_target` [function] `L40493`: No docstring summary.
-- `set_capture_resize_policy` [function] `L40508`: No docstring summary.
-- `set_capture_request_timeout` [function] `L40523`: No docstring summary.
-- `set_capture_request_attempts` [function] `L40538`: No docstring summary.
-- `set_sound_effects_enabled` [function] `L40562`: No docstring summary.
-- `set_time_logging_enabled` [function] `L40570`: No docstring summary.
-- `set_chat_log_echo_enabled` [function] `L40578`: No docstring summary.
-- `set_auto_prompt_enabled` [function] `L40590`: No docstring summary.
-- `set_show_user_text_enabled` [function] `L40597`: No docstring summary.
-- `set_show_ai_text_enabled` [function] `L40604`: No docstring summary.
-- `set_unimportant_messages_enabled` [function] `L40625`: No docstring summary.
-- `set_important_messages_enabled` [function] `L40633`: No docstring summary.
-- `set_add_umsgs_to_history_enabled` [function] `L40641`: No docstring summary.
-- `set_add_imsgs_to_history_enabled` [function] `L40649`: No docstring summary.
-- `set_umsgs_decay_check_enabled` [function] `L40657`: No docstring summary.
-- `set_imsgs_decay_check_enabled` [function] `L40665`: No docstring summary.
-- `set_high_detail` [function] `L40702`: No docstring summary.
-- `_write_default_profile_field` [function] `L40839`: Use existing setters; profile presets expand into the same six scheduler knobs.
-- `_default_profile_result` [function] `L40850`: No docstring summary.
-- `_apply_default_profile` [function] `L40859`: Prevalidate and observe all profile fields, restoring owned state after failure.
-- `load_personal_defaults_profile` [function] `L40953`: Retain the profile-or-None interface; malformed/unreadable files are explicit errors.
-- `save_personal_defaults_profile` [function] `L40963`: No docstring summary.
-- `apply_personal_defaults_profile` [function] `L40981`: No docstring summary.
-- `apply_system_defaults_profile` [function] `L41005`: No docstring summary.
-- `get_default_profiles_status` [function] `L41009`: No docstring summary.
-- `set_tile_grid_enabled` [function] `L41063`: No docstring summary.
-- `set_cursor_label_enabled` [function] `L41072`: No docstring summary.
-- `set_keypoint_grid_enabled` [function] `L41080`: No docstring summary.
-- `_parse_named_settings_payload` [function] `L41633`: No docstring summary.
-- `observe_screen_change_command.<locals>.check` [function (observe_screen_change_command.<locals>)] `L41879`: No docstring summary.
-- `observe_screen_change_command.<locals>.request` [function (observe_screen_change_command.<locals>)] `L41891`: No docstring summary.
-- `get_reference_missing_message` [function] `L42919`: No docstring summary.
-- `execute_context_mark_command.<locals>.report_feedback` [function (execute_context_mark_command.<locals>)] `L43338`: No docstring summary.
-- `execute_episodic_snapshot_command.<locals>.check_cancel` [function (execute_episodic_snapshot_command.<locals>)] `L44584`: No docstring summary.
-- `_build_retrieval_shorthand_request` [function] `L44761`: No docstring summary.
-- `_format_retrieval_pull_equivalent` [function] `L44766`: No docstring summary.
-- `cancel_active_work_if_task_command.<locals>.cancel_generations` [function (cancel_active_work_if_task_command.<locals>)] `L45364`: No docstring summary.
-- `build_horizon_extension_source` [function] `L45564`: Freeze semantic task state without command bookkeeping that changes on dispatch.
-- `build_horizon_extension_policy` [function] `L45572`: Use actual registered settings under the caller's settings/GOAL locks.
-- `execute_horizon_extension_command.<locals>.guard` [function (execute_horizon_extension_command.<locals>)] `L45600`: No docstring summary.
-- `write_content_to_file` [function] `L46455`: No docstring summary.
-- `save_chat_history_to_file` [function] `L46461`: No docstring summary.
-- `print_console_safe` [function] `L46473`: No docstring summary.
-- `display_message` [function] `L46484`: No docstring summary.
-- `start_process.<locals>.ThreadWorker.join` [method (start_process.<locals>.ThreadWorker)] `L47348`: No docstring summary.
-- `Context.close` [method (Context)] `L47386`: No docstring summary.
-- `persist_runtime_capture` [function] `L47894`: Publish one artifact and its exact acquisition identity, then acknowledge.
+- `create_empty_next_inference_plan` [function] `L909`: No docstring summary.
+- `AgentState.reset` [method (AgentState)] `L962`: No docstring summary.
+- `AgentState.bind_globals` [method (AgentState)] `L1021`: No docstring summary.
+- `acquire_windows_single_instance_mutex` [function] `L1580`: No docstring summary.
+- `release_windows_single_instance_mutex` [function] `L1592`: No docstring summary.
+- `is_windows_pid_running` [function] `L1598`: No docstring summary.
+- `read_pid_file` [function] `L1618`: No docstring summary.
+- `write_pid_file` [function] `L1626`: No docstring summary.
+- `remove_pid_file` [function] `L1632`: No docstring summary.
+- `normalize_runtime_lock_name` [function] `L1670`: No docstring summary.
+- `get_runtime_lock_summary` [function] `L1678`: No docstring summary.
+- `is_runtime_setting_locked` [function] `L1694`: No docstring summary.
+- `set_runtime_setting_lock` [function] `L1701`: No docstring summary.
+- `require_runtime_setting_unlocked` [function] `L1716`: No docstring summary.
+- `observe_registered_setting` [function] `L1803`: Read a registered setting and the shared version from one in-memory snapshot.
+- `_settings_transaction_receipt_base` [function] `L1914`: No docstring summary.
+- `_remember_settings_transaction_receipt` [function] `L1937`: No docstring summary.
+- `_capture_settings_transaction_auxiliary` [function] `L1942`: No docstring summary.
+- `_invoke_registered_setting_change` [function] `L1958`: No docstring summary.
+- `_restore_scheduler_transaction_auxiliary` [function] `L1969`: No docstring summary.
+- `_restore_settings_transaction_rows` [function] `L1979`: No docstring summary.
+- `_build_settings_transaction_change_receipts` [function] `L2008`: No docstring summary.
+- `_store_settings_rollback_handle` [function] `L2035`: No docstring summary.
+- `_execute_settings_preview_or_apply` [function] `L2102`: No docstring summary.
+- `_execute_settings_rollback` [function] `L2209`: No docstring summary.
+- `execute_settings_transaction_request` [function] `L2307`: No docstring summary.
+- `sanitize_sensitive_payload` [function] `L2533`: No docstring summary.
+- `sanitize_sensitive_record` [function] `L2547`: No docstring summary.
+- `get_openai_bearer_token` [function] `L2573`: No docstring summary.
+- `build_openai_headers` [function] `L2607`: No docstring summary.
+- `perform_model_http_request.<locals>.headers` [function (perform_model_http_request.<locals>)] `L2629`: No docstring summary.
+- `post_openai_model_request.<locals>.transport` [function (post_openai_model_request.<locals>)] `L2745`: No docstring summary.
+- `post_openai_chat_completions` [function] `L2775`: No docstring summary.
+- `post_openai_turn_request` [function] `L2779`: Use one explicit model transport; never fall back or replay after failure.
+- `post_openai_turn_request.<locals>.CompletedTurn` [class (post_openai_turn_request.<locals>)] `L2850`: No docstring summary.
+- `post_openai_turn_request.<locals>.CompletedTurn.json` [method (post_openai_turn_request.<locals>.CompletedTurn)] `L2852`: No docstring summary.
+- `post_openai_embeddings` [function] `L2858`: No docstring summary.
+- `ftime` [function] `L3047`: No docstring summary.
+- `normalize_text_content` [function] `L3051`: No docstring summary.
+- `_limit_lines` [function] `L3061`: No docstring summary.
+- `horizon_goal_rows.<locals>.visit` [function (horizon_goal_rows.<locals>)] `L3103`: No docstring summary.
+- `project_horizon_entries` [function] `L3111`: Add review hints for exact completed-goal text; preserve all stored plans.
+- `get_history_entry_text` [function] `L3165`: No docstring summary.
+- `truncate_text` [function] `L3169`: No docstring summary.
+- `summarize_runtime_text` [function] `L3175`: No docstring summary.
+- `read_text_file_forgiving` [function] `L3183`: No docstring summary.
+- `load_json_file_forgiving` [function] `L3194`: No docstring summary.
+- `read_reference_text` [function] `L3203`: No docstring summary.
+- `parse_tsv_rows` [function] `L3212`: No docstring summary.
+- `get_reference_topics_summary` [function] `L3230`: No docstring summary.
+- `get_program_map_target` [function] `L3256`: No docstring summary.
+- `get_reference_pack_name` [function] `L3265`: No docstring summary.
+- `get_program_map_section` [function] `L3387`: No docstring summary.
+- `get_reference_display_text` [function] `L3421`: No docstring summary.
+- `extract_markdown_section` [function] `L3434`: No docstring summary.
+- `_read_json_file_safely` [function] `L3489`: No docstring summary.
+- `uses_max_completion_tokens` [function] `L3983`: No docstring summary.
+- `supports_reasoning_effort` [function] `L3988`: No docstring summary.
+- `get_supported_reasoning_efforts` [function] `L4011`: No docstring summary.
+- `supports_temperature_override` [function] `L4063`: No docstring summary.
+- `supports_reasoning_summary` [function] `L4073`: No docstring summary.
+- `get_reasoning_effort_latency_multiplier` [function] `L4100`: No docstring summary.
+- `_responses_shadow_contract_row` [function] `L4284`: No docstring summary.
+- `_responses_shadow_readiness_row` [function] `L4296`: No docstring summary.
+- `_responses_shadow_preview_row` [function] `L4306`: No docstring summary.
+- `_collect_responses_shadow_ledger_rows` [function] `L4344`: No docstring summary.
+- `_responses_shadow_visual_placeholder` [function] `L4378`: No docstring summary.
+- `build_responses_shadow_payload_preview` [function] `L4398`: No docstring summary.
+- `_responses_shadow_count_text_tokens` [function] `L4640`: No docstring summary.
+- `_responses_shadow_payload_text_parts` [function] `L4650`: No docstring summary.
+- `_responses_shadow_get_pricing` [function] `L4677`: No docstring summary.
+- `_responses_shadow_usd_for_tokens` [function] `L4689`: No docstring summary.
+- `build_responses_shadow_offline_posture` [function] `L4698`: No docstring summary.
+- `classify_responses_shadow_probe_tier` [function] `L4937`: No docstring summary.
+- `_responses_shadow_probe_check` [function] `L4946`: No docstring summary.
+- `_responses_shadow_status_counts` [function] `L5195`: No docstring summary.
+- `build_responses_shadow_closure_readiness` [function] `L5207`: No docstring summary.
+- `format_responses_shadow_transport_status` [function] `L5665`: No docstring summary.
+- `format_responses_shadow_closure_readiness_status` [function] `L5760`: No docstring summary.
+- `format_responses_shadow_payload_preview_status` [function] `L5870`: No docstring summary.
+- `format_responses_shadow_offline_posture_status` [function] `L5926`: No docstring summary.
+- `normalize_reasoning_effort` [function] `L6083`: No docstring summary.
+- `signal_mentions_keyword` [function] `L6090`: No docstring summary.
+- `infer_reasoning_effort` [function] `L6098`: No docstring summary.
+- `format_action_argument` [function] `L6298`: No docstring summary.
+- `get_pyag_action_name` [function] `L6419`: No docstring summary.
+- `set_runtime_value` [function] `L6547`: No docstring summary.
+- `set_chat_head_open` [function] `L6551`: No docstring summary.
+- `_normalize_chat_head_opacity` [function] `L6560`: No docstring summary.
+- `_normalize_chat_head_dimension` [function] `L6570`: No docstring summary.
+- `_parse_chat_head_size_args` [function] `L6581`: No docstring summary.
+- `set_chat_head_opacity` [function] `L6599`: No docstring summary.
+- `set_chat_head_topmost` [function] `L6606`: No docstring summary.
+- `set_chat_head_strip_size` [function] `L6613`: No docstring summary.
+- `set_chat_head_history_size` [function] `L6622`: No docstring summary.
+- `normalize_chat_head_send_animation` [function] `L6631`: No docstring summary.
+- `set_chat_head_send_animation` [function] `L6638`: No docstring summary.
+- `set_chat_head_send_animation_seconds` [function] `L6650`: No docstring summary.
+- `get_chat_head_status_summary` [function] `L6663`: No docstring summary.
+- `should_treat_obstruction_signal_as_stale` [function] `L6720`: No docstring summary.
+- `append_runtime_feedback` [function] `L6736`: No docstring summary.
+- `_normalize_episodic_promotion_target` [function] `L6761`: No docstring summary.
+- `_truncate_episodic_embedding_text` [function] `L6766`: No docstring summary.
+- `_get_episodic_embedding_cache` [function] `L6773`: No docstring summary.
+- `_save_episodic_embedding_cache` [function] `L6795`: No docstring summary.
+- `_episodic_embedding_cache_key` [function] `L6803`: No docstring summary.
+- `_update_episodic_embedding_cache_entries` [function] `L6811`: Merge under one lock and publish memory only after atomic disk replacement.
+- `_update_episodic_embedding_cache_entry` [function] `L6829`: No docstring summary.
+- `_get_cached_episodic_embedding` [function] `L6833`: No docstring summary.
+- `_get_episodic_embedding_cache_entry_count` [function] `L6845`: No docstring summary.
+- `_request_openai_text_embeddings` [function] `L6850`: No docstring summary.
+- `_dot_product` [function] `L6872`: No docstring summary.
+- `_vector_norm` [function] `L6878`: No docstring summary.
+- `_cosine_similarity` [function] `L6884`: No docstring summary.
+- `_normalize_cosine_similarity` [function] `L6893`: No docstring summary.
+- `record_focus_recovery_result` [function] `L7069`: No docstring summary.
+- `normalize_nonnegative_int` [function] `L7090`: No docstring summary.
+- `normalize_turn_scheduler_profile_name` [function] `L7130`: No docstring summary.
+- `infer_turn_scheduler_profile_name` [function] `L7154`: No docstring summary.
+- `get_turn_scheduler_profile_description` [function] `L7168`: No docstring summary.
+- `get_turn_scheduler_description` [function] `L7200`: No docstring summary.
+- `build_turn_scheduler_summary` [function] `L7210`: No docstring summary.
+- `apply_turn_scheduler_profile` [function] `L7247`: No docstring summary.
+- `set_turn_heartbeat_seconds` [function] `L7281`: No docstring summary.
+- `set_turn_min_gap_seconds` [function] `L7292`: No docstring summary.
+- `set_turn_capture_wake_enabled` [function] `L7303`: No docstring summary.
+- `set_turn_capture_wake_debounce_seconds` [function] `L7316`: No docstring summary.
+- `set_turn_post_action_settle_seconds` [function] `L7327`: No docstring summary.
+- `get_demand_capture_settle_seconds` [function] `L7338`: No docstring summary.
+- `set_demand_capture_enabled` [function] `L7348`: No docstring summary.
+- `cancel_capture_requests` [function] `L7387`: No docstring summary.
+- `acquire_runtime_frame` [function] `L7396`: Stamp immediately around the pixel acquisition, before drawing or I/O.
+- `request_demand_capture` [function] `L7424`: No docstring summary.
+- `get_due_demand_capture_reason` [function] `L7447`: No docstring summary.
+- `get_next_demand_capture_due_at` [function] `L7455`: No docstring summary.
+- `complete_demand_capture` [function] `L7462`: Compatibility readback only; a bare reason cannot acknowledge a frame.
+- `publish_batch_observation` [function] `L7493`: Coalesce opted-in explicit captures with automatic terminal readbacks.
+- `register_turn_scheduler_capture` [function] `L7526`: No docstring summary.
+- `provider_recovery_gate` [function] `L7587`: Pure live-gate readback; no retries or settings changes.
+- `stop_provider_recovery` [function] `L7613`: Stop only this ticket's task and its owned capture request.
+- `arm_provider_recovery` [function] `L7626`: An exact failed request may wait; never replay its response or commands.
+- `evaluate_provider_recovery` [function] `L7660`: Nonblocking scheduler lane; old heartbeat wakes cannot bypass its wait.
+- `evaluate_turn_scheduler` [function] `L7744`: No docstring summary.
+- `split_option_segments` [function] `L7923`: No docstring summary.
+- `parse_named_option_pairs` [function] `L7971`: No docstring summary.
+- `build_next_inference_plan_summary` [function] `L7987`: No docstring summary.
+- `has_effective_next_inference_plan` [function] `L8004`: No docstring summary.
+- `set_next_inference_plan_from_pairs` [function] `L8026`: Replace a validated one-turn plan atomically with respect to locks and consumption.
+- `resolve_next_inference_plan_for_turn` [function] `L8056`: Consume at most one due plan without clearing a concurrent replacement.
+- `detect_blocked_progress_signal` [function] `L8070`: No docstring summary.
+- `has_recent_known_failures` [function] `L8078`: No docstring summary.
+- `_select_recent_prompt_history_from_store` [function] `L8516`: No docstring summary.
+- `HistoryContextService.recent_prompt_history` [method (HistoryContextService)] `L8661`: No docstring summary.
+- `HistoryContextService.prompt_window_counts` [method (HistoryContextService)] `L8664`: No docstring summary.
+- `_prompt_inclusion_bool_from_pairs` [function] `L9791`: No docstring summary.
+- `_prompt_inclusion_activation_is_effective` [function] `L9797`: No docstring summary.
+- `build_prompt_inclusion_effects` [function] `L9849`: No docstring summary.
+- `build_prompt_inclusion_payload_messages` [function] `L9929`: No docstring summary.
+- `format_prompt_inclusion_activation_status` [function] `L10066`: No docstring summary.
+- `_slug_agent_id` [function] `L10155`: No docstring summary.
+- `_normalize_agent_label` [function] `L10165`: No docstring summary.
+- `_parse_agent_int` [function] `L10170`: No docstring summary.
+- `_split_agent_list` [function] `L10178`: No docstring summary.
+- `_normalize_agent_history_scopes` [function] `L10193`: No docstring summary.
+- `_normalize_agent_status` [function] `L10205`: No docstring summary.
+- `_build_agent_history_acl` [function] `L10214`: No docstring summary.
+- `_build_parent_agent_record` [function] `L10236`: No docstring summary.
+- `_read_agent_registry_events` [function] `L10263`: No docstring summary.
+- `_append_agent_registry_event` [function] `L10287`: No docstring summary.
+- `_count_jsonl_events` [function] `L10293`: No docstring summary.
+- `_agent_private_history_path_for_agent` [function] `L10317`: No docstring summary.
+- `_normalize_agent_private_history_visibility` [function] `L10326`: No docstring summary.
+- `_read_agent_private_history_events` [function] `L10342`: No docstring summary.
+- `_build_agent_private_history_row` [function] `L10420`: No docstring summary.
+- `_build_agent_history_acl_preview_row` [function] `L10526`: No docstring summary.
+- `_build_agent_history_acl_preview` [function] `L10575`: No docstring summary.
+- `_build_agent_suggestion_policy_tags` [function] `L10633`: No docstring summary.
+- `_build_agent_record` [function] `L10739`: No docstring summary.
+- `_agent_registry_matches` [function] `L10794`: No docstring summary.
+- `summon_agent` [function] `L10921`: No docstring summary.
+- `modify_agent` [function] `L10941`: No docstring summary.
+- `silence_agent` [function] `L10963`: No docstring summary.
+- `append_agent_private_history` [function] `L10985`: No docstring summary.
+- `_read_agent_suggestion_events` [function] `L11077`: No docstring summary.
+- `_append_agent_suggestion_event` [function] `L11101`: No docstring summary.
+- `_normalize_agent_suggestion_risk` [function] `L11107`: No docstring summary.
+- `_normalize_agent_suggestion_visibility` [function] `L11120`: No docstring summary.
+- `_normalize_agent_suggestion_target` [function] `L11136`: No docstring summary.
+- `_normalize_agent_suggestion_approval` [function] `L11151`: No docstring summary.
+- `_agent_policy_pattern_matches` [function] `L11170`: No docstring summary.
+- `_find_agent_registry_row` [function] `L11216`: No docstring summary.
+- `_make_agent_suggestion_id` [function] `L11229`: No docstring summary.
+- `_normalize_agent_suggestion_approval_strict` [function] `L11321`: No docstring summary.
+- `_append_unique_agent_suggestion_tag` [function] `L11332`: No docstring summary.
+- `_apply_agent_suggestion_event_to_row` [function] `L11352`: No docstring summary.
+- `_resolve_agent_suggestion_row` [function] `L11542`: No docstring summary.
+- `set_agent_suggestion_approval` [function] `L11564`: No docstring summary.
+- `mark_agent_suggestion_provenance` [function] `L11660`: No docstring summary.
+- `_agent_suggestion_matches_filter` [function] `L11741`: No docstring summary.
+- `format_agent_suggestions_status` [function] `L11896`: No docstring summary.
+- `_read_agent_task_events` [function] `L11979`: No docstring summary.
+- `_append_agent_task_event` [function] `L12003`: No docstring summary.
+- `_normalize_agent_task_visibility` [function] `L12009`: No docstring summary.
+- `_normalize_agent_task_status` [function] `L12032`: No docstring summary.
+- `_make_agent_task_id` [function] `L12062`: No docstring summary.
+- `_build_agent_task_policy_tags` [function] `L12068`: No docstring summary.
+- `assign_agent_task` [function] `L12091`: No docstring summary.
+- `_append_unique_agent_task_tag` [function] `L12185`: No docstring summary.
+- `_apply_agent_task_event_to_row` [function] `L12197`: No docstring summary.
+- `_resolve_agent_task_row` [function] `L12316`: No docstring summary.
+- `set_agent_task_status` [function] `L12342`: No docstring summary.
+- `_agent_task_matches_filter` [function] `L12380`: No docstring summary.
+- `format_agent_tasks_status` [function] `L12536`: No docstring summary.
+- `_build_agent_review_link_id` [function] `L12640`: No docstring summary.
+- `_agent_gate_check` [function] `L12647`: No docstring summary.
+- `_build_agent_review_link_preview` [function] `L12705`: No docstring summary.
+- `link_agent_task_suggestion` [function] `L12750`: No docstring summary.
+- `_agent_review_link_matches_filter` [function] `L12818`: No docstring summary.
+- `format_agent_registry_status` [function] `L13490`: No docstring summary.
+- `format_agent_history_acl_status` [function] `L13635`: No docstring summary.
+- `format_agent_private_history_status` [function] `L13702`: No docstring summary.
+- `format_prompt_pins_status` [function] `L14610`: No docstring summary.
+- `format_do_not_include_status` [function] `L14651`: No docstring summary.
+- `_build_live_visual_harness_rehearsal_result.<locals>.add_check` [function (_build_live_visual_harness_rehearsal_result.<locals>)] `L14858`: No docstring summary.
+- `arm_live_visual_harness_probe.<locals>.add_check` [function (arm_live_visual_harness_probe.<locals>)] `L15106`: No docstring summary.
+- `record_live_visual_harness_probe_result.<locals>.add_check` [function (record_live_visual_harness_probe_result.<locals>)] `L15210`: No docstring summary.
+- `_prompt_inclusion_readiness_row` [function] `L15666`: No docstring summary.
+- `build_prompt_inclusion_readiness_snapshot.<locals>.to_int` [function (build_prompt_inclusion_readiness_snapshot.<locals>)] `L15714`: No docstring summary.
+- `format_prompt_inclusion_readiness_status` [function] `L16023`: No docstring summary.
+- `_prompt_inclusion_preview_diff_row` [function] `L16079`: No docstring summary.
+- `_prompt_inclusion_candidate_from_ledger_row` [function] `L16094`: No docstring summary.
+- `build_prompt_inclusion_preview_snapshot.<locals>.to_int` [function (build_prompt_inclusion_preview_snapshot.<locals>)] `L16149`: No docstring summary.
+- `format_prompt_inclusion_preview_status` [function] `L16338`: No docstring summary.
+- `run_prompt_inclusion_preview_rehearsal` [function] `L16439`: No docstring summary.
+- `format_prompt_inclusion_rehearsal_status` [function] `L16601`: No docstring summary.
+- `build_prompt_inclusion_activation_checklist_snapshot.<locals>.to_int` [function (build_prompt_inclusion_activation_checklist_snapshot.<locals>)] `L16667`: No docstring summary.
+- `format_prompt_inclusion_activation_checklist_status` [function] `L16923`: No docstring summary.
+- `_latest_prompt_inclusion_closure_audit_event` [function] `L16974`: No docstring summary.
+- `build_prompt_inclusion_closure_snapshot.<locals>.to_int` [function (build_prompt_inclusion_closure_snapshot.<locals>)] `L17092`: No docstring summary.
+- `format_prompt_inclusion_closure_status` [function] `L17399`: No docstring summary.
+- `build_agent_helper_closure_snapshot.<locals>.to_int` [function (build_agent_helper_closure_snapshot.<locals>)] `L17488`: No docstring summary.
+- `_companion_contract_app_row` [function] `L18816`: No docstring summary.
+- `_companion_contract_readiness_row` [function] `L18851`: No docstring summary.
+- `format_companion_contract_readiness_status` [function] `L19139`: No docstring summary.
+- `_companion_protocol_field` [function] `L19217`: No docstring summary.
+- `_companion_protocol_row` [function] `L19228`: No docstring summary.
+- `format_companion_protocol_contract_status` [function] `L19421`: No docstring summary.
+- `_companion_receipt_row` [function] `L19495`: No docstring summary.
+- `format_companion_receipt_audit_status` [function] `L19657`: No docstring summary.
+- `format_companion_contract_closure_status` [function] `L19961`: No docstring summary.
+- `format_portal_companion_intake_status` [function] `L21767`: No docstring summary.
+- `format_portal_companion_intake_gates` [function] `L21948`: No docstring summary.
+- `format_portal_companion_intake_review` [function] `L22009`: No docstring summary.
+- `format_portal_companion_intake_registry` [function] `L22061`: No docstring summary.
+- `format_portal_companion_intake_audit` [function] `L22124`: No docstring summary.
+- `format_portal_companion_intake_docket` [function] `L22186`: No docstring summary.
+- `format_portal_companion_intake_proof` [function] `L22302`: No docstring summary.
+- `format_portal_companion_intake_report` [function] `L22362`: No docstring summary.
+- `format_portal_companion_intake_unblockers` [function] `L22436`: No docstring summary.
+- `format_portal_companion_intake_waitlist` [function] `L22495`: No docstring summary.
+- `format_portal_companion_intake_parking` [function] `L22556`: No docstring summary.
+- `format_portal_companion_intake_closure` [function] `L22631`: No docstring summary.
+- `build_window_18_21_checkpoint_readiness_snapshot.<locals>.to_int` [function (build_window_18_21_checkpoint_readiness_snapshot.<locals>)] `L22712`: No docstring summary.
+- `format_window_18_21_checkpoint_readiness_status` [function] `L22920`: No docstring summary.
+- `_trim_panel_items` [function] `L22991`: No docstring summary.
+- `parse_runtime_timestamp_epoch` [function] `L23056`: No docstring summary.
+- `format_runtime_age_seconds` [function] `L23068`: No docstring summary.
+- `read_text_tail_lines` [function] `L23084`: No docstring summary.
+- `read_jsonl_tail_records` [function] `L23112`: No docstring summary.
+- `get_file_size_bytes` [function] `L23127`: No docstring summary.
+- `get_record_epoch` [function] `L23134`: No docstring summary.
+- `find_latest_record` [function] `L23140`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot.<locals>.add_check` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23171`: No docstring summary.
+- `build_queue_bridge_monitor_snapshot.<locals>.is_raw_bridge_record` [function (build_queue_bridge_monitor_snapshot.<locals>)] `L23209`: No docstring summary.
+- `build_state_export_monitor_snapshot.<locals>.add_check` [function (build_state_export_monitor_snapshot.<locals>)] `L23413`: No docstring summary.
+- `build_runtime_state_consistency_monitor_snapshot.<locals>.add_check` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23523`: No docstring summary.
+- `build_runtime_state_consistency_monitor_snapshot.<locals>.compare_text` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23528`: No docstring summary.
+- `build_runtime_state_consistency_monitor_snapshot.<locals>.compare_float` [function (build_runtime_state_consistency_monitor_snapshot.<locals>)] `L23534`: No docstring summary.
+- `build_gameplay_monitor_snapshot.<locals>.add_check` [function (build_gameplay_monitor_snapshot.<locals>)] `L23613`: No docstring summary.
+- `build_runtime_monitor_snapshot.<locals>.add_check` [function (build_runtime_monitor_snapshot.<locals>)] `L23798`: No docstring summary.
+- `_runtime_health_row` [function] `L24003`: No docstring summary.
+- `_runtime_health_worst_status` [function] `L24025`: No docstring summary.
+- `_agent_pending_insert_safety_summary.<locals>.to_int` [function (_agent_pending_insert_safety_summary.<locals>)] `L24301`: No docstring summary.
+- `format_runtime_health_status` [function] `L24598`: No docstring summary.
+- `build_operator_risk_summary_snapshot.<locals>.to_int` [function (build_operator_risk_summary_snapshot.<locals>)] `L24674`: No docstring summary.
+- `write_chat_history_log` [function] `L25717`: No docstring summary.
+- `get_mutation_admission_summary` [function] `L25811`: No docstring summary.
+- `record_mutation_terminal_result` [function] `L25844`: No docstring summary.
+- `get_window_text` [function] `L26330`: No docstring summary.
+- `window_title_matches` [function] `L26341`: No docstring summary.
+- `get_foreground_window_title` [function] `L26349`: No docstring summary.
+- `find_window_handle_by_title` [function] `L26357`: No docstring summary.
+- `find_window_handle_by_title.<locals>.enum_windows_proc` [function (find_window_handle_by_title.<locals>)] `L26365`: No docstring summary.
+- `focus_window_by_title` [function] `L26495`: No docstring summary.
+- `is_valid_keyboard_key_token` [function] `L26657`: No docstring summary.
+- `send_scancode_key_event` [function] `L26758`: No docstring summary.
+- `send_scancode_backend_press` [function] `L26793`: No docstring summary.
+- `send_keyboard_backend_press` [function] `L26805`: No docstring summary.
+- `get_chat_history_store` [function] `L26963`: No docstring summary.
+- `prepare_scoped_chat_plan` [function] `L26967`: Explicit current-default snapshot for an independent Chat; no dispatch.
+- `publish_chat_history` [function] `L26997`: Shared durable-journal boundary; legacy mode preserves existing mutation behavior.
+- `get_recent_executed_actions_store` [function] `L27359`: No docstring summary.
+- `is_agent_running` [function] `L27443`: No docstring summary.
+- `set_agent_running` [function] `L27447`: No docstring summary.
+- `touch_last_interaction` [function] `L27456`: No docstring summary.
+- `get_last_key_value` [function] `L27461`: No docstring summary.
+- `set_last_key_value` [function] `L27465`: No docstring summary.
+- `increment_inference_counter` [function] `L27493`: No docstring summary.
+- `notify_legacy_runtime_call` [function] `L27712`: No docstring summary.
+- `_build_episodic_snapshot_tags.<locals>.add_tag` [function (_build_episodic_snapshot_tags.<locals>)] `L28003`: No docstring summary.
+- `append_episodic_snapshot.<locals>.check_cancel` [function (append_episodic_snapshot.<locals>)] `L28172`: No docstring summary.
+- `_latest_chat_history_summary` [function] `L28319`: No docstring summary.
+- `_classify_rehydration_planning_outcome` [function] `L28333`: No docstring summary.
+- `format_rehydration_status` [function] `L28526`: No docstring summary.
+- `set_episodic_planning_decision` [function] `L28616`: No docstring summary.
+- `_score_episodic_record_lexical` [function] `L28666`: No docstring summary.
+- `_normalize_retrieval_weight` [function] `L28691`: No docstring summary.
+- `_normalize_retrieval_positive_float` [function] `L28701`: No docstring summary.
+- `_normalize_retrieval_int` [function] `L28714`: No docstring summary.
+- `_normalize_distribution_shape` [function] `L28722`: No docstring summary.
+- `_normalize_distribution_center` [function] `L28729`: No docstring summary.
+- `_normalize_distribution_spread` [function] `L28743`: No docstring summary.
+- `_parse_optional_tag_list` [function] `L28757`: No docstring summary.
+- `_parse_optional_source_buckets` [function] `L28761`: No docstring summary.
+- `_build_retrieval_request` [function] `L28765`: No docstring summary.
+- `_normalize_time_anchor_to_percent` [function] `L28770`: No docstring summary.
+- `_compute_retrieval_time_score` [function] `L28795`: No docstring summary.
+- `_compute_distribution_rank_weight` [function] `L28804`: No docstring summary.
+- `_compute_retrieval_candidate` [function] `L28808`: No docstring summary.
+- `_select_retrieval_candidates` [function] `L28918`: No docstring summary.
+- `run_episodic_retrieval` [function] `L29008`: No docstring summary.
+- `run_episodic_retrieval.<locals>.check_cancel` [function (run_episodic_retrieval.<locals>)] `L29023`: No docstring summary.
+- `_normalize_episodic_planning_query_value` [function] `L29224`: No docstring summary.
+- `_append_episodic_planning_query_part` [function] `L29234`: No docstring summary.
+- `_append_episodic_planning_query_items` [function] `L29243`: No docstring summary.
+- `should_use_episodic_planning_assist` [function] `L29273`: No docstring summary.
+- `build_episodic_planning_query` [function] `L29284`: No docstring summary.
+- `_get_last_episodic_retrieval_items` [function] `L29488`: No docstring summary.
+- `_build_episodic_promotion_text` [function] `L29494`: No docstring summary.
+- `promote_episodic_retrieval_item` [function] `L29516`: No docstring summary.
+- `get_recent_prompt_history` [function] `L29597`: No docstring summary.
+- `build_default_pinned_message` [function] `L29601`: No docstring summary.
+- `ensure_default_pinned_message` [function] `L29608`: No docstring summary.
+- `build_recent_history_messages` [function] `L29615`: No docstring summary.
+- `build_base_system_prompt` [function] `L29671`: No docstring summary.
+- `build_visual_user_prompt` [function] `L29805`: No docstring summary.
+- `load_font` [function] `L29868`: No docstring summary.
+- `tick_execution_recording` [function] `L29959`: Reconcile desired mode after settings transactions; never wait for publication.
+- `get_color` [function] `L30072`: No docstring summary.
+- `safe_print` [function] `L30080`: No docstring summary.
+- `play_sound` [function] `L30087`: No docstring summary.
+- `time_logger` [function] `L30101`: No docstring summary.
+- `time_logger.<locals>.wrapper` [function (time_logger.<locals>)] `L30103`: No docstring summary.
+- `initialize_application.<locals>.read_text_file` [function (initialize_application.<locals>)] `L30136`: No docstring summary.
+- `transcribe_audio_file` [function] `L30232`: No docstring summary.
+- `audio_callback` [function] `L30259`: No docstring summary.
+- `scale_resolution` [function] `L30332`: No docstring summary.
+- `scale_coordinates` [function] `L30335`: No docstring summary.
+- `coerce_optional_int` [function] `L30348`: No docstring summary.
+- `coerce_xy_tuple` [function] `L30355`: No docstring summary.
+- `get_point_xy` [function] `L30369`: No docstring summary.
+- `get_scaled_key_points` [function] `L30397`: No docstring summary.
+- `get_scaled_tile_geometry` [function] `L30410`: No docstring summary.
+- `get_keypoint_grid_summary` [function] `L30422`: No docstring summary.
+- `add_colored_tile_grid_v3` [function] `L30748`: No docstring summary.
+- `draw_tile_with_colors` [function] `L30784`: No docstring summary.
+- `draw_custom_cursor` [function] `L30795`: No docstring summary.
+- `CursorPosition` [class] `L30868`: No docstring summary.
+- `normalize_cursor_position` [function] `L30874`: No docstring summary.
+- `draw_cursor` [function] `L30887`: No docstring summary.
+- `draw_cursor_label` [function] `L30905`: No docstring summary.
+- `draw_text_with_background` [function] `L30933`: No docstring summary.
+- `add_dot_grid_with_labels` [function] `L30970`: No docstring summary.
+- `add_grids_and_labels` [function] `L30985`: No docstring summary.
+- `POINT` [class] `L31054`: No docstring summary.
+- `CURSORINFO` [class] `L31059`: No docstring summary.
+- `ICONINFO` [class] `L31067`: No docstring summary.
+- `BITMAP` [class] `L31076`: No docstring summary.
+- `BITMAPINFOHEADER` [class] `L31087`: No docstring summary.
+- `BITMAPINFO` [class] `L31110`: No docstring summary.
+- `get_cursor` [function] `L31231`: Copy the cursor image, releasing only GDI objects acquired by this call.
+- `get_cursor.<locals>.release` [function (get_cursor.<locals>)] `L31293`: No docstring summary.
+- `RECT` [class] `L31316`: No docstring summary.
+- `hbitmap_to_pil_color_cursor` [function] `L31335`: No docstring summary.
+- `hbitmap_to_pil_monochrome_cursor` [function] `L31378`: No docstring summary.
+- `listen_to_keyboard` [function] `L31704`: No docstring summary.
+- `maybe_run_due_inference_turn` [function] `L31826`: No docstring summary.
+- `prepare_prompt` [function] `L31870`: No docstring summary.
+- `current_task_artifact_origin` [function] `L31897`: Use trusted execution context, never a source label supplied in a command.
+- `require_current_artifact_origin` [function] `L31910`: Strict policies reject a late prior-task publication before any store change.
+- `reserve_task_continuation_for_turn` [function] `L31920`: Latch a new task and reconcile queued artifacts before model preparation.
+- `record_task_progress` [function] `L31994`: Observe local request phases without changing scheduling or delivery.
+- `serialized_model_turn.<locals>.run` [function (serialized_model_turn.<locals>)] `L32010`: No docstring summary.
+- `serialized_model_turn.<locals>.recoverable_run` [function (serialized_model_turn.<locals>)] `L32108`: No docstring summary.
+- `send_prompt_to_chatgpt` [function] `L32124`: No docstring summary.
+- `update_chat_history` [function] `L32852`: No docstring summary.
+- `dedupe_preserve_order` [function] `L33199`: No docstring summary.
+- `normalize_planning_confidence` [function] `L33317`: No docstring summary.
+- `normalize_planning_freshness` [function] `L33324`: No docstring summary.
+- `infer_default_planning_confidence` [function] `L33331`: No docstring summary.
+- `infer_default_planning_freshness` [function] `L33340`: No docstring summary.
+- `_replace_planning_store` [function] `L33442`: No docstring summary.
+- `_append_planning_store` [function] `L33454`: No docstring summary.
+- `_prune_planning_store_by_turns` [function] `L33471`: No docstring summary.
+- `_serialize_planning_store` [function] `L33484`: No docstring summary.
+- `_planning_entry_is_fresh` [function] `L33491`: No docstring summary.
+- `update_current_area` [function] `L33626`: No docstring summary.
+- `update_target_area` [function] `L33636`: No docstring summary.
+- `update_travel_heading` [function] `L33646`: No docstring summary.
+- `update_last_landmark` [function] `L33656`: No docstring summary.
+- `update_recent_movement_results` [function] `L33677`: No docstring summary.
+- `update_active_questions` [function] `L33694`: No docstring summary.
+- `update_stale_assumptions` [function] `L33705`: No docstring summary.
+- `update_known_failures` [function] `L33716`: No docstring summary.
+- `append_known_failure` [function] `L33727`: No docstring summary.
+- `update_candidate_alternatives` [function] `L33738`: No docstring summary.
+- `append_candidate_alternative` [function] `L33749`: No docstring summary.
+- `append_active_question` [function] `L33760`: No docstring summary.
+- `append_stale_assumption` [function] `L33771`: No docstring summary.
+- `_append_recent_structured_entry` [function] `L33782`: No docstring summary.
+- `append_recent_action_intent` [function] `L33792`: No docstring summary.
+- `identify_response_section` [function] `L34153`: No docstring summary.
+- `clean_response_line` [function] `L34164`: No docstring summary.
+- `split_response_sections` [function] `L34206`: No docstring summary.
+- `project_apriority_entries` [function] `L34349`: Label generic retained goals without guessing their origin or deleting them.
+- `append_recent_executed_action` [function] `L34542`: No docstring summary.
+- `get_risk_rank` [function] `L34574`: No docstring summary.
+- `canonicalize_hotkey_tokens` [function] `L34584`: No docstring summary.
+- `is_destructive_hotkey` [function] `L34964`: No docstring summary.
+- `get_smoke_test_cycle_key` [function] `L35063`: No docstring summary.
+- `maybe_run_smoke_test_step` [function] `L35237`: No docstring summary.
+- `infer_expected_outcome` [function] `L35389`: No docstring summary.
+- `evaluate_task_flow_permission` [function] `L35431`: Optional narrow admission changes; execution mode and handlers still enforce authority.
+- `build_outcome_observation_text` [function] `L36538`: No docstring summary.
+- `observation_contains_any` [function] `L36574`: No docstring summary.
+- `infer_action_outcome` [function] `L36580`: No docstring summary.
+- `score_recent_action_outcomes` [function] `L36742`: No docstring summary.
+- `execute_immediate_actions` [function] `L36885`: No docstring summary.
+- `summarize_hierarchical_action` [function] `L36910`: No docstring summary.
+- `build_horizon_projection` [function] `L36918`: Shared legacy hierarchy projection and cap accounting; no runtime mutation.
+- `sync_action_horizons_from_hierarchical_tasks` [function] `L36934`: Publish four derived lists from one frozen source; preserve stays a global freeze.
+- `construct_hierarchical_tasks_text` [function] `L36965`: No docstring summary.
+- `parse_hierarchical_tasks` [function] `L37001`: Prepare parsing before publication; optionally publish derived horizons with it.
+- `build_hierarchical_tasks` [function] `L37015`: Parse the existing hierarchy syntax without mutating live runtime state.
+- `update_pinned_information` [function] `L37161`: No docstring summary.
+- `add_unknown_priority_candidate` [function] `L37366`: No docstring summary.
+- `update_local_path_plan` [function] `L37382`: No docstring summary.
+- `update_notes` [function] `L37404`: No docstring summary.
+- `update_pinned_immediate_actions` [function] `L37415`: No docstring summary.
+- `update_pinned_short_term_actions` [function] `L37419`: No docstring summary.
+- `update_inventory` [function] `L37473`: No docstring summary.
+- `update_party_status` [function] `L37478`: No docstring summary.
+- `strip_wrapping_quotes` [function] `L37811`: No docstring summary.
+- `release_desktop_keys` [function] `L38180`: Attempt all requested releases even after a partial backend failure.
+- `release_owned_key` [function] `L38245`: No docstring summary.
+- `send_desktop_key_sequence` [function] `L38276`: Preserve PyAutoGUI character semantics with tracked failure cleanup.
+- `pyautogui_move` [function] `L38287`: No docstring summary.
+- `pyautogui_drag` [function] `L38297`: No docstring summary.
+- `pyautogui_scroll_up` [function] `L38309`: No docstring summary.
+- `pyautogui_scroll_down` [function] `L38315`: No docstring summary.
+- `pyautogui_release` [function] `L38321`: No docstring summary.
+- `pyautogui_hotkey` [function] `L38335`: No docstring summary.
+- `pyautogui_type` [function] `L38347`: No docstring summary.
+- `pyautogui_multi_press` [function] `L38353`: No docstring summary.
+- `pyautogui_multi_hold` [function] `L38359`: No docstring summary.
+- `pyautogui_multi_release` [function] `L38372`: No docstring summary.
+- `pyautogui_focus_window` [function] `L38443`: No docstring summary.
+- `pyautogui_press` [function] `L38460`: No docstring summary.
+- `pyautogui_hold` [function] `L38488`: No docstring summary.
+- `move_key` [function] `L38523`: No docstring summary.
+- `mouse_easing_func` [function] `L38563`: No docstring summary.
+- `ChatMessage` [class] `L38607`: No docstring summary.
+- `ChatMessage.format_for_chatgpt` [method (ChatMessage)] `L38622`: No docstring summary.
+- `is_important_message` [function] `L38631`: No docstring summary.
+- `is_unimportant_message` [function] `L38639`: No docstring summary.
+- `count_tokens_in_history` [function] `L38648`: No docstring summary.
+- `invalidate_responses_history` [function] `L38663`: An explicit context clear must not silently reconnect old provider history.
+- `history_entry_age_minutes` [function] `L38676`: Unparseable legacy timestamps stay retained, rather than breaking an append.
+- `make_history_control_entry` [function] `L38683`: No docstring summary.
+- `check_and_save_chat_history` [function] `L38830`: Check the token count in the chat history, and if it reaches the defined limit,
+- `daily_summary_completed` [function] `L38990`: No docstring summary.
+- `save_daily_summary` [function] `L38995`: No docstring summary.
+- `check_daily_summary_time` [function] `L39005`: No docstring summary.
+- `daily_summary` [function] `L39010`: No docstring summary.
+- `recall_previous_summary` [function] `L39086`: No docstring summary.
+- `save_pinned_tasks` [function] `L39152`: No docstring summary.
+- `load_pinned_tasks` [function] `L39168`: No docstring summary.
+- `toggle_power_word` [function] `L39212`: No docstring summary.
+- `set_default_reasoning_effort` [function] `L39294`: No docstring summary.
+- `set_battle_reasoning_effort` [function] `L39303`: No docstring summary.
+- `set_review_reasoning_effort` [function] `L39334`: No docstring summary.
+- `set_critique_reasoning_effort` [function] `L39345`: No docstring summary.
+- `set_review_turn_interval` [function] `L39389`: No docstring summary.
+- `set_critique_turn_interval` [function] `L39399`: No docstring summary.
+- `set_auto_dynamic_inference_enabled` [function] `L39463`: No docstring summary.
+- `set_assistant_policy` [function] `L39490`: No docstring summary.
+- `message_decay_settings` [function] `L39514`: No docstring summary.
+- `execute_input_recovery_command.<locals>.before_publish` [function (execute_input_recovery_command.<locals>)] `L39767`: No docstring summary.
+- `execute_input_recovery_command.<locals>.check_activation` [function (execute_input_recovery_command.<locals>)] `L39792`: No docstring summary.
+- `set_subscription_policy` [function] `L40180`: No docstring summary.
+- `set_horizon_sync` [function] `L40259`: No docstring summary.
+- `set_horizon_provenance` [function] `L40267`: Select future exact/link/replacement/hierarchy recording; no backfill.
+- `set_horizon_responses` [function] `L40285`: No docstring summary.
+- `set_horizon_extension` [function] `L40349`: No docstring summary.
+- `set_near_horizon_capacity` [function] `L40357`: No docstring summary.
+- `set_extra_long_horizon_capacity` [function] `L40365`: No docstring summary.
+- `set_horizon_append` [function] `L40393`: Choose the next append policy; changing this setting never rewrites memory.
+- `set_capture_provenance_policy` [function] `L40456`: No docstring summary.
+- `set_capture_geometry_policy` [function] `L40487`: No docstring summary.
+- `set_capture_target` [function] `L40502`: No docstring summary.
+- `set_capture_resize_policy` [function] `L40517`: No docstring summary.
+- `set_capture_request_timeout` [function] `L40532`: No docstring summary.
+- `set_capture_request_attempts` [function] `L40547`: No docstring summary.
+- `set_sound_effects_enabled` [function] `L40571`: No docstring summary.
+- `set_time_logging_enabled` [function] `L40579`: No docstring summary.
+- `set_chat_log_echo_enabled` [function] `L40587`: No docstring summary.
+- `set_auto_prompt_enabled` [function] `L40599`: No docstring summary.
+- `set_show_user_text_enabled` [function] `L40606`: No docstring summary.
+- `set_show_ai_text_enabled` [function] `L40613`: No docstring summary.
+- `set_unimportant_messages_enabled` [function] `L40634`: No docstring summary.
+- `set_important_messages_enabled` [function] `L40642`: No docstring summary.
+- `set_add_umsgs_to_history_enabled` [function] `L40650`: No docstring summary.
+- `set_add_imsgs_to_history_enabled` [function] `L40658`: No docstring summary.
+- `set_umsgs_decay_check_enabled` [function] `L40666`: No docstring summary.
+- `set_imsgs_decay_check_enabled` [function] `L40674`: No docstring summary.
+- `set_high_detail` [function] `L40711`: No docstring summary.
+- `_write_default_profile_field` [function] `L40848`: Use existing setters; profile presets expand into the same six scheduler knobs.
+- `_default_profile_result` [function] `L40859`: No docstring summary.
+- `_apply_default_profile` [function] `L40868`: Prevalidate and observe all profile fields, restoring owned state after failure.
+- `load_personal_defaults_profile` [function] `L40962`: Retain the profile-or-None interface; malformed/unreadable files are explicit errors.
+- `save_personal_defaults_profile` [function] `L40972`: No docstring summary.
+- `apply_personal_defaults_profile` [function] `L40990`: No docstring summary.
+- `apply_system_defaults_profile` [function] `L41014`: No docstring summary.
+- `get_default_profiles_status` [function] `L41018`: No docstring summary.
+- `set_tile_grid_enabled` [function] `L41072`: No docstring summary.
+- `set_cursor_label_enabled` [function] `L41081`: No docstring summary.
+- `set_keypoint_grid_enabled` [function] `L41089`: No docstring summary.
+- `_parse_named_settings_payload` [function] `L41642`: No docstring summary.
+- `observe_screen_change_command.<locals>.check` [function (observe_screen_change_command.<locals>)] `L41888`: No docstring summary.
+- `observe_screen_change_command.<locals>.request` [function (observe_screen_change_command.<locals>)] `L41900`: No docstring summary.
+- `get_reference_missing_message` [function] `L42949`: No docstring summary.
+- `execute_context_mark_command.<locals>.report_feedback` [function (execute_context_mark_command.<locals>)] `L43368`: No docstring summary.
+- `execute_episodic_snapshot_command.<locals>.check_cancel` [function (execute_episodic_snapshot_command.<locals>)] `L44614`: No docstring summary.
+- `_build_retrieval_shorthand_request` [function] `L44791`: No docstring summary.
+- `_format_retrieval_pull_equivalent` [function] `L44796`: No docstring summary.
+- `cancel_active_work_if_task_command.<locals>.cancel_generations` [function (cancel_active_work_if_task_command.<locals>)] `L45394`: No docstring summary.
+- `build_horizon_extension_source` [function] `L45594`: Freeze semantic task state without command bookkeeping that changes on dispatch.
+- `build_horizon_extension_policy` [function] `L45602`: Use actual registered settings under the caller's settings/GOAL locks.
+- `execute_horizon_extension_command.<locals>.guard` [function (execute_horizon_extension_command.<locals>)] `L45630`: No docstring summary.
+- `write_content_to_file` [function] `L46485`: No docstring summary.
+- `save_chat_history_to_file` [function] `L46491`: No docstring summary.
+- `print_console_safe` [function] `L46503`: No docstring summary.
+- `display_message` [function] `L46514`: No docstring summary.
+- `start_process.<locals>.ThreadWorker.join` [method (start_process.<locals>.ThreadWorker)] `L47384`: No docstring summary.
+- `Context.close` [method (Context)] `L47422`: No docstring summary.
+- `persist_runtime_capture` [function] `L47930`: Publish one artifact and its exact acquisition identity, then acknowledge.
 
 ## Screenshot / Vision / Gameplay
 
-- `compute_image_fingerprint` [function] `L3444`: No docstring summary.
-- `compute_image_object_fingerprint` [function] `L3462`: No docstring summary.
-- `_image_context_image_id_from_path` [function] `L3476`: No docstring summary.
-- `get_image_context_sidecar_path` [function] `L3483`: No docstring summary.
-- `load_image_context_sidecar` [function] `L3497`: No docstring summary.
-- `summarize_image_context_sidecar` [function] `L3504`: No docstring summary.
-- `build_image_context_capture_reason` [function] `L3537`: No docstring summary.
-- `write_image_context_sidecar` [function] `L3557`: No docstring summary.
-- `_coerce_image_context_backfill_limit` [function] `L3644`: No docstring summary.
-- `_iter_recent_screenshot_paths_for_index` [function] `L3654`: No docstring summary.
-- `backfill_image_context_index` [function] `L3681`: No docstring summary.
-- `_coerce_image_context_search_limit` [function] `L3748`: No docstring summary.
-- `_split_image_context_list` [function] `L3758`: No docstring summary.
-- `resolve_image_context_sidecar_target` [function] `L3778`: No docstring summary.
-- `update_image_context_metadata` [function] `L3813`: No docstring summary.
-- `_image_context_search_tokens` [function] `L3898`: No docstring summary.
-- `_iter_recent_image_context_sidecar_paths_for_search` [function] `L3903`: No docstring summary.
-- `search_image_context_index` [function] `L3926`: No docstring summary.
-- `supports_original_image_detail` [function] `L4002`: No docstring summary.
-- `normalize_image_detail` [function] `L4085`: No docstring summary.
-- `normalize_image_detail_for_model` [function] `L4092`: No docstring summary.
-- `_responses_shadow_input_message` [function] `L4368`: No docstring summary.
-- `is_gameboy_control_token` [function] `L6317`: No docstring summary.
-- `normalize_gameboy_control_token` [function] `L6322`: No docstring summary.
-- `canonicalize_gameboy_command` [function] `L6338`: No docstring summary.
-- `is_unprefixed_gameboy_command` [function] `L6382`: No docstring summary.
-- `normalize_game_profile` [function] `L6674`: No docstring summary.
-- `get_active_game_profile` [function] `L6681`: No docstring summary.
-- `get_active_game_profile_label` [function] `L6685`: No docstring summary.
-- `get_game_profile_save_note` [function] `L6689`: No docstring summary.
-- `set_game_profile` [function] `L6694`: No docstring summary.
-- `get_gameplay_title_hints` [function] `L6707`: No docstring summary.
-- `get_gameplay_scene_title_hints` [function] `L6712`: No docstring summary.
-- `initialize_game_profile_runtime_state` [function] `L6741`: No docstring summary.
-- `build_gameplay_visibility_signal_text` [function] `L6970`: No docstring summary.
-- `infer_gameplay_visibility_state` [function] `L6987`: No docstring summary.
-- `refresh_gameplay_visibility_state` [function] `L7045`: No docstring summary.
-- `record_game_input_attempt` [function] `L7054`: No docstring summary.
-- `infer_gameplay_scene_legacy` [function] `L8088`: No docstring summary.
-- `infer_gameplay_scene` [function] `L8148`: No docstring summary.
-- `record_gameplay_scene_observation` [function] `L8162`: Record only this response's scene/observation text, before command admission.
-- `refresh_gameplay_scene` [function] `L8177`: No docstring summary.
-- `are_gameplay_scenes_compatible` [function] `L8191`: No docstring summary.
-- `_scene_change_reason` [function] `L8206`: No docstring summary.
-- `invalidate_scene_bound_planning_memory` [function] `L8210`: No docstring summary.
-- `invalidate_pending_entries_for_scene_change` [function] `L8246`: No docstring summary.
-- `_iter_local_screenshot_rows` [function] `L8795`: No docstring summary.
-- `_image_context_index_row_from_sidecar` [function] `L8960`: No docstring summary.
-- `_iter_recent_image_context_index_rows` [function] `L9004`: No docstring summary.
-- `_build_image_context_index_snapshot` [function] `L9029`: No docstring summary.
-- `format_image_context_index_snapshot` [function] `L9095`: No docstring summary.
-- `build_gameplay_monitor_snapshot` [function] `L23606`: No docstring summary.
-- `_image_cost_posture_row` [function] `L24042`: No docstring summary.
-- `build_image_cost_posture_snapshot` [function] `L24058`: No docstring summary.
-- `format_image_cost_posture_snapshot` [function] `L24252`: No docstring summary.
-- `focus_game_input_target` [function] `L26398`: No docstring summary.
-- `dismiss_game_input_menu` [function] `L26422`: No docstring summary.
-- `recover_game_input_target` [function] `L26453`: No docstring summary.
-- `maybe_run_game_focus_recovery` [function] `L26559`: No docstring summary.
-- `should_use_game_input_backend` [function] `L26624`: No docstring summary.
-- `translate_game_backend_key` [function] `L26638`: No docstring summary.
-- `SendInputKeyBdInput` [class] `L26711`: No docstring summary.
-- `SendInputMouseInput` [class] `L26720`: No docstring summary.
-- `SendInputHardwareInput` [class] `L26730`: No docstring summary.
-- `SendInputUnion` [class] `L26737`: No docstring summary.
-- `SendInputInput` [class] `L26744`: No docstring summary.
-- `get_game_input_backend` [function] `L26810`: No docstring summary.
-- `send_pyautogui_game_press` [function] `L26815`: No docstring summary.
-- `game_backend_press` [function] `L26827`: No docstring summary.
-- `game_backend_key_down` [function] `L26839`: No docstring summary.
-- `game_backend_key_up` [function] `L26845`: No docstring summary.
-- `run_scoped_chat_input` [function] `L26966`: One explicitly selected text-Chat input, isolated from singleton context.
-- `run_scoped_reader_input` [function] `L26972`: One explicitly selected own-history reader input; no general command routing.
-- `run_scoped_workspace_input` [function] `L26978`: One explicit selected-file reader task; shared owners, no general commands.
-- `run_scoped_workspace_edit_input` [function] `L26984`: Generate one exact selected-file edit proposal; no file application.
-- `get_input_queue_store` [function] `L27358`: No docstring summary.
-- `get_image_timestamp_value` [function] `L27477`: No docstring summary.
-- `set_image_timestamp_value` [function] `L27481`: No docstring summary.
-- `maybe_write_scene_change_episodic_snapshot` [function] `L28230`: No docstring summary.
-- `build_game_menu_guidance` [function] `L29647`: Describe the selected policy without removing legacy menu movement.
-- `get_effective_screenshot_interval` [function] `L29986`: No docstring summary.
-- `get_next_screenshot_capture_wait_seconds` [function] `L30000`: No docstring summary.
-- `get_unchanged_screenshot_persist_interval` [function] `L30013`: No docstring summary.
-- `should_persist_processed_screenshot` [function] `L30020`: No docstring summary.
-- `remember_screenshot_persist_result` [function] `L30040`: No docstring summary.
-- `audio_input_transcription` [function] `L30240`: No docstring summary.
-- `take_screenshot` [function] `L30434`: No docstring summary.
-- `drawing_worker` [function] `L30539`: No docstring summary.
-- `screenshot_capture` [function] `L30686`: No docstring summary.
-- `encode_image_to_base64` [function] `L31025`: Encodes an image to base64.
-- `upload_image_and_get_file_id` [function] `L31035`: No docstring summary.
-- `RGBQUAD` [class] `L31095`: No docstring summary.
-- `hbitmap_to_pil_image` [function] `L31480`: No docstring summary.
-- `user_input_handler` [function] `L31610`: No docstring summary.
-- `user_text_input` [function] `L31665`: No docstring summary.
-- `get_user_input` [function] `L31682`: No docstring summary.
-- `handle_queued_input` [function] `L31708`: No docstring summary.
-- `store_image` [function] `L33004`: No docstring summary.
-- `image_history_manager` [function] `L33025`: No docstring summary.
-- `manage_image_history` [function] `L33039`: No docstring summary.
-- `_scene_matches_current` [function] `L33498`: No docstring summary.
-- `has_game_title_menu_signal` [function] `L34962`: No docstring summary.
-- `is_game_menu_navigation_action` [function] `L34974`: No docstring summary.
-- `is_single_step_game_overworld_action` [function] `L34985`: No docstring summary.
-- `is_dialog_safe_game_action` [function] `L34996`: No docstring summary.
-- `get_latest_runtime_screenshot_path` [function] `L35064`: No docstring summary.
-- `locate_emulator_focus_point` [function] `L35081`: No docstring summary.
-- `input_key_callbacks` [function] `L38185`: Capture the backend, key mapping and release API at press time.
-- `acquire_key_input` [function] `L38220`: No docstring summary.
-- `release_input_leases` [function] `L38226`: No docstring summary.
-- `acquire_mouse_input` [function] `L38250`: No docstring summary.
-- `cancel_command_inputs` [function] `L38262`: No docstring summary.
-- `pyautogui_screenshot` [function] `L38393`: No docstring summary.
-- `set_vision_model` [function] `L39267`: No docstring summary.
-- `set_screenshot_interval` [function] `L39472`: No docstring summary.
-- `cancel_queued_input_command` [function] `L39866`: No docstring summary.
-- `retry_input_command` [function] `L39870`: No docstring summary.
-- `preview_input_reconciliation_command` [function] `L39894`: No docstring summary.
-- `reconcile_input_delivery_command` [function] `L39898`: No docstring summary.
-- `set_gameplay_scene_policy` [function] `L40154`: No docstring summary.
-- `set_gameplay_scene_policy_command` [function] `L40420`: No docstring summary.
-- `set_image_detail` [function] `L40683`: No docstring summary.
-- `set_latest_image_detail` [function] `L40691`: No docstring summary.
-- `set_max_images_in_history` [function] `L40721`: No docstring summary.
-- `set_unchanged_screenshot_persist_interval` [function] `L40831`: No docstring summary.
-- `set_game_profile_command` [function] `L41284`: No docstring summary.
-- `show_game_profile_command` [function] `L41297`: No docstring summary.
-- `set_vision_model_command` [function] `L41462`: No docstring summary.
-- `request_screenshot_capture_command` [function] `L41823`: No docstring summary.
-- `set_screenshot_interval_command` [function] `L42225`: No docstring summary.
-- `show_image_context_index_command` [function] `L42753`: No docstring summary.
-- `show_image_cost_posture_command` [function] `L42760`: No docstring summary.
-- `backfill_image_context_index_command` [function] `L42773`: No docstring summary.
-- `update_image_context_metadata_command` [function] `L42787`: No docstring summary.
-- `search_image_context_index_command` [function] `L42815`: No docstring summary.
-- `set_episodic_memory_scene_trigger_command` [function] `L43055`: No docstring summary.
-- `release_held_inputs_command` [function] `L45382`: No docstring summary.
-- `show_held_inputs_command` [function] `L45389`: No docstring summary.
-- `gb_mode_command` [function] `L45409`: No docstring summary.
-- `toggle_image_detail_command` [function] `L46272`: No docstring summary.
-- `toggle_latest_image_detail_command` [function] `L46277`: No docstring summary.
-- `execute_image_history_command` [function] `L46339`: Serialize policy-only outcomes with profiles; never acquire settings from history.
-- `set_max_images_in_history_command` [function] `L46389`: No docstring summary.
-- `set_image_detail_command` [function] `L46392`: No docstring summary.
-- `set_latest_image_detail_command` [function] `L46404`: No docstring summary.
+- `compute_image_fingerprint` [function] `L3445`: No docstring summary.
+- `compute_image_object_fingerprint` [function] `L3463`: No docstring summary.
+- `_image_context_image_id_from_path` [function] `L3477`: No docstring summary.
+- `get_image_context_sidecar_path` [function] `L3484`: No docstring summary.
+- `load_image_context_sidecar` [function] `L3498`: No docstring summary.
+- `summarize_image_context_sidecar` [function] `L3505`: No docstring summary.
+- `build_image_context_capture_reason` [function] `L3538`: No docstring summary.
+- `write_image_context_sidecar` [function] `L3558`: No docstring summary.
+- `_coerce_image_context_backfill_limit` [function] `L3645`: No docstring summary.
+- `_iter_recent_screenshot_paths_for_index` [function] `L3655`: No docstring summary.
+- `backfill_image_context_index` [function] `L3682`: No docstring summary.
+- `_coerce_image_context_search_limit` [function] `L3749`: No docstring summary.
+- `_split_image_context_list` [function] `L3759`: No docstring summary.
+- `resolve_image_context_sidecar_target` [function] `L3779`: No docstring summary.
+- `update_image_context_metadata` [function] `L3814`: No docstring summary.
+- `_image_context_search_tokens` [function] `L3899`: No docstring summary.
+- `_iter_recent_image_context_sidecar_paths_for_search` [function] `L3904`: No docstring summary.
+- `search_image_context_index` [function] `L3927`: No docstring summary.
+- `supports_original_image_detail` [function] `L4003`: No docstring summary.
+- `normalize_image_detail` [function] `L4086`: No docstring summary.
+- `normalize_image_detail_for_model` [function] `L4093`: No docstring summary.
+- `_responses_shadow_input_message` [function] `L4371`: No docstring summary.
+- `is_gameboy_control_token` [function] `L6320`: No docstring summary.
+- `normalize_gameboy_control_token` [function] `L6325`: No docstring summary.
+- `canonicalize_gameboy_command` [function] `L6341`: No docstring summary.
+- `is_unprefixed_gameboy_command` [function] `L6385`: No docstring summary.
+- `normalize_game_profile` [function] `L6677`: No docstring summary.
+- `get_active_game_profile` [function] `L6684`: No docstring summary.
+- `get_active_game_profile_label` [function] `L6688`: No docstring summary.
+- `get_game_profile_save_note` [function] `L6692`: No docstring summary.
+- `set_game_profile` [function] `L6697`: No docstring summary.
+- `get_gameplay_title_hints` [function] `L6710`: No docstring summary.
+- `get_gameplay_scene_title_hints` [function] `L6715`: No docstring summary.
+- `initialize_game_profile_runtime_state` [function] `L6744`: No docstring summary.
+- `build_gameplay_visibility_signal_text` [function] `L6973`: No docstring summary.
+- `infer_gameplay_visibility_state` [function] `L6990`: No docstring summary.
+- `refresh_gameplay_visibility_state` [function] `L7048`: No docstring summary.
+- `record_game_input_attempt` [function] `L7057`: No docstring summary.
+- `infer_gameplay_scene_legacy` [function] `L8091`: No docstring summary.
+- `infer_gameplay_scene` [function] `L8151`: No docstring summary.
+- `record_gameplay_scene_observation` [function] `L8165`: Record only this response's scene/observation text, before command admission.
+- `refresh_gameplay_scene` [function] `L8180`: No docstring summary.
+- `are_gameplay_scenes_compatible` [function] `L8194`: No docstring summary.
+- `_scene_change_reason` [function] `L8209`: No docstring summary.
+- `invalidate_scene_bound_planning_memory` [function] `L8213`: No docstring summary.
+- `invalidate_pending_entries_for_scene_change` [function] `L8249`: No docstring summary.
+- `_iter_local_screenshot_rows` [function] `L8798`: No docstring summary.
+- `_image_context_index_row_from_sidecar` [function] `L8963`: No docstring summary.
+- `_iter_recent_image_context_index_rows` [function] `L9007`: No docstring summary.
+- `_build_image_context_index_snapshot` [function] `L9032`: No docstring summary.
+- `format_image_context_index_snapshot` [function] `L9098`: No docstring summary.
+- `build_gameplay_monitor_snapshot` [function] `L23609`: No docstring summary.
+- `_image_cost_posture_row` [function] `L24045`: No docstring summary.
+- `build_image_cost_posture_snapshot` [function] `L24061`: No docstring summary.
+- `format_image_cost_posture_snapshot` [function] `L24255`: No docstring summary.
+- `focus_game_input_target` [function] `L26405`: No docstring summary.
+- `dismiss_game_input_menu` [function] `L26429`: No docstring summary.
+- `recover_game_input_target` [function] `L26460`: No docstring summary.
+- `maybe_run_game_focus_recovery` [function] `L26566`: No docstring summary.
+- `should_use_game_input_backend` [function] `L26631`: No docstring summary.
+- `translate_game_backend_key` [function] `L26645`: No docstring summary.
+- `SendInputKeyBdInput` [class] `L26718`: No docstring summary.
+- `SendInputMouseInput` [class] `L26727`: No docstring summary.
+- `SendInputHardwareInput` [class] `L26737`: No docstring summary.
+- `SendInputUnion` [class] `L26744`: No docstring summary.
+- `SendInputInput` [class] `L26751`: No docstring summary.
+- `get_game_input_backend` [function] `L26817`: No docstring summary.
+- `send_pyautogui_game_press` [function] `L26822`: No docstring summary.
+- `game_backend_press` [function] `L26834`: No docstring summary.
+- `game_backend_key_down` [function] `L26846`: No docstring summary.
+- `game_backend_key_up` [function] `L26852`: No docstring summary.
+- `run_scoped_chat_input` [function] `L26973`: One explicitly selected text-Chat input, isolated from singleton context.
+- `run_scoped_reader_input` [function] `L26979`: One explicitly selected own-history reader input; no general command routing.
+- `run_scoped_workspace_input` [function] `L26985`: One explicit selected-file reader task; shared owners, no general commands.
+- `run_scoped_workspace_edit_input` [function] `L26991`: Generate one exact selected-file edit proposal; no file application.
+- `get_input_queue_store` [function] `L27365`: No docstring summary.
+- `get_image_timestamp_value` [function] `L27484`: No docstring summary.
+- `set_image_timestamp_value` [function] `L27488`: No docstring summary.
+- `maybe_write_scene_change_episodic_snapshot` [function] `L28237`: No docstring summary.
+- `build_game_menu_guidance` [function] `L29654`: Describe the selected policy without removing legacy menu movement.
+- `get_effective_screenshot_interval` [function] `L29993`: No docstring summary.
+- `get_next_screenshot_capture_wait_seconds` [function] `L30007`: No docstring summary.
+- `get_unchanged_screenshot_persist_interval` [function] `L30020`: No docstring summary.
+- `should_persist_processed_screenshot` [function] `L30027`: No docstring summary.
+- `remember_screenshot_persist_result` [function] `L30047`: No docstring summary.
+- `audio_input_transcription` [function] `L30247`: No docstring summary.
+- `take_screenshot` [function] `L30441`: No docstring summary.
+- `drawing_worker` [function] `L30546`: No docstring summary.
+- `screenshot_capture` [function] `L30693`: No docstring summary.
+- `encode_image_to_base64` [function] `L31032`: Encodes an image to base64.
+- `upload_image_and_get_file_id` [function] `L31042`: No docstring summary.
+- `RGBQUAD` [class] `L31102`: No docstring summary.
+- `hbitmap_to_pil_image` [function] `L31487`: No docstring summary.
+- `user_input_handler` [function] `L31617`: No docstring summary.
+- `user_text_input` [function] `L31672`: No docstring summary.
+- `get_user_input` [function] `L31689`: No docstring summary.
+- `handle_queued_input` [function] `L31715`: No docstring summary.
+- `store_image` [function] `L33011`: No docstring summary.
+- `image_history_manager` [function] `L33032`: No docstring summary.
+- `manage_image_history` [function] `L33046`: No docstring summary.
+- `_scene_matches_current` [function] `L33505`: No docstring summary.
+- `has_game_title_menu_signal` [function] `L34969`: No docstring summary.
+- `is_game_menu_navigation_action` [function] `L34981`: No docstring summary.
+- `is_single_step_game_overworld_action` [function] `L34992`: No docstring summary.
+- `is_dialog_safe_game_action` [function] `L35003`: No docstring summary.
+- `get_latest_runtime_screenshot_path` [function] `L35071`: No docstring summary.
+- `locate_emulator_focus_point` [function] `L35088`: No docstring summary.
+- `input_key_callbacks` [function] `L38194`: Capture the backend, key mapping and release API at press time.
+- `acquire_key_input` [function] `L38229`: No docstring summary.
+- `release_input_leases` [function] `L38235`: No docstring summary.
+- `acquire_mouse_input` [function] `L38259`: No docstring summary.
+- `cancel_command_inputs` [function] `L38271`: No docstring summary.
+- `pyautogui_screenshot` [function] `L38402`: No docstring summary.
+- `set_vision_model` [function] `L39276`: No docstring summary.
+- `set_screenshot_interval` [function] `L39481`: No docstring summary.
+- `cancel_queued_input_command` [function] `L39875`: No docstring summary.
+- `retry_input_command` [function] `L39879`: No docstring summary.
+- `preview_input_reconciliation_command` [function] `L39903`: No docstring summary.
+- `reconcile_input_delivery_command` [function] `L39907`: No docstring summary.
+- `set_gameplay_scene_policy` [function] `L40163`: No docstring summary.
+- `set_gameplay_scene_policy_command` [function] `L40429`: No docstring summary.
+- `set_image_detail` [function] `L40692`: No docstring summary.
+- `set_latest_image_detail` [function] `L40700`: No docstring summary.
+- `set_max_images_in_history` [function] `L40730`: No docstring summary.
+- `set_unchanged_screenshot_persist_interval` [function] `L40840`: No docstring summary.
+- `set_game_profile_command` [function] `L41293`: No docstring summary.
+- `show_game_profile_command` [function] `L41306`: No docstring summary.
+- `set_vision_model_command` [function] `L41471`: No docstring summary.
+- `request_screenshot_capture_command` [function] `L41832`: No docstring summary.
+- `set_screenshot_interval_command` [function] `L42234`: No docstring summary.
+- `show_image_context_index_command` [function] `L42762`: No docstring summary.
+- `show_image_cost_posture_command` [function] `L42769`: No docstring summary.
+- `backfill_image_context_index_command` [function] `L42782`: No docstring summary.
+- `update_image_context_metadata_command` [function] `L42796`: No docstring summary.
+- `search_image_context_index_command` [function] `L42824`: No docstring summary.
+- `set_episodic_memory_scene_trigger_command` [function] `L43085`: No docstring summary.
+- `release_held_inputs_command` [function] `L45412`: No docstring summary.
+- `show_held_inputs_command` [function] `L45419`: No docstring summary.
+- `gb_mode_command` [function] `L45439`: No docstring summary.
+- `toggle_image_detail_command` [function] `L46302`: No docstring summary.
+- `toggle_latest_image_detail_command` [function] `L46307`: No docstring summary.
+- `execute_image_history_command` [function] `L46369`: Serialize policy-only outcomes with profiles; never acquire settings from history.
+- `set_max_images_in_history_command` [function] `L46419`: No docstring summary.
+- `set_image_detail_command` [function] `L46422`: No docstring summary.
+- `set_latest_image_detail_command` [function] `L46434`: No docstring summary.
 
 ## Startup / Config / Modes
 
-- `AgentState.__init__` [method (AgentState)] `L958`: No docstring summary.
-- `normalize_auth_mode` [function] `L1664`: No docstring summary.
-- `get_overlay_status_summary` [function] `L1684`: No docstring summary.
-- `perform_model_http_request` [function] `L2614`: Network-only worker: frozen inputs; no runtime/history/command writes.
-- `service_runtime_control_during_model_wait` [function] `L2670`: Service ingress/receipts without recursively scheduling another model turn.
-- `current_turn_auth_mode` [function] `L2681`: Use this turn's explicit selection without changing global auth settings.
-- `post_openai_model_request` [function] `L2700`: No docstring summary.
-- `validate_model_name` [function] `L2861`: No docstring summary.
-- `add_custom_model_entry` [function] `L2936`: No docstring summary.
-- `remove_custom_model_entry` [function] `L2962`: No docstring summary.
-- `_parse_gpt_model_version` [function] `L3992`: No docstring summary.
-- `get_default_reasoning_effort_for_model` [function] `L4031`: No docstring summary.
-- `normalize_reasoning_effort_for_model` [function] `L4041`: No docstring summary.
-- `supports_model_verbosity` [function] `L4067`: No docstring summary.
-- `normalize_model_verbosity` [function] `L4078`: No docstring summary.
-- `build_model_metadata` [function] `L4113`: No docstring summary.
-- `load_custom_model_catalog` [function] `L4135`: No docstring summary.
-- `save_custom_model_catalog` [function] `L4163`: No docstring summary.
-- `get_model_profile` [function] `L4194`: No docstring summary.
-- `normalize_responses_shadow_probe_model` [function] `L4911`: No docstring summary.
-- `arm_responses_shadow_live_probe` [function] `L5083`: No docstring summary.
-- `arm_cheap_responses_shadow_live_probe` [function] `L5168`: No docstring summary.
-- `format_responses_shadow_live_probe_status` [function] `L5812`: No docstring summary.
-- `normalize_action_mode` [function] `L6133`: No docstring summary.
-- `_normalize_episodic_embedding_mode` [function] `L6753`: No docstring summary.
-- `normalize_reasoning_summary_mode` [function] `L7080`: No docstring summary.
-- `normalize_turn_scheduler_mode` [function] `L7101`: No docstring summary.
-- `set_turn_scheduler_mode` [function] `L7267`: No docstring summary.
-- `validate_provider_recovery_delivery` [function] `L7719`: No docstring summary.
-- `infer_turn_model_controls` [function] `L8326`: No docstring summary.
-- `HistoryContextService.__init__` [method (HistoryContextService)] `L8640`: No docstring summary.
-- `_build_live_visual_harness_rehearsal_result` [function] `L14846`: No docstring summary.
-- `run_live_visual_harness_rehearsal` [function] `L14982`: No docstring summary.
-- `format_live_visual_harness_rehearsal_result` [function] `L14990`: No docstring summary.
-- `normalize_live_visual_harness_probe_model` [function] `L15015`: No docstring summary.
-- `classify_live_visual_harness_probe_tier` [function] `L15032`: No docstring summary.
-- `format_live_visual_harness_probe_tier_label` [function] `L15041`: No docstring summary.
-- `arm_live_visual_harness_probe` [function] `L15098`: No docstring summary.
-- `arm_cheap_live_visual_harness_probe` [function] `L15170`: No docstring summary.
-- `arm_strong_live_visual_harness_probe` [function] `L15174`: No docstring summary.
-- `record_live_visual_harness_probe_result` [function] `L15198`: No docstring summary.
-- `get_window_client_center` [function] `L26373`: No docstring summary.
-- `initialize_application` [function] `L30126`: No docstring summary.
-- `scale_overlay_coordinates` [function] `L30334`: No docstring summary.
-- `CursorPosition.__init__` [method (CursorPosition)] `L30862`: No docstring summary.
-- `build_frame_overlay` [function] `L31005`: Render labels at their actual image coordinates; do not stretch old labels.
-- `initialize_overlay` [function] `L31018`: No docstring summary.
-- `record_task_model_request` [function] `L31976`: Charge reported usage before response commands; finalization deduplicates it.
-- `stop_model_turn_task` [function] `L31992`: A delayed or pre-reservation turn cannot stop a replacement task.
-- `serialized_model_turn` [function] `L32000`: Preserve legacy synchronous callers while allowing control during I/O.
-- `pyautogui_click` [function] `L38370`: No docstring summary.
-- `pyautogui_double_click` [function] `L38377`: No docstring summary.
-- `pyautogui_hold_click` [function] `L38384`: No docstring summary.
-- `ChatMessage.__init__` [method (ChatMessage)] `L38599`: No docstring summary.
-- `add_pinned_init_summary` [function] `L38865`: No docstring summary.
-- `normalize_execution_mode` [function] `L39209`: No docstring summary.
-- `normalize_model_name` [function] `L39220`: No docstring summary.
-- `set_model_transport` [function] `L39227`: No docstring summary.
-- `set_text_model` [function] `L39258`: No docstring summary.
-- `set_reasoning_model` [function] `L39276`: No docstring summary.
-- `set_model_verbosity` [function] `L39305`: No docstring summary.
-- `set_reasoning_summary_mode` [function] `L39314`: No docstring summary.
-- `set_review_model_verbosity` [function] `L39347`: No docstring summary.
-- `set_battle_model_verbosity` [function] `L39358`: No docstring summary.
-- `set_critique_model_verbosity` [function] `L39369`: No docstring summary.
-- `set_model_temperature` [function] `L39462`: No docstring summary.
-- `set_capture_mode` [function] `L40432`: No docstring summary.
-- `set_live_init_mode` [function] `L40553`: No docstring summary.
-- `set_always_mode` [function] `L40673`: No docstring summary.
-- `refresh_static_overlay` [function] `L41054`: No docstring summary.
-- `set_status_overlay_enabled` [function] `L41089`: No docstring summary.
-- `get_auth_status_summary` [function] `L41097`: No docstring summary.
-- `get_runtime_mode_summary` [function] `L41108`: No docstring summary.
-- `set_auth_mode` [function] `L41166`: No docstring summary.
-- `set_live_mode` [function] `L41252`: No docstring summary.
-- `set_execution_mode` [function] `L41265`: No docstring summary.
-- `set_action_mode` [function] `L41274`: No docstring summary.
-- `_parse_overlay_toggle_arg` [function] `L45021`: No docstring summary.
-- `start_process.<locals>.ThreadWorker.__init__` [method (start_process.<locals>.ThreadWorker)] `L47338`: No docstring summary.
-- `start_process.<locals>.ThreadWorker.is_alive` [method (start_process.<locals>.ThreadWorker)] `L47342`: No docstring summary.
-- `Context.__init__` [method (Context)] `L47361`: No docstring summary.
-- `build_cli_parser` [function] `L47459`: No docstring summary.
-- `apply_cli_args` [function] `L47682`: No docstring summary.
+- `AgentState.__init__` [method (AgentState)] `L959`: No docstring summary.
+- `normalize_auth_mode` [function] `L1665`: No docstring summary.
+- `get_overlay_status_summary` [function] `L1685`: No docstring summary.
+- `perform_model_http_request` [function] `L2615`: Network-only worker: frozen inputs; no runtime/history/command writes.
+- `service_runtime_control_during_model_wait` [function] `L2671`: Service ingress/receipts without recursively scheduling another model turn.
+- `current_turn_auth_mode` [function] `L2682`: Use this turn's explicit selection without changing global auth settings.
+- `post_openai_model_request` [function] `L2701`: No docstring summary.
+- `validate_model_name` [function] `L2862`: No docstring summary.
+- `add_custom_model_entry` [function] `L2937`: No docstring summary.
+- `remove_custom_model_entry` [function] `L2963`: No docstring summary.
+- `_parse_gpt_model_version` [function] `L3993`: No docstring summary.
+- `get_default_reasoning_effort_for_model` [function] `L4032`: No docstring summary.
+- `normalize_reasoning_effort_for_model` [function] `L4042`: No docstring summary.
+- `supports_model_verbosity` [function] `L4068`: No docstring summary.
+- `normalize_model_verbosity` [function] `L4079`: No docstring summary.
+- `build_model_metadata` [function] `L4114`: No docstring summary.
+- `load_custom_model_catalog` [function] `L4136`: No docstring summary.
+- `save_custom_model_catalog` [function] `L4164`: No docstring summary.
+- `get_model_profile` [function] `L4197`: No docstring summary.
+- `normalize_responses_shadow_probe_model` [function] `L4914`: No docstring summary.
+- `arm_responses_shadow_live_probe` [function] `L5086`: No docstring summary.
+- `arm_cheap_responses_shadow_live_probe` [function] `L5171`: No docstring summary.
+- `format_responses_shadow_live_probe_status` [function] `L5815`: No docstring summary.
+- `normalize_action_mode` [function] `L6136`: No docstring summary.
+- `_normalize_episodic_embedding_mode` [function] `L6756`: No docstring summary.
+- `normalize_reasoning_summary_mode` [function] `L7083`: No docstring summary.
+- `normalize_turn_scheduler_mode` [function] `L7104`: No docstring summary.
+- `set_turn_scheduler_mode` [function] `L7270`: No docstring summary.
+- `validate_provider_recovery_delivery` [function] `L7722`: No docstring summary.
+- `infer_turn_model_controls` [function] `L8329`: No docstring summary.
+- `HistoryContextService.__init__` [method (HistoryContextService)] `L8643`: No docstring summary.
+- `_build_live_visual_harness_rehearsal_result` [function] `L14849`: No docstring summary.
+- `run_live_visual_harness_rehearsal` [function] `L14985`: No docstring summary.
+- `format_live_visual_harness_rehearsal_result` [function] `L14993`: No docstring summary.
+- `normalize_live_visual_harness_probe_model` [function] `L15018`: No docstring summary.
+- `classify_live_visual_harness_probe_tier` [function] `L15035`: No docstring summary.
+- `format_live_visual_harness_probe_tier_label` [function] `L15044`: No docstring summary.
+- `arm_live_visual_harness_probe` [function] `L15101`: No docstring summary.
+- `arm_cheap_live_visual_harness_probe` [function] `L15173`: No docstring summary.
+- `arm_strong_live_visual_harness_probe` [function] `L15177`: No docstring summary.
+- `record_live_visual_harness_probe_result` [function] `L15201`: No docstring summary.
+- `get_window_client_center` [function] `L26380`: No docstring summary.
+- `initialize_application` [function] `L30133`: No docstring summary.
+- `scale_overlay_coordinates` [function] `L30341`: No docstring summary.
+- `CursorPosition.__init__` [method (CursorPosition)] `L30869`: No docstring summary.
+- `build_frame_overlay` [function] `L31012`: Render labels at their actual image coordinates; do not stretch old labels.
+- `initialize_overlay` [function] `L31025`: No docstring summary.
+- `record_task_model_request` [function] `L31983`: Charge reported usage before response commands; finalization deduplicates it.
+- `stop_model_turn_task` [function] `L31999`: A delayed or pre-reservation turn cannot stop a replacement task.
+- `serialized_model_turn` [function] `L32007`: Preserve legacy synchronous callers while allowing control during I/O.
+- `pyautogui_click` [function] `L38379`: No docstring summary.
+- `pyautogui_double_click` [function] `L38386`: No docstring summary.
+- `pyautogui_hold_click` [function] `L38393`: No docstring summary.
+- `ChatMessage.__init__` [method (ChatMessage)] `L38608`: No docstring summary.
+- `add_pinned_init_summary` [function] `L38874`: No docstring summary.
+- `normalize_execution_mode` [function] `L39218`: No docstring summary.
+- `normalize_model_name` [function] `L39229`: No docstring summary.
+- `set_model_transport` [function] `L39236`: No docstring summary.
+- `set_text_model` [function] `L39267`: No docstring summary.
+- `set_reasoning_model` [function] `L39285`: No docstring summary.
+- `set_model_verbosity` [function] `L39314`: No docstring summary.
+- `set_reasoning_summary_mode` [function] `L39323`: No docstring summary.
+- `set_review_model_verbosity` [function] `L39356`: No docstring summary.
+- `set_battle_model_verbosity` [function] `L39367`: No docstring summary.
+- `set_critique_model_verbosity` [function] `L39378`: No docstring summary.
+- `set_model_temperature` [function] `L39471`: No docstring summary.
+- `set_capture_mode` [function] `L40441`: No docstring summary.
+- `set_live_init_mode` [function] `L40562`: No docstring summary.
+- `set_always_mode` [function] `L40682`: No docstring summary.
+- `refresh_static_overlay` [function] `L41063`: No docstring summary.
+- `set_status_overlay_enabled` [function] `L41098`: No docstring summary.
+- `get_auth_status_summary` [function] `L41106`: No docstring summary.
+- `get_runtime_mode_summary` [function] `L41117`: No docstring summary.
+- `set_auth_mode` [function] `L41175`: No docstring summary.
+- `set_live_mode` [function] `L41261`: No docstring summary.
+- `set_execution_mode` [function] `L41274`: No docstring summary.
+- `set_action_mode` [function] `L41283`: No docstring summary.
+- `_parse_overlay_toggle_arg` [function] `L45051`: No docstring summary.
+- `start_process.<locals>.ThreadWorker.__init__` [method (start_process.<locals>.ThreadWorker)] `L47374`: No docstring summary.
+- `start_process.<locals>.ThreadWorker.is_alive` [method (start_process.<locals>.ThreadWorker)] `L47378`: No docstring summary.
+- `Context.__init__` [method (Context)] `L47397`: No docstring summary.
+- `build_cli_parser` [function] `L47495`: No docstring summary.
+- `apply_cli_args` [function] `L47718`: No docstring summary.
 
 ## State / Memory
 
-- `create_default_runtime_state` [function] `L711`: No docstring summary.
-- `create_default_route_state` [function] `L930`: No docstring summary.
-- `AgentState` [class] `L957`: No docstring summary.
-- `get_runtime_lock_snapshot` [function] `L1673`: No docstring summary.
-- `build_registered_settings_runtime_state` [function] `L1722`: No docstring summary.
-- `build_settings_transaction_runtime_snapshot` [function] `L2068`: No docstring summary.
-- `update_auth_runtime_state` [function] `L2553`: No docstring summary.
-- `validate_message_route_permission` [function] `L2687`: No docstring summary.
-- `build_journal_projection` [function] `L3066`: Render retained journal order without disguising a partial view as complete.
-- `horizon_identity_state` [function] `L3087`: Synchronize optional metadata under the shared goal lock; never infer links.
-- `horizon_goal_rows` [function] `L3099`: Flatten the validated recursive goal tree with durable identity.
-- `build_completed_goal_projection` [function] `L3142`: Project retained completion records, not current status or verified effects.
-- `get_model_catalog_snapshot` [function] `L4179`: No docstring summary.
-- `normalize_stateful_model_preset_name` [function] `L4205`: No docstring summary.
-- `get_stateful_model_preset_profile` [function] `L4227`: No docstring summary.
-- `set_stateful_model_preset_profile` [function] `L4237`: No docstring summary.
-- `build_stateful_model_preset_family_snapshot` [function] `L4251`: No docstring summary.
-- `_build_responses_shadow_live_probe_state` [function] `L4952`: No docstring summary.
-- `build_responses_shadow_live_probe_snapshot` [function] `L5052`: No docstring summary.
-- `build_responses_shadow_transport_snapshot` [function] `L5392`: No docstring summary.
-- `build_model_status_snapshot` [function] `L5988`: No docstring summary.
-- `ensure_episodic_memory_store` [function] `L6749`: No docstring summary.
-- `_build_episodic_embedding_context` [function] `L6894`: No docstring summary.
-- `_coerce_episodic_snapshot_count` [function] `L6912`: No docstring summary.
-- `_apply_episodic_snapshot_runtime_record` [function] `L6919`: No docstring summary.
-- `initialize_episodic_memory_runtime_state` [function] `L6937`: No docstring summary.
-- `refresh_turn_scheduler_profile_state` [function] `L7175`: No docstring summary.
-- `initialize_turn_scheduler_runtime_state` [function] `L7186`: No docstring summary.
-- `mirror_capture_service_state` [function] `L7362`: Compatibility fields mirror one locked service; readers can use its snapshot.
-- `get_next_inference_plan_snapshot` [function] `L8006`: Return detached queued state; callers cannot mutate the pending plan.
-- `_history_context_content_type` [function] `L8502`: No docstring summary.
-- `_build_history_context_read_state` [function] `L8541`: No docstring summary.
-- `_ensure_history_context_read_state` [function] `L8599`: No docstring summary.
-- `HistoryContextService` [class] `L8637`: Read-only facade for shared history/context views.
-- `HistoryContextService.read_state` [method (HistoryContextService)] `L8650`: No docstring summary.
-- `HistoryContextService.facade_snapshot` [method (HistoryContextService)] `L8681`: No docstring summary.
-- `_ensure_history_context_service` [function] `L8733`: No docstring summary.
-- `_normalize_visual_context_path` [function] `L8747`: No docstring summary.
-- `_visual_context_file_row` [function] `L8757`: No docstring summary.
-- `_build_visual_context_snapshot` [function] `L8844`: No docstring summary.
-- `_context_file_shelf_row` [function] `L9165`: No docstring summary.
-- `_build_context_file_shelf_snapshot` [function] `L9207`: No docstring summary.
-- `_prompt_context_ledger_row` [function] `L9360`: No docstring summary.
-- `_normalize_context_mark_type` [function] `L9385`: No docstring summary.
-- `_normalize_context_mark_approval` [function] `L9390`: No docstring summary.
-- `_read_context_mark_events` [function] `L9399`: No docstring summary.
-- `_append_context_mark_event` [function] `L9431`: No docstring summary.
-- `_context_mark_matches` [function] `L9439`: No docstring summary.
-- `_build_context_mark_store_snapshot` [function] `L9457`: No docstring summary.
-- `create_context_mark` [function] `L9550`: No docstring summary.
-- `set_context_mark_approval` [function] `L9661`: No docstring summary.
-- `_default_prompt_inclusion_activation_state` [function] `L9718`: No docstring summary.
-- `get_prompt_inclusion_activation_state` [function] `L9740`: No docstring summary.
-- `set_prompt_inclusion_activation_state` [function] `L9767`: No docstring summary.
-- `_history_entry_matches_context_mark_target` [function] `L9818`: No docstring summary.
-- `build_prompt_inclusion_offline_proof_snapshot` [function] `L9946`: No docstring summary.
-- `build_prompt_inclusion_activation_snapshot` [function] `L10022`: No docstring summary.
-- `_build_agent_private_history_snapshot` [function] `L10464`: No docstring summary.
-- `_build_agent_suggestion_route_preview` [function] `L10656`: No docstring summary.
-- `_build_agent_registry_snapshot` [function] `L10798`: No docstring summary.
-- `_build_agent_suggestions_snapshot` [function] `L11758`: No docstring summary.
-- `_build_agent_tasks_snapshot` [function] `L12404`: No docstring summary.
-- `format_agent_suggestion_routes_status` [function] `L13579`: No docstring summary.
-- `_build_prompt_context_ledger_snapshot` [function] `L13771`: No docstring summary.
-- `_context_mark_policy_row` [function] `L14687`: No docstring summary.
-- `_build_live_visual_harness_snapshot` [function] `L14702`: No docstring summary.
-- `format_live_visual_harness_snapshot` [function] `L14811`: No docstring summary.
-- `_build_live_visual_harness_probe_state` [function] `L15048`: No docstring summary.
-- `format_live_visual_harness_probe_state` [function] `L15314`: No docstring summary.
-- `_build_context_marks_snapshot` [function] `L15351`: No docstring summary.
-- `format_context_marks_status` [function] `L15566`: No docstring summary.
-- `build_prompt_inclusion_readiness_snapshot` [function] `L15684`: No docstring summary.
-- `build_prompt_inclusion_preview_snapshot` [function] `L16110`: No docstring summary.
-- `build_prompt_inclusion_rehearsal_idle_snapshot` [function] `L16396`: No docstring summary.
-- `build_prompt_inclusion_activation_checklist_snapshot` [function] `L16648`: No docstring summary.
-- `build_prompt_inclusion_closure_snapshot` [function] `L17056`: No docstring summary.
-- `_history_context_store_row` [function] `L17819`: No docstring summary.
-- `_history_context_boundary_row` [function] `L17868`: No docstring summary.
-- `_history_context_latest_jsonl_event` [function] `L17891`: No docstring summary.
-- `_history_context_event_timestamp` [function] `L17905`: No docstring summary.
-- `_history_context_event_label` [function] `L17921`: No docstring summary.
-- `_history_context_latest_store_signal` [function] `L17931`: No docstring summary.
-- `_build_history_context_store_summary` [function] `L17956`: No docstring summary.
-- `_history_context_policy_row` [function] `L18001`: No docstring summary.
-- `_build_history_context_policy_snapshot` [function] `L18012`: No docstring summary.
-- `_build_history_context_service_snapshot` [function] `L18147`: No docstring summary.
-- `format_history_context_service_status` [function] `L18633`: No docstring summary.
-- `build_companion_contract_readiness_snapshot` [function] `L18860`: No docstring summary.
-- `build_companion_protocol_contract_snapshot` [function] `L19237`: No docstring summary.
-- `build_companion_receipt_audit_snapshot` [function] `L19505`: No docstring summary.
-- `build_companion_contract_closure_snapshot` [function] `L19728`: No docstring summary.
-- `build_portal_companion_intake_snapshot` [function] `L20031`: No docstring summary.
-- `format_portal_companion_intake_handoffs` [function] `L22245`: No docstring summary.
-- `build_window_18_21_checkpoint_readiness_snapshot` [function] `L22696`: No docstring summary.
-- `_trim_panel_goals` [function] `L22997`: Keep the compact string-list contract, using goal fields instead of repr.
-- `build_state_export_monitor_snapshot` [function] `L23406`: No docstring summary.
-- `build_runtime_state_consistency_monitor_snapshot` [function] `L23517`: No docstring summary.
-- `build_runtime_monitor_snapshot` [function] `L23789`: No docstring summary.
-- `build_runtime_health_snapshot` [function] `L24342`: No docstring summary.
-- `snapshot_episodic_publication_state` [function] `L25039`: Copy episodic evidence together; preserve the legacy any-search query too.
-- `get_mutation_admission_journal` [function] `L25794`: No docstring summary.
-- `collect_operating_context_signals` [function] `L27564`: No docstring summary.
-- `build_context_fingerprint` [function] `L27606`: No docstring summary.
-- `infer_operating_context` [function] `L27616`: No docstring summary.
-- `_parse_snapshot_tags_arg` [function] `L27969`: No docstring summary.
-- `_build_episodic_snapshot_tags` [function] `L27993`: No docstring summary.
-- `_estimate_episodic_snapshot_importance` [function] `L28026`: No docstring summary.
-- `_estimate_episodic_snapshot_confidence` [function] `L28049`: No docstring summary.
-- `_estimate_episodic_snapshot_outcome` [function] `L28058`: No docstring summary.
-- `build_episodic_snapshot_summary` [function] `L28073`: No docstring summary.
-- `build_episodic_snapshot_record` [function] `L28122`: No docstring summary.
-- `_should_skip_episodic_snapshot` [function] `L28154`: No docstring summary.
-- `append_episodic_snapshot` [function] `L28163`: No docstring summary.
-- `maybe_write_periodic_episodic_snapshot` [function] `L28217`: No docstring summary.
-- `_read_episodic_snapshot_records` [function] `L28248`: No docstring summary.
-- `get_episodic_memory_status_summary` [function] `L28276`: No docstring summary.
-- `_count_route_state_entries` [function] `L28302`: No docstring summary.
-- `build_rehydration_status_snapshot` [function] `L28366`: No docstring summary.
-- `update_episodic_planning_cooldown_state` [function] `L28621`: No docstring summary.
-- `_build_retrieval_state_items` [function] `L28955`: No docstring summary.
-- `run_episodic_retrieval.<locals>.update_retrieval_runtime_state` [function (run_episodic_retrieval.<locals>)] `L29031`: No docstring summary.
-- `build_episodic_planning_context_message` [function] `L29370`: No docstring summary.
-- `complete_episodic_planning_context` [function] `L29390`: Annotate only this published result; late formatting is not a new retrieval.
-- `maybe_build_episodic_planning_context` [function] `L29404`: No docstring summary.
-- `_episodic_promotion_target_state` [function] `L29499`: No docstring summary.
-- `build_execution_recording_snapshot` [function] `L29946`: No docstring summary.
-- `build_task_continuation_snapshot` [function] `L29970`: No docstring summary.
-- `initiate_and_handoff` [function] `L30194`: No docstring summary.
-- `normalize_memory_item` [function] `L33183`: No docstring summary.
-- `parse_memory_items` [function] `L33204`: No docstring summary.
-- `publish_memory_store` [function] `L33212`: Publish a prepared list with optional whole-replacement evidence under GOAL_LOCK.
-- `replace_memory_store` [function] `L33242`: No docstring summary.
-- `publish_memory_append` [function] `L33251`: Return text/evidence under shared locks; caller refreshes PinnedInfo after commit.
-- `append_memory_store` [function] `L33304`: No docstring summary.
-- `merge_planning_memory_entry` [function] `L33340`: No docstring summary.
-- `build_planning_memory_entry` [function] `L33365`: No docstring summary.
-- `format_planning_memory_entry` [function] `L33408`: No docstring summary.
-- `route_timestamp` [function] `L33510`: No docstring summary.
-- `add_route_stale_reason` [function] `L33514`: No docstring summary.
-- `update_route_field_meta` [function] `L33527`: No docstring summary.
-- `set_route_status` [function] `L33539`: No docstring summary.
-- `refresh_route_state` [function] `L33559`: No docstring summary.
-- `set_route_state_scalar` [function] `L33596`: No docstring summary.
-- `replace_route_store` [function] `L33659`: No docstring summary.
-- `update_mid_term_context` [function] `L33679`: No docstring summary.
-- `update_long_term_context` [function] `L33683`: No docstring summary.
-- `build_memory_tier_snapshot` [function] `L34058`: No docstring summary.
-- `normalize_goal_key` [function] `L34105`: No docstring summary.
-- `iter_all_goals` [function] `L34109`: No docstring summary.
-- `goal_exists` [function] `L34117`: No docstring summary.
-- `apriority_goal_exists` [function] `L34124`: No docstring summary.
-- `merge_recent_context_items` [function] `L34131`: No docstring summary.
-- `infer_goal_candidates` [function] `L34325`: No docstring summary.
-- `promote_response_memory` [function] `L34356`: No docstring summary.
-- `promote_associated_goals_from_tasks` [function] `L34488`: No docstring summary.
-- `classify_smoke_test_screen_state` [function] `L35154`: No docstring summary.
-- `initialize_smoke_test_state` [function] `L35214`: No docstring summary.
-- `route_assistant_commands.<locals>.finish_route` [function (route_assistant_commands.<locals>)] `L36025`: No docstring summary.
-- `add_overarching_goal` [function] `L37352`: No docstring summary.
-- `update_route_intent` [function] `L37366`: No docstring summary.
-- `update_route_blockers` [function] `L37384`: No docstring summary.
-- `add_journal_entry` [function] `L37401`: No docstring summary.
-- `add_goal` [function] `L37416`: No docstring summary.
-- `add_sub_goal` [function] `L37425`: No docstring summary.
-- `format_goal` [function] `L37436`: No docstring summary.
-- `find_goal_by_id` [function] `L37445`: No docstring summary.
-- `add_apriority_goal` [function] `L37458`: No docstring summary.
-- `update_recent_context` [function] `L37476`: No docstring summary.
-- `mark_goal_as_completed` [function] `L37486`: No docstring summary.
-- `resolve_desktop_action_context` [function] `L38130`: Freeze namespace/backend/key meaning without consulting the foreground window.
-- `retrieve_and_add_handoff` [function] `L38876`: Legacy callable retained; use the same mutation/duplicate authority as commands.
-- `resolve_handoff_path` [function] `L38881`: No docstring summary.
-- `find_previous_handoff_path` [function] `L38890`: No docstring summary.
-- `build_handoff_summary_text` [function] `L38902`: No docstring summary.
-- `save_handoff_summary` [function] `L38929`: No docstring summary.
-- `check_previous_handoff` [function] `L39014`: No docstring summary.
-- `check_for_previous_handoff` [function] `L39065`: No docstring summary.
-- `build_pinned_tasks_snapshot` [function] `L39101`: No docstring summary.
-- `set_goal_save_format` [function] `L40164`: No docstring summary.
-- `set_journal_order` [function] `L40188`: No docstring summary.
-- `set_completed_goal_projection` [function] `L40205`: No docstring summary.
-- `set_inferred_goal_policy` [function] `L40222`: No docstring summary.
-- `set_horizon_context` [function] `L40292`: No docstring summary.
-- `set_horizon_context_rows` [function] `L40308`: No docstring summary.
-- `set_horizon_context_chars` [function] `L40324`: No docstring summary.
-- `_build_runtime_preferences_snapshot` [function] `L40735`: No docstring summary.
-- `build_runtime_preferences_snapshot` [function] `L40825`: Read profile-owned state under the shared settings transaction lock.
-- `apply_runtime_preferences_snapshot` [function] `L40941`: No docstring summary.
-- `_prompt_inclusion_snapshot_fresh` [function] `L43269`: No docstring summary.
-- `_resolve_prompt_inclusion_review_snapshot` [function] `L43273`: No docstring summary.
-- `Context` [class] `L47360`: No docstring summary.
-- `build_startup_config_snapshot` [function] `L47594`: No docstring summary.
+- `create_default_runtime_state` [function] `L712`: No docstring summary.
+- `create_default_route_state` [function] `L931`: No docstring summary.
+- `AgentState` [class] `L958`: No docstring summary.
+- `get_runtime_lock_snapshot` [function] `L1674`: No docstring summary.
+- `build_registered_settings_runtime_state` [function] `L1723`: No docstring summary.
+- `build_settings_transaction_runtime_snapshot` [function] `L2069`: No docstring summary.
+- `update_auth_runtime_state` [function] `L2554`: No docstring summary.
+- `validate_message_route_permission` [function] `L2688`: No docstring summary.
+- `build_journal_projection` [function] `L3067`: Render retained journal order without disguising a partial view as complete.
+- `horizon_identity_state` [function] `L3088`: Synchronize optional metadata under the shared goal lock; never infer links.
+- `horizon_goal_rows` [function] `L3100`: Flatten the validated recursive goal tree with durable identity.
+- `build_completed_goal_projection` [function] `L3143`: Project retained completion records, not current status or verified effects.
+- `get_model_catalog_snapshot` [function] `L4180`: No docstring summary.
+- `normalize_stateful_model_preset_name` [function] `L4208`: No docstring summary.
+- `get_stateful_model_preset_profile` [function] `L4230`: No docstring summary.
+- `set_stateful_model_preset_profile` [function] `L4240`: No docstring summary.
+- `build_stateful_model_preset_family_snapshot` [function] `L4254`: No docstring summary.
+- `_build_responses_shadow_live_probe_state` [function] `L4955`: No docstring summary.
+- `build_responses_shadow_live_probe_snapshot` [function] `L5055`: No docstring summary.
+- `build_responses_shadow_transport_snapshot` [function] `L5395`: No docstring summary.
+- `build_model_status_snapshot` [function] `L5991`: No docstring summary.
+- `ensure_episodic_memory_store` [function] `L6752`: No docstring summary.
+- `_build_episodic_embedding_context` [function] `L6897`: No docstring summary.
+- `_coerce_episodic_snapshot_count` [function] `L6915`: No docstring summary.
+- `_apply_episodic_snapshot_runtime_record` [function] `L6922`: No docstring summary.
+- `initialize_episodic_memory_runtime_state` [function] `L6940`: No docstring summary.
+- `refresh_turn_scheduler_profile_state` [function] `L7178`: No docstring summary.
+- `initialize_turn_scheduler_runtime_state` [function] `L7189`: No docstring summary.
+- `mirror_capture_service_state` [function] `L7365`: Compatibility fields mirror one locked service; readers can use its snapshot.
+- `get_next_inference_plan_snapshot` [function] `L8009`: Return detached queued state; callers cannot mutate the pending plan.
+- `_history_context_content_type` [function] `L8505`: No docstring summary.
+- `_build_history_context_read_state` [function] `L8544`: No docstring summary.
+- `_ensure_history_context_read_state` [function] `L8602`: No docstring summary.
+- `HistoryContextService` [class] `L8640`: Read-only facade for shared history/context views.
+- `HistoryContextService.read_state` [method (HistoryContextService)] `L8653`: No docstring summary.
+- `HistoryContextService.facade_snapshot` [method (HistoryContextService)] `L8684`: No docstring summary.
+- `_ensure_history_context_service` [function] `L8736`: No docstring summary.
+- `_normalize_visual_context_path` [function] `L8750`: No docstring summary.
+- `_visual_context_file_row` [function] `L8760`: No docstring summary.
+- `_build_visual_context_snapshot` [function] `L8847`: No docstring summary.
+- `_context_file_shelf_row` [function] `L9168`: No docstring summary.
+- `_build_context_file_shelf_snapshot` [function] `L9210`: No docstring summary.
+- `_prompt_context_ledger_row` [function] `L9363`: No docstring summary.
+- `_normalize_context_mark_type` [function] `L9388`: No docstring summary.
+- `_normalize_context_mark_approval` [function] `L9393`: No docstring summary.
+- `_read_context_mark_events` [function] `L9402`: No docstring summary.
+- `_append_context_mark_event` [function] `L9434`: No docstring summary.
+- `_context_mark_matches` [function] `L9442`: No docstring summary.
+- `_build_context_mark_store_snapshot` [function] `L9460`: No docstring summary.
+- `create_context_mark` [function] `L9553`: No docstring summary.
+- `set_context_mark_approval` [function] `L9664`: No docstring summary.
+- `_default_prompt_inclusion_activation_state` [function] `L9721`: No docstring summary.
+- `get_prompt_inclusion_activation_state` [function] `L9743`: No docstring summary.
+- `set_prompt_inclusion_activation_state` [function] `L9770`: No docstring summary.
+- `_history_entry_matches_context_mark_target` [function] `L9821`: No docstring summary.
+- `build_prompt_inclusion_offline_proof_snapshot` [function] `L9949`: No docstring summary.
+- `build_prompt_inclusion_activation_snapshot` [function] `L10025`: No docstring summary.
+- `_build_agent_private_history_snapshot` [function] `L10467`: No docstring summary.
+- `_build_agent_suggestion_route_preview` [function] `L10659`: No docstring summary.
+- `_build_agent_registry_snapshot` [function] `L10801`: No docstring summary.
+- `_build_agent_suggestions_snapshot` [function] `L11761`: No docstring summary.
+- `_build_agent_tasks_snapshot` [function] `L12407`: No docstring summary.
+- `format_agent_suggestion_routes_status` [function] `L13582`: No docstring summary.
+- `_build_prompt_context_ledger_snapshot` [function] `L13774`: No docstring summary.
+- `_context_mark_policy_row` [function] `L14690`: No docstring summary.
+- `_build_live_visual_harness_snapshot` [function] `L14705`: No docstring summary.
+- `format_live_visual_harness_snapshot` [function] `L14814`: No docstring summary.
+- `_build_live_visual_harness_probe_state` [function] `L15051`: No docstring summary.
+- `format_live_visual_harness_probe_state` [function] `L15317`: No docstring summary.
+- `_build_context_marks_snapshot` [function] `L15354`: No docstring summary.
+- `format_context_marks_status` [function] `L15569`: No docstring summary.
+- `build_prompt_inclusion_readiness_snapshot` [function] `L15687`: No docstring summary.
+- `build_prompt_inclusion_preview_snapshot` [function] `L16113`: No docstring summary.
+- `build_prompt_inclusion_rehearsal_idle_snapshot` [function] `L16399`: No docstring summary.
+- `build_prompt_inclusion_activation_checklist_snapshot` [function] `L16651`: No docstring summary.
+- `build_prompt_inclusion_closure_snapshot` [function] `L17059`: No docstring summary.
+- `_history_context_store_row` [function] `L17822`: No docstring summary.
+- `_history_context_boundary_row` [function] `L17871`: No docstring summary.
+- `_history_context_latest_jsonl_event` [function] `L17894`: No docstring summary.
+- `_history_context_event_timestamp` [function] `L17908`: No docstring summary.
+- `_history_context_event_label` [function] `L17924`: No docstring summary.
+- `_history_context_latest_store_signal` [function] `L17934`: No docstring summary.
+- `_build_history_context_store_summary` [function] `L17959`: No docstring summary.
+- `_history_context_policy_row` [function] `L18004`: No docstring summary.
+- `_build_history_context_policy_snapshot` [function] `L18015`: No docstring summary.
+- `_build_history_context_service_snapshot` [function] `L18150`: No docstring summary.
+- `format_history_context_service_status` [function] `L18636`: No docstring summary.
+- `build_companion_contract_readiness_snapshot` [function] `L18863`: No docstring summary.
+- `build_companion_protocol_contract_snapshot` [function] `L19240`: No docstring summary.
+- `build_companion_receipt_audit_snapshot` [function] `L19508`: No docstring summary.
+- `build_companion_contract_closure_snapshot` [function] `L19731`: No docstring summary.
+- `build_portal_companion_intake_snapshot` [function] `L20034`: No docstring summary.
+- `format_portal_companion_intake_handoffs` [function] `L22248`: No docstring summary.
+- `build_window_18_21_checkpoint_readiness_snapshot` [function] `L22699`: No docstring summary.
+- `_trim_panel_goals` [function] `L23000`: Keep the compact string-list contract, using goal fields instead of repr.
+- `build_state_export_monitor_snapshot` [function] `L23409`: No docstring summary.
+- `build_runtime_state_consistency_monitor_snapshot` [function] `L23520`: No docstring summary.
+- `build_runtime_monitor_snapshot` [function] `L23792`: No docstring summary.
+- `build_runtime_health_snapshot` [function] `L24345`: No docstring summary.
+- `snapshot_episodic_publication_state` [function] `L25042`: Copy episodic evidence together; preserve the legacy any-search query too.
+- `get_mutation_admission_journal` [function] `L25801`: No docstring summary.
+- `collect_operating_context_signals` [function] `L27571`: No docstring summary.
+- `build_context_fingerprint` [function] `L27613`: No docstring summary.
+- `infer_operating_context` [function] `L27623`: No docstring summary.
+- `_parse_snapshot_tags_arg` [function] `L27976`: No docstring summary.
+- `_build_episodic_snapshot_tags` [function] `L28000`: No docstring summary.
+- `_estimate_episodic_snapshot_importance` [function] `L28033`: No docstring summary.
+- `_estimate_episodic_snapshot_confidence` [function] `L28056`: No docstring summary.
+- `_estimate_episodic_snapshot_outcome` [function] `L28065`: No docstring summary.
+- `build_episodic_snapshot_summary` [function] `L28080`: No docstring summary.
+- `build_episodic_snapshot_record` [function] `L28129`: No docstring summary.
+- `_should_skip_episodic_snapshot` [function] `L28161`: No docstring summary.
+- `append_episodic_snapshot` [function] `L28170`: No docstring summary.
+- `maybe_write_periodic_episodic_snapshot` [function] `L28224`: No docstring summary.
+- `_read_episodic_snapshot_records` [function] `L28255`: No docstring summary.
+- `get_episodic_memory_status_summary` [function] `L28283`: No docstring summary.
+- `_count_route_state_entries` [function] `L28309`: No docstring summary.
+- `build_rehydration_status_snapshot` [function] `L28373`: No docstring summary.
+- `update_episodic_planning_cooldown_state` [function] `L28628`: No docstring summary.
+- `_build_retrieval_state_items` [function] `L28962`: No docstring summary.
+- `run_episodic_retrieval.<locals>.update_retrieval_runtime_state` [function (run_episodic_retrieval.<locals>)] `L29038`: No docstring summary.
+- `build_episodic_planning_context_message` [function] `L29377`: No docstring summary.
+- `complete_episodic_planning_context` [function] `L29397`: Annotate only this published result; late formatting is not a new retrieval.
+- `maybe_build_episodic_planning_context` [function] `L29411`: No docstring summary.
+- `_episodic_promotion_target_state` [function] `L29506`: No docstring summary.
+- `build_execution_recording_snapshot` [function] `L29953`: No docstring summary.
+- `build_task_continuation_snapshot` [function] `L29977`: No docstring summary.
+- `initiate_and_handoff` [function] `L30201`: No docstring summary.
+- `normalize_memory_item` [function] `L33190`: No docstring summary.
+- `parse_memory_items` [function] `L33211`: No docstring summary.
+- `publish_memory_store` [function] `L33219`: Publish a prepared list with optional whole-replacement evidence under GOAL_LOCK.
+- `replace_memory_store` [function] `L33249`: No docstring summary.
+- `publish_memory_append` [function] `L33258`: Return text/evidence under shared locks; caller refreshes PinnedInfo after commit.
+- `append_memory_store` [function] `L33311`: No docstring summary.
+- `merge_planning_memory_entry` [function] `L33347`: No docstring summary.
+- `build_planning_memory_entry` [function] `L33372`: No docstring summary.
+- `format_planning_memory_entry` [function] `L33415`: No docstring summary.
+- `route_timestamp` [function] `L33517`: No docstring summary.
+- `add_route_stale_reason` [function] `L33521`: No docstring summary.
+- `update_route_field_meta` [function] `L33534`: No docstring summary.
+- `set_route_status` [function] `L33546`: No docstring summary.
+- `refresh_route_state` [function] `L33566`: No docstring summary.
+- `set_route_state_scalar` [function] `L33603`: No docstring summary.
+- `replace_route_store` [function] `L33666`: No docstring summary.
+- `update_mid_term_context` [function] `L33686`: No docstring summary.
+- `update_long_term_context` [function] `L33690`: No docstring summary.
+- `build_memory_tier_snapshot` [function] `L34065`: No docstring summary.
+- `normalize_goal_key` [function] `L34112`: No docstring summary.
+- `iter_all_goals` [function] `L34116`: No docstring summary.
+- `goal_exists` [function] `L34124`: No docstring summary.
+- `apriority_goal_exists` [function] `L34131`: No docstring summary.
+- `merge_recent_context_items` [function] `L34138`: No docstring summary.
+- `infer_goal_candidates` [function] `L34332`: No docstring summary.
+- `promote_response_memory` [function] `L34363`: No docstring summary.
+- `promote_associated_goals_from_tasks` [function] `L34495`: No docstring summary.
+- `classify_smoke_test_screen_state` [function] `L35161`: No docstring summary.
+- `initialize_smoke_test_state` [function] `L35221`: No docstring summary.
+- `route_assistant_commands.<locals>.finish_route` [function (route_assistant_commands.<locals>)] `L36032`: No docstring summary.
+- `add_overarching_goal` [function] `L37359`: No docstring summary.
+- `update_route_intent` [function] `L37373`: No docstring summary.
+- `update_route_blockers` [function] `L37391`: No docstring summary.
+- `add_journal_entry` [function] `L37408`: No docstring summary.
+- `add_goal` [function] `L37423`: No docstring summary.
+- `add_sub_goal` [function] `L37432`: No docstring summary.
+- `format_goal` [function] `L37443`: No docstring summary.
+- `find_goal_by_id` [function] `L37452`: No docstring summary.
+- `add_apriority_goal` [function] `L37465`: No docstring summary.
+- `update_recent_context` [function] `L37483`: No docstring summary.
+- `mark_goal_as_completed` [function] `L37493`: No docstring summary.
+- `resolve_desktop_action_context` [function] `L38139`: Freeze namespace/backend/key meaning without consulting the foreground window.
+- `retrieve_and_add_handoff` [function] `L38885`: Legacy callable retained; use the same mutation/duplicate authority as commands.
+- `resolve_handoff_path` [function] `L38890`: No docstring summary.
+- `find_previous_handoff_path` [function] `L38899`: No docstring summary.
+- `build_handoff_summary_text` [function] `L38911`: No docstring summary.
+- `save_handoff_summary` [function] `L38938`: No docstring summary.
+- `check_previous_handoff` [function] `L39023`: No docstring summary.
+- `check_for_previous_handoff` [function] `L39074`: No docstring summary.
+- `build_pinned_tasks_snapshot` [function] `L39110`: No docstring summary.
+- `set_goal_save_format` [function] `L40173`: No docstring summary.
+- `set_journal_order` [function] `L40197`: No docstring summary.
+- `set_completed_goal_projection` [function] `L40214`: No docstring summary.
+- `set_inferred_goal_policy` [function] `L40231`: No docstring summary.
+- `set_horizon_context` [function] `L40301`: No docstring summary.
+- `set_horizon_context_rows` [function] `L40317`: No docstring summary.
+- `set_horizon_context_chars` [function] `L40333`: No docstring summary.
+- `_build_runtime_preferences_snapshot` [function] `L40744`: No docstring summary.
+- `build_runtime_preferences_snapshot` [function] `L40834`: Read profile-owned state under the shared settings transaction lock.
+- `apply_runtime_preferences_snapshot` [function] `L40950`: No docstring summary.
+- `_prompt_inclusion_snapshot_fresh` [function] `L43299`: No docstring summary.
+- `_resolve_prompt_inclusion_review_snapshot` [function] `L43303`: No docstring summary.
+- `Context` [class] `L47396`: No docstring summary.
+- `build_startup_config_snapshot` [function] `L47630`: No docstring summary.
 
 ## UI Export Boundary
 
-- `get_control_panel_process_status` [function] `L1644`: No docstring summary.
-- `_history_context_control_panel_history_tail_from_state` [function] `L8608`: No docstring summary.
-- `_history_context_control_panel_image_memory_from_state` [function] `L8620`: No docstring summary.
-- `HistoryContextService.control_panel_history_tail` [method (HistoryContextService)] `L8675`: No docstring summary.
-- `HistoryContextService.control_panel_image_memory` [method (HistoryContextService)] `L8678`: No docstring summary.
-- `_build_control_panel_history_tail` [function] `L8739`: No docstring summary.
-- `_build_control_panel_image_memory` [function] `L8743`: No docstring summary.
-- `build_episodic_memory_state_snapshot` [function] `L25059`: Detach the panel memory view while retrieval completion publication is locked.
-- `_build_control_panel_state_snapshot_unlocked` [function] `L25116`: No docstring summary.
-- `build_control_panel_state_snapshot` [function] `L25611`: No docstring summary.
-- `_write_control_panel_json` [function] `L25634`: Write the existing pretty JSON in small batches of encoder fragments.
-- `write_control_panel_state_snapshot` [function] `L25646`: No docstring summary.
-- `build_runtime_state_snapshot` [function] `L26852`: No docstring summary.
-- `build_agent_state_snapshot` [function] `L27714`: No docstring summary.
-- `launch_control_panel` [function] `L41200`: No docstring summary.
-- `terminate_launched_control_panel` [function] `L41230`: No docstring summary.
-- `launch_control_panel_command` [function] `L45318`: No docstring summary.
+- `get_control_panel_process_status` [function] `L1645`: No docstring summary.
+- `_history_context_control_panel_history_tail_from_state` [function] `L8611`: No docstring summary.
+- `_history_context_control_panel_image_memory_from_state` [function] `L8623`: No docstring summary.
+- `HistoryContextService.control_panel_history_tail` [method (HistoryContextService)] `L8678`: No docstring summary.
+- `HistoryContextService.control_panel_image_memory` [method (HistoryContextService)] `L8681`: No docstring summary.
+- `_build_control_panel_history_tail` [function] `L8742`: No docstring summary.
+- `_build_control_panel_image_memory` [function] `L8746`: No docstring summary.
+- `build_episodic_memory_state_snapshot` [function] `L25062`: Detach the panel memory view while retrieval completion publication is locked.
+- `_build_control_panel_state_snapshot_unlocked` [function] `L25119`: No docstring summary.
+- `build_control_panel_state_snapshot` [function] `L25614`: No docstring summary.
+- `_write_control_panel_json` [function] `L25641`: Write the existing pretty JSON in small batches of encoder fragments.
+- `write_control_panel_state_snapshot` [function] `L25653`: No docstring summary.
+- `build_runtime_state_snapshot` [function] `L26859`: No docstring summary.
+- `build_agent_state_snapshot` [function] `L27721`: No docstring summary.
+- `launch_control_panel` [function] `L41209`: No docstring summary.
+- `terminate_launched_control_panel` [function] `L41239`: No docstring summary.
+- `launch_control_panel_command` [function] `L45348`: No docstring summary.
 
 ## Worker Lifecycle / Shutdown
 
-- `get_runtime_process_status` [function] `L1655`: No docstring summary.
-- `_build_monitor_check` [function] `L23147`: No docstring summary.
-- `format_monitor_status` [function] `L23985`: No docstring summary.
-- `_runtime_health_monitor_status` [function] `L24033`: No docstring summary.
-- `chatgpt_process` [function] `L31875`: No docstring summary.
-- `process_assistant_response` [function] `L36822`: No docstring summary.
-- `shutdown_chatgpt_instance_and_exit` [function] `L39026`: No docstring summary.
-- `terminate_instance` [function] `L39039`: No docstring summary.
-- `restart_chatgpt_instance` [function] `L39052`: No docstring summary.
-- `start_process` [function] `L47333`: Start either a daemon thread or a process, depending on the runtime mode.
-- `start_process.<locals>.ThreadWorker` [class (start_process.<locals>)] `L47337`: No docstring summary.
-- `start_process.<locals>.ThreadWorker.terminate` [method (start_process.<locals>.ThreadWorker)] `L47345`: No docstring summary.
-- `monitor_and_restart_processes` [function] `L47406`: No docstring summary.
-- `drain_runtime_processed_capture` [function] `L47951`: No docstring summary.
-- `main` [function] `L48023`: No docstring summary.
+- `get_runtime_process_status` [function] `L1656`: No docstring summary.
+- `_build_monitor_check` [function] `L23150`: No docstring summary.
+- `format_monitor_status` [function] `L23988`: No docstring summary.
+- `_runtime_health_monitor_status` [function] `L24036`: No docstring summary.
+- `chatgpt_process` [function] `L31882`: No docstring summary.
+- `process_assistant_response` [function] `L36829`: No docstring summary.
+- `shutdown_chatgpt_instance_and_exit` [function] `L39035`: No docstring summary.
+- `terminate_instance` [function] `L39048`: No docstring summary.
+- `restart_chatgpt_instance` [function] `L39061`: No docstring summary.
+- `start_process` [function] `L47369`: Start either a daemon thread or a process, depending on the runtime mode.
+- `start_process.<locals>.ThreadWorker` [class (start_process.<locals>)] `L47373`: No docstring summary.
+- `start_process.<locals>.ThreadWorker.terminate` [method (start_process.<locals>.ThreadWorker)] `L47381`: No docstring summary.
+- `monitor_and_restart_processes` [function] `L47442`: No docstring summary.
+- `drain_runtime_processed_capture` [function] `L47987`: No docstring summary.
+- `main` [function] `L48059`: No docstring summary.
 

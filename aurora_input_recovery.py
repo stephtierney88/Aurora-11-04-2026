@@ -30,6 +30,8 @@ COMMANDS = {'SHOW_INPUT_RECOVERY', 'CANCEL_QUEUED_INPUT', 'RETRY_INPUT',
 PHASES = {'queued', 'claimed', 'preparing', 'prepared', 'submitted', 'responded',
           'failed', 'cancelled', 'not_sent', 'held', 'uncertain'}
 ACTIVE = {'claimed', 'preparing', 'prepared', 'submitted'}
+DEFAULT_MAX_ROWS = 1000
+DEFAULT_MAX_TOMBSTONES = 10000
 MAX_BYTES = 8 * 1024 * 1024
 ARCHIVE_SEGMENT_SCHEMA = 'aurora_input_recovery_segment_v1'
 ARCHIVE_PREVIEW_SCHEMA = 'aurora_input_recovery_archive_preview_v1'
@@ -547,8 +549,16 @@ class InputRecoveryDeliveryError(RuntimeError):
         super().__init__(f'Durable input delivery blocked at {phase}; inspect recovery before explicit retry.')
 
 
+def phase_after_reopen(phase):
+    """Classify durable evidence without taking a lease or starting work."""
+    if phase not in PHASES:
+        raise ValueError('Unknown recovery phase.')
+    if phase == 'queued':return 'held'
+    return 'uncertain' if phase in ACTIVE else phase
+
+
 class InputRecovery:
-    def __init__(self, path, *, max_rows=1000, max_tombstones=10000, diagnostics=None, allow_archives=False,
+    def __init__(self, path, *, max_rows=DEFAULT_MAX_ROWS, max_tombstones=DEFAULT_MAX_TOMBSTONES, diagnostics=None, allow_archives=False,
                  binding_id=None, entry_validator=None):
         if binding_id is not None and not is_digest(binding_id):
             raise ValueError('Recovery binding must be an exact SHA-256 identity.')
@@ -598,8 +608,9 @@ class InputRecovery:
                 self.serialized_bytes = len(json.dumps(saved, ensure_ascii=True, allow_nan=False).encode())
                 changed = False
                 for row in self.rows.values():
-                    if row['phase'] == 'queued' or row['phase'] in ACTIVE:
-                        row['phase'] = 'held' if row['phase'] == 'queued' else 'uncertain'
+                    restored = phase_after_reopen(row['phase'])
+                    if restored != row['phase']:
+                        row['phase'] = restored
                         row['revision'] += 1
                         changed = True
                 if changed:
@@ -635,13 +646,21 @@ class InputRecovery:
             return enabled
 
     def validate(self, saved):
-        schemas = {SCHEMA, COMPACT_SCHEMA} | ({ARCHIVE_SCHEMA} if self.allow_archives else set())
+        return self.validate_snapshot(saved, allow_archives=self.allow_archives,
+            binding_id=self.binding_id, entry_validator=self.entry_validator,
+            max_rows=self.max_rows, max_tombstones=self.max_tombstones)
+
+    @staticmethod
+    def validate_snapshot(saved, *, binding_id, entry_validator, allow_archives=False,
+                          max_rows=DEFAULT_MAX_ROWS, max_tombstones=DEFAULT_MAX_TOMBSTONES):
+        """Shared document checks only. No lease, restore, archive lookup or publication."""
+        schemas = {SCHEMA, COMPACT_SCHEMA} | ({ARCHIVE_SCHEMA} if allow_archives else set())
         if not isinstance(saved, dict) or saved.get('schema_version') not in schemas:
             raise ValueError('Invalid recovery document.')
         expected = {'schema_version', 'rows'} | ({'tombstones'} if saved['schema_version'] != SCHEMA else set())
-        if self.binding_id is not None:
+        if binding_id is not None:
             expected.add('binding_id')
-            if saved.get('binding_id') != self.binding_id:
+            if saved.get('binding_id') != binding_id:
                 raise ValueError('Recovery store belongs to another binding; no adoption or replay.')
         if saved['schema_version'] == ARCHIVE_SCHEMA:
             expected.add('archives')
@@ -653,11 +672,11 @@ class InputRecovery:
         if saved['schema_version'] == ARCHIVE_SCHEMA:
             validate_archive_manifest(saved['archives'])
         tombstones = saved.get('tombstones', {})
-        if not isinstance(tombstones, dict) or len(tombstones) > self.max_tombstones or set(tombstones) & set(saved['rows']):
+        if not isinstance(tombstones, dict) or len(tombstones) > max_tombstones or set(tombstones) & set(saved['rows']):
             raise ValueError('Invalid or full recovery deduplication index.')
         for key, tombstone in tombstones.items():
             validate_recovery_tombstone(key, tombstone)
-        if len(saved['rows']) > self.max_rows:
+        if len(saved['rows']) > max_rows:
             raise ValueError('Too many retained recovery inputs.')
         attempts = set()
         for key, row in saved['rows'].items():
@@ -680,7 +699,7 @@ class InputRecovery:
                 raise ValueError('Invalid delivery evidence.')
             if not isinstance(row['text'], str) or not row['text'] or len(row['text']) > 64000:
                 raise ValueError('Recovery input must contain 1..64000 characters.')
-            if self.entry_validator is not None:self.entry_validator(copy.deepcopy(row))
+            if entry_validator is not None:entry_validator(copy.deepcopy(row))
         return copy.deepcopy(saved['rows'])
 
     def _verified_archive_index(self, *, rows=None, tombstones=None, archives=None):

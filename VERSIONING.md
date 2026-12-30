@@ -1,7 +1,7 @@
 # Aurora release identity
 
-Current release: **Aurora 2 · Preview 388 · December 26, 2026**.
-Immutable annotated Git tag: **`preview-2026.12.26-r388`**.
+Current release: **Aurora 2 · Preview 441 · December 30, 2026**.
+Immutable annotated Git tag: **`preview-2026.12.30-r441`**.
 
 Release dates use America/Los_Angeles; the build also records UTC time. The family is `aurora2`, the channel is `preview`, and the serial is a monotonically increasing implementation/release identifier. Branches use `codex/<purpose>`; Git ancestry records lineage without embedding branch ancestry in long names. A preview serial is not a claim of semantic-version compatibility or production readiness.
 

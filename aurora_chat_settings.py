@@ -42,6 +42,15 @@ def normalized_overrides(values):
     return result
 
 
+def validate_new_effort(effective):
+    """Check new requests only. Existing stored envelopes remain decodable."""
+    from aurora_responses_reasoning import ASTRA_63, ASTRA_EFFORTS
+    if effective.get("model.text",{}).get("value") == ASTRA_63:
+        effort = effective.get("inference.reasoning_effort",{}).get("value")
+        if effort not in (None, "", *ASTRA_EFFORTS):
+            raise ValueError("GPT-6.3 Astra uses low, medium, high, xhigh or max. Choose a fixed effort.")
+
+
 def state_version(catalog_id, chat_id, revision, overrides):
     return digest(dict(schema=SCHEMA,catalog_id=catalog_id,chat_id=chat_id,revision=revision,overrides=overrides))
 
@@ -188,6 +197,7 @@ class ChatSettings:
         def guard():check();owner._refresh()
         with owner._lock:
             row=self._base(chat_id);guard()
+            owner._authorize_chat(chat_id, 'settings')
             intent=dict(schema=SCHEMA,catalog_id=row['catalog_id'],chat_id=chat_id,
                 expected_version=expected_version,overrides=values,restores_version=restores_version)
             command=canonical(intent).decode('utf-8')
@@ -226,20 +236,32 @@ class ChatSettings:
         """Freeze effective preferences/source; never verify credentials or dispatch."""
         with self.owner._lock:
             state=self._state(chat_id)[1]
-            if state['status'] != 'confirmed':raise ChatCatalogBlocked('Uncertain preferences cannot produce an effective route plan.')
-            inherited=normalized_overrides({} if inherited_values is None else inherited_values)
-            if inherited_values is not None and (type(inherited_version) is not str or not 1 <= len(inherited_version) <= 160 or any(ord(c)<32 for c in inherited_version)):
-                raise ValueError('Provided defaults need an explicit bounded snapshot version.')
-            if inherited_values is None and inherited_version is not None:raise ValueError('A defaults version requires provided values.')
-            request=normalized_overrides({} if request_overrides is None else request_overrides)
-            effective={'auth.mode':dict(value='openai_chatgpt',source='new_chat_default')}
-            for source,values in [('provided_default',inherited),('chat_override',state['overrides']),('request_override',request)]:
-                for key,value in values.items():effective[key]=dict(value=value,source=source)
-            auth=effective['auth.mode']
-            value=dict(schema=PLAN_SCHEMA,catalog_id=state['catalog_id'],chat_id=chat_id,
-                settings_version=state['version'],settings_revision=state['revision'],effective=effective,
-                inherited_snapshot=dict(version=inherited_version,values=inherited,verified_current=False),
-                request_overrides=request,route=dict(mode=auth['value'],source=auth['source'],
-                    requires_resolution=auth['value'] not in ROUTE_MODES,access='not_checked',model_support='not_checked'),
-                runtime_activation=False,execution_authorized=False)
-            return ChatSettingsPlan(canonical(value))
+            return self._plan(state, inherited_values, inherited_version, request_overrides)
+
+    @staticmethod
+    def initial_plan(catalog_id, chat_id, *, inherited_values, inherited_version, request_overrides):
+        """Use the real plan builder for a preview of a not-yet-allocated empty Chat."""
+        state = dict(catalog_id=catalog_id, chat_id=chat_id, status='confirmed', revision=0,
+                     overrides={}, version=state_version(catalog_id, chat_id, 0, {}))
+        return ChatSettings._plan(state, inherited_values, inherited_version, request_overrides)
+
+    @staticmethod
+    def _plan(state, inherited_values, inherited_version, request_overrides):
+        chat_id = state['chat_id']
+        if state['status'] != 'confirmed':raise ChatCatalogBlocked('Uncertain preferences cannot produce an effective route plan.')
+        inherited=normalized_overrides({} if inherited_values is None else inherited_values)
+        if inherited_values is not None and (type(inherited_version) is not str or not 1 <= len(inherited_version) <= 160 or any(ord(c)<32 for c in inherited_version)):
+            raise ValueError('Provided defaults need an explicit bounded snapshot version.')
+        if inherited_values is None and inherited_version is not None:raise ValueError('A defaults version requires provided values.')
+        request=normalized_overrides({} if request_overrides is None else request_overrides)
+        effective={'auth.mode':dict(value='openai_chatgpt',source='new_chat_default')}
+        for source,values in [('provided_default',inherited),('chat_override',state['overrides']),('request_override',request)]:
+            for key,value in values.items():effective[key]=dict(value=value,source=source)
+        auth=effective['auth.mode']
+        value=dict(schema=PLAN_SCHEMA,catalog_id=state['catalog_id'],chat_id=chat_id,
+            settings_version=state['version'],settings_revision=state['revision'],effective=effective,
+            inherited_snapshot=dict(version=inherited_version,values=inherited,verified_current=False),
+            request_overrides=request,route=dict(mode=auth['value'],source=auth['source'],
+                requires_resolution=auth['value'] not in ROUTE_MODES,access='not_checked',model_support='not_checked'),
+            runtime_activation=False,execution_authorized=False)
+        return ChatSettingsPlan(canonical(value))

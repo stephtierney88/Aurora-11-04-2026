@@ -21,3 +21,7 @@ Locate the original request and owner before looking up its latest receipt. Comp
 ## Optional integrations
 
 The browser lab has a separate headless fixture and explicit observation ownership. The read-only Blender, FL Studio and OBS adapters have separate configuration and availability checks. A fixture result only describes its own environment. For settings and supported syntax, consult the shipped [reference packs](../../docs/reference-packs/) and [command catalog](../commands/commands.json).
+
+## Cinder Live Ink
+
+[Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)

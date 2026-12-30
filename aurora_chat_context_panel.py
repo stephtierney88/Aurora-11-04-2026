@@ -28,6 +28,8 @@ def checked_context(value,key):
 class ChatContextPane(ttk.Frame):
     def __init__(self,parent,host):
         super().__init__(parent);self.host=host;self.key=None;self.states={};self.painting=False
+        self.copy_window=None
+        self.project_window=None
         self.status=tk.StringVar(value='Select a Chat, then Load saved context.')
         bar=FlowBar(self);bar.pack(fill='x',pady=5)
         self.load_button=bar.add(ttk.Button(bar,text='Load saved context',command=self.load))
@@ -36,6 +38,8 @@ class ChatContextPane(ttk.Frame):
         self.save_button=bar.add(ttk.Button(bar,text='Save reviewed',command=self.save))
         self.inspect_button=bar.add(ttk.Button(bar,text='Inspect prior save',command=self.inspect_save))
         self.preview_button=bar.add(ttk.Button(bar,text='Context shelf / preview…',command=host.open_context_preview))
+        self.copy_button=bar.add(ttk.Button(bar,text='Copy references…',command=self.open_copy))
+        self.project_button=bar.add(ttk.Button(bar,text='Project shelves…',command=self.open_projects))
         label=ttk.Label(self,textvariable=self.status,justify='left');label.pack(fill='x');bind_label_wrap(label)
         hint=ttk.Label(self,text='Save stores a text snapshot. To send it: Inspect selected, then choose Use inspected context snapshot in Message / results. References are supplied text, not live files.',justify='left',style='Muted.TLabel')
         hint.pack(fill='x',pady=4);bind_label_wrap(hint)
@@ -108,9 +112,55 @@ class ChatContextPane(ttk.Frame):
         if i is not None and self.refs.exists(str(i)):self.refs.item(str(i),text=self.label.get() or '(Unlabeled reference)')
         self.render()
 
+    def project_copy_pending(self,key=None):
+        attempt=self.view(key).get('project_attempt')
+        return bool(attempt and attempt['action']=='apply_project_copy')
+
+    def projects_available(self):
+        row=self.host.rows.get(self.host.selected,{})
+        owner=self.host.owner or {}
+        return bool(self.key and not self.host._closed and owner.get('owner_id') and not owner.get('owner_faulted')
+                    and self.key==(owner.get('catalog_id'),self.host.selected)
+                    and 'project_shelves' in owner.get('capabilities',[])
+                    and row.get('status')=='created' and not row.get('managed_reviewer')
+                    and not any(self.view().get(k) for k in ('attempt','copy_attempt','handoff_attempt')))
+
+    def open_projects(self):
+        if not self.projects_available() or self.host.pending:return None
+        from aurora_chat_project_panel import ProjectShelvesWindow
+        if self.project_window and not self.project_window.current():self.project_window.destroy()
+        if self.project_window is None:self.project_window=ProjectShelvesWindow(self)
+        self.project_window.lift()
+        return self.project_window
+
+    def copy_available(self):
+        owner=self.host.owner or {}
+        row=self.host.rows.get(self.host.selected,{})
+        return bool(self.key and not self.host._closed and owner.get('owner_id') and not owner.get('owner_faulted')
+                    and self.key==(owner.get('catalog_id'),self.host.selected)
+                    and 'reviewed_reference_copy' in owner.get('capabilities',[]) and not self.project_copy_pending()
+                    and row.get('status')=='created' and not row.get('managed_reviewer')
+                    and not self.view().get('attempt') and not self.view().get('handoff_attempt'))
+
+    def open_copy(self):
+        if not self.copy_available() or self.host.pending:return None
+        from aurora_chat_context_sharing_panel import ReferenceCopyWindow
+        if self.copy_window and not self.copy_window.current():self.copy_window.destroy()
+        if self.copy_window is None:self.copy_window=ReferenceCopyWindow(self)
+        self.copy_window.lift()
+        return self.copy_window
+
     def controls(self):
         state=self.view() if self.key else {};idle=not self.host.pending
-        bound=bool(self.key and self.host.owner and self.host.owner.get('owner_id'));ready=bool(self.current() and state.get('base') and not state.get('attempt'))
+        bound=bool(self.key and self.host.owner and self.host.owner.get('owner_id'))
+        ready=bool(self.current() and state.get('base') and not state.get('attempt')
+                   and not state.get('copy_attempt') and not state.get('handoff_attempt') and not self.project_copy_pending())
+        self.project_button.configure(text='Inspect project request…' if state.get('project_attempt') else 'Project shelves…',
+                                      state='normal' if idle and self.projects_available() else 'disabled')
+        if self.project_window is not None:self.project_window.controls()
+        self.copy_button.configure(text='Inspect prior copy…' if state.get('copy_attempt') else 'Copy references…',
+                                   state='normal' if idle and self.copy_available() else 'disabled')
+        if self.copy_window is not None:self.copy_window.controls()
         refs=(state.get('draft') or {}).get('references',[]);i=state.get('selected')
         for button,yes in ((self.load_button,bound and idle),(self.reset_button,ready and idle),(self.review_button,ready and idle),
                 (self.preview_button,bound and self.host.context_preview_available()),
@@ -121,6 +171,10 @@ class ChatContextPane(ttk.Frame):
         self.instructions.configure(state='normal' if bound else 'disabled')
         self.reference_text.configure(state='normal' if bound and i is not None else 'disabled')
         self.label_entry.configure(state='normal' if bound and i is not None else 'disabled')
+        if self.host.rows.get(self.host.selected,{}).get('managed_reviewer'):
+            for widget in (self.save_button,self.preview_button,self.review_button,self.add_button,
+                           self.remove_button,self.up_button,self.down_button,self.instructions,self.label_entry,self.reference_text):
+                widget.configure(state='disabled')
 
     def select_ref(self,_event=None):
         if self.painting or not self.key:return
@@ -159,7 +213,9 @@ class ChatContextPane(ttk.Frame):
         self.render(form=True)
 
     def review(self):
-        if not self.current() or not self.view()['base'] or self.view()['attempt'] or self.host.pending:return
+        if (not self.current() or not self.view()['base'] or self.view()['attempt']
+                or self.view().get('copy_attempt') or self.view().get('handoff_attempt')
+                or self.project_copy_pending() or self.host.pending):return
         self.capture();state=self.view()
         try:state['reviewed']=normalize_context(state['draft']);state['notice']='Draft reviewed locally. Save checks the exact loaded version.'
         except ValueError as error:state['reviewed']=None;state['notice']='Invalid draft: '+str(error)
@@ -168,7 +224,7 @@ class ChatContextPane(ttk.Frame):
     def save(self):
         if not self.current() or self.host.pending:return
         self.capture();state=self.view()
-        if state['attempt'] or state['reviewed'] is None:return
+        if state['attempt'] or state.get('copy_attempt') or state.get('handoff_attempt') or self.project_copy_pending() or state['reviewed'] is None:return
         if state['reviewed']!=state['draft']:state['reviewed']=None;self.render();return
         state['attempt']=dict(chat_id=self.key[1],config=deepcopy(state['reviewed']),version=state['base']['version'],request_id='gui-context-'+uuid.uuid4().hex)
         state['reviewed']=None;state['notice']='Save submitted; waiting for its exact receipt.'
@@ -209,6 +265,8 @@ class ChatContextPane(ttk.Frame):
         if self.key==key:self.render(form=action=='context')
 
     def failed(self,request):
+        if self.project_window is not None:self.project_window.failed(request)
+        if self.copy_window is not None:self.copy_window.failed(request)
         if request.get('callback')!=self.receive:return
         state=self.view(request['key']);state.update(owner=None,reviewed=None,notice='Outcome unavailable/unconfirmed; draft retained. Refresh status and Inspect prior save. Faulted history needs catalog Close/reopen. No automatic retry.')
         if self.key==request['key']:self.render()
@@ -236,4 +294,18 @@ class ChatContextPane(ttk.Frame):
         if state and state['reviewed'] is not None:lines += ['',f"REVIEWED DRAFT · {len(canonical(state['reviewed']))} bytes",json.dumps(state['reviewed'],ensure_ascii=False,indent=2)]
         if state and state['confirmed']:lines += ['','Last confirmed Save receipt (historical):',json.dumps(state['confirmed']['receipt'],indent=2)]
         if state and state['attempt']:lines += ['','Unresolved Save ID: '+state['attempt']['request_id']]
+        if state and state.get('copy_attempt'):
+            lines+=['','Unconfirmed copy  '+state['copy_attempt']['request_id'],
+                    'Inspect prior copy to check its receipt. No automatic retry.']
+        if state and state.get('copy_receipt'):
+            lines+=['','Last confirmed reference copy (historical)',json.dumps(state['copy_receipt'],indent=2)]
+        if state and state.get('project_attempt'):
+            lines+=['','Unconfirmed project request  '+state['project_attempt']['fields']['request_id'],
+                    'Use Inspect project request before another change.']
+        if state and state.get('project_receipt'):
+            lines+=['','Last confirmed project operation (historical)',json.dumps(state['project_receipt'],indent=2)]
+        if state and state.get('handoff_attempt'):
+            lines+=['','Unconfirmed reviewer save. Open Reviewers → Reviews → Inspect handoff.']
+        if state and state.get('handoff_receipt'):
+            lines+=['','Last confirmed reviewer handoff (historical)',json.dumps(state['handoff_receipt'],indent=2)]
         self.output.configure(state='normal');self.output.delete('1.0','end');self.output.insert('1.0','\n'.join(lines));self.output.configure(state='disabled');self.controls()

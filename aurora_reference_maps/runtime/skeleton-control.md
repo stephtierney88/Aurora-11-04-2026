@@ -5,14 +5,14 @@
 | Module | Definitions | Bounded record pages |
 | --- | --- | --- |
 | `aurora_cli.py` | 52 | [1](symbols-aurora_cli-001.jsonl) · [2](symbols-aurora_cli-002.jsonl) |
-| `aurora_command_catalog.py` | 4 | [1](symbols-aurora_command_catalog-001.jsonl) |
+| `aurora_command_catalog.py` | 5 | [1](symbols-aurora_command_catalog-001.jsonl) |
 | `aurora_command_contracts.py` | 35 | [1](symbols-aurora_command_contracts-001.jsonl) · [2](symbols-aurora_command_contracts-002.jsonl) |
 | `aurora_command_protocol.py` | 3 | [1](symbols-aurora_command_protocol-001.jsonl) |
 | `aurora_control_plane.py` | 41 | [1](symbols-aurora_control_plane-001.jsonl) · [2](symbols-aurora_control_plane-002.jsonl) |
 | `aurora_default_profiles.py` | 18 | [1](symbols-aurora_default_profiles-001.jsonl) |
 | `aurora_delivery_receipts.py` | 15 | [1](symbols-aurora_delivery_receipts-001.jsonl) |
 | `aurora_history_controls.py` | 18 | [1](symbols-aurora_history_controls-001.jsonl) |
-| `aurora_input_recovery.py` | 68 | [1](symbols-aurora_input_recovery-001.jsonl) · [2](symbols-aurora_input_recovery-002.jsonl) · [3](symbols-aurora_input_recovery-003.jsonl) |
+| `aurora_input_recovery.py` | 70 | [1](symbols-aurora_input_recovery-001.jsonl) · [2](symbols-aurora_input_recovery-002.jsonl) · [3](symbols-aurora_input_recovery-003.jsonl) |
 | `aurora_message_route_panel.py` | 10 | [1](symbols-aurora_message_route_panel-001.jsonl) |
 | `aurora_message_routes.py` | 5 | [1](symbols-aurora_message_routes-001.jsonl) |
 | `aurora_pending_commands.py` | 15 | [1](symbols-aurora_pending_commands-001.jsonl) |
@@ -29,4 +29,4 @@
 | `aurora_settings_registry.py` | 21 | [1](symbols-aurora_settings_registry-001.jsonl) |
 | `aurora_settings_transactions.py` | 21 | [1](symbols-aurora_settings_transactions-001.jsonl) |
 | `aurora_validation_console.py` | 27 | [1](symbols-aurora_validation_console-001.jsonl) |
-| `aurora_validation_worker.py` | 8 | [1](symbols-aurora_validation_worker-001.jsonl) |
+| `aurora_validation_worker.py` | 9 | [1](symbols-aurora_validation_worker-001.jsonl) |

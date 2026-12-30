@@ -391,6 +391,7 @@ def parse_lock_command_arguments(name, args):
 
 
 def command_failure_stops_batch(name):
+    if name.upper() in ("VISUAL_CUE", "BUDDY_SAY"):return True
     if name.upper() in CONTEXT_MARK_COMMANDS:return True
     if name.upper() in RETENTION_COMMANDS:return True
     if name.upper() in IMAGE_HISTORY_COMMANDS:return True
@@ -660,6 +661,14 @@ def validate_desktop_keys(name, values, *, keyboard_keys, game_key_validator):
 
 def validate_command_arguments(name: str, args) -> None:
     """Validate reviewed parameters before any member of a batch dispatches."""
+    if name.upper() == "BUDDY_SAY":
+        from aurora_buddy_speech import parse_say
+        parse_say(args)
+        return
+    if name.upper() == "VISUAL_CUE":
+        from aurora_avatar_markup import parse_cue
+        parse_cue(args)
+        return
     if name.upper() in CONTEXT_MARK_COMMANDS:
         parse_context_mark_arguments(name, args)
     elif name.upper() in RETENTION_COMMANDS:
@@ -741,6 +750,37 @@ def desktop_result(name, *, success=True, effect_status="submitted", reason=""):
 
 
 def reviewed_command_description(name):
+    if name.upper() == "BUDDY_SAY":
+        from aurora_buddy_speech import EMOTES, LIMIT
+        return dict(signature="BUDDY_SAY(id, emote_or_json)",
+                    summary=f"Offer a Little Buddy speech bubble. Supply a named clip ({', '.join(EMOTES)}) "
+                            f"or a JSON object with text (up to {LIMIT} characters) and/or emote. "
+                            "Use a fresh ID. The user controls pacing, listening and sound. "
+                            "Commands can be logged. Keep sensitive information out.")
+    if name.upper() == "VISUAL_CUE":
+        from aurora_avatar_markup import ARROWS, STYLES
+        effects = ", ".join(f"{k} ({'/'.join(v)})" for k,v in STYLES.items())
+        return dict(signature="VISUAL_CUE(id, action, ...)",
+                    summary="Offer temporary ink or poses to an opted-in pad. Use look_right, look_upright, look or "
+                            "point with degrees, face_set with a name (including love or goofy), reticle/spotlight/pin with x,y, or "
+                            "arrow/line/blink_line/underline/highlight/highlighter/brackets/corners/box/ellipse/heart "
+                            f"with x1,y1,x2,y2. More arrows include {', '.join(ARROWS)}. "
+                            f"Pointers take x,y then optional style,color,size,power,rate,angle,end_x,end_y. Use {effects}. "
+                            "Pulse dot throbs. Trail leaves dots, comet fades, arc and sweep use signed degrees "
+                            "(0 selects 90) for dotted or solid circular paths in the 1280×720 reference plane. "
+                            "Use corner,x,y,angle,size for one L. Use shape,JSON with kind,points,color,fill,opacity,outline "
+                            "and optional padding or motion for frames. Hearts accept motion draw. "
+                            "Use revise,target_id,revision,JSON starting at 1. Look_at or point_at takes x,y or "
+                            "a current mark ID and optional center/top/bottom/left/right/tip. Use release_gaze. "
+                            "Move takes nod/bob/hop/jostle[,ms], glide,x,y[,ms] or orbit/triangle/figure8,mark_id,radius[,ms]. "
+                            "Also move,swoop,x,y[,ms,bend,drift,seed] or move,hover[,height,rate,drift,seed,ms]. Rate in tenths of a hertz. "
+                            "Use ID@revision to start tracking or dismiss only a matching revision. "
+                            "Slide,ID@revision,x,y,ms retargets a live pointer from its visible position (80–3800 ms). "
+                            "Smart_arrow,rect,x1,y1,x2,y2 or smart_arrow,point,x,y or smart_arrow,mark,ID@revision "
+                            "aims from outside the target. Options: auto or heading, gap, length, color, width. "
+                            "Use stop_motion. Character controls require a visible character. "
+                            "Coordinates 0–1000 from top left. Undo, erase and dismiss by ID affect AI marks only. "
+                            "No input, capture or display confirmation.")
     if name.upper() in CONTEXT_MARK_COMMANDS:
         return dict(signature=CONTEXT_MARK_SIGNATURES[name.upper()], summary=describe_context_mark_contract(name)['semantics'])
     if name.upper() in RETENTION_COMMANDS:
@@ -881,6 +921,23 @@ def command_result_failed(result: Any) -> bool:
 
 
 def describe_command_contract(name: str) -> dict[str, Any]:
+    if name.upper() == "BUDDY_SAY":
+        return dict(parameter_validation="pre_dispatch", min_arguments=2, max_arguments=2,
+                    argument_style="positional", lock_key="overlay",
+                    parameters=[dict(name="id", type="identifier"), dict(name="emote_or_json", type="buddy_speech")],
+                    effects="Offer only. No new window, unmute, arbitrary audio path or speech generation.",
+                    result=dict(protocol="aurora_memory_command_result_v1", receipt_field="memory_command_results",
+                                failure_policy="Reject invalid batches before dispatch. Stop on failure.",
+                                verification="Offer or duplicate. Neither display nor playback is confirmed."))
+    if name.upper() == "VISUAL_CUE":
+        return dict(parameter_validation="pre_dispatch", min_arguments=2, max_arguments=12,
+                    argument_style="positional", lock_key="overlay",
+                    parameters=[dict(name="id",type="identifier"),dict(name="action",type="visual_cue"),
+                                dict(name="values",type="action-specific",optional=True)],
+                    effects="In-memory offer only. The panel must opt in. No opening windows or controlling the desktop.",
+                    result=dict(protocol="aurora_memory_command_result_v1",receipt_field="memory_command_results",
+                                failure_policy="Reject invalid cue batches before dispatch. Stop on failure. Never replay expired offers.",
+                                verification="Offer or suppressed duplicate. Display and recording are unconfirmed."))
     if name.upper() in CONTEXT_MARK_COMMANDS:return describe_context_mark_contract(name)
     if name.upper() in RETENTION_COMMANDS:return describe_retention_contract(name)
     if name.upper() in IMAGE_HISTORY_COMMANDS:return describe_image_history_contract(name)

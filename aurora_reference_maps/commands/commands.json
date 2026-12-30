@@ -31,7 +31,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39862
+        "line": 39871
       },
       "summary": "Available in legacy and durable modes. Acknowledgement is operator-only and execution-unlocked; it never clears failures, changes records/settings, authorizes retries or proves disk health. Diagnostics are session-only; a new failure needs a new acknowledgement."
     },
@@ -81,7 +81,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39886
+        "line": 39895
       },
       "summary": "Durable recovery and verified archive support required. Preview default 1000, maximum 10000 identities. Apply is operator-only, execution-unlocked, paused with empty queue and no active model/delivery work. Requires fresh preview version and activate_v3. Preserves original bytes; atomically commits reference and reduced index. Configure verified support for subsequent launches. No automatic replay, downgrade or original restoration."
     },
@@ -118,7 +118,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45948
+        "line": 45978
       },
       "summary": "Add non-empty text to the named memory list, retaining its existing deduplication/retention policy."
     },
@@ -167,7 +167,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45945
+        "line": 45975
       },
       "summary": "Add a goal with opaque priority/significance labels; duplicates are unchanged, not relabeled. Accepts comma fields or one semicolon-delimited argument."
     },
@@ -204,7 +204,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46114
+        "line": 46144
       },
       "summary": "Add non-empty text to the named memory list, retaining its existing deduplication/retention policy."
     },
@@ -230,7 +230,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42890
+        "line": 42899
       },
       "summary": "Validate a model with a short test call and add it to the custom Aurora catalog."
     },
@@ -267,7 +267,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45951
+        "line": 45981
       },
       "summary": "Add non-empty text to the named memory list, retaining its existing deduplication/retention policy."
     },
@@ -304,7 +304,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45954
+        "line": 45984
       },
       "summary": "Add non-empty text to the named memory list, retaining its existing deduplication/retention policy."
     },
@@ -330,7 +330,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43942
+        "line": 43972
       },
       "summary": "Append an explicit operator note to one sub-agent private JSONL log without writing parent chat history, prompts, Pending Commands, or execution queues."
     },
@@ -375,7 +375,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45840
+        "line": 45870
       },
       "summary": "Append semicolon-separated text, preserving existing normalization/first-winner dedupe. Optional limit uses legacy tail slicing: positive keeps last N, zero/omitted keeps all, negative drops first abs(N). goals.horizon_append selects legacy rebuild or preserved identities; recording separately controls new-entry attribution. Empty text may still normalize/dedupe/cap existing rows. UPDATE_* remains replacement. Result previews omit excess detail; SHOW_HORIZON_ENTRIES inspects exact retained rows."
     },
@@ -415,7 +415,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45788
+        "line": 45818
       },
       "summary": "Explicitly publish complete Horizon choices against the exact fresh draft. Retained identities/links survive; included hierarchy rows get new IDs. No automatic synchronization or save; legacy/global preserve defaults remain unchanged."
     },
@@ -644,7 +644,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42200
+        "line": 42209
       },
       "summary": "Validate and apply the saved personal profile; reapply retains setter effects, while changed_only skips unchanged values."
     },
@@ -684,7 +684,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 2384
+        "line": 2385
       },
       "summary": "Preview, atomically apply, or explicitly roll back registered runtime settings through the existing transaction service."
     },
@@ -913,7 +913,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42204
+        "line": 42213
       },
       "summary": "Validate and apply the process-start system profile; reapply retains setter effects, while changed_only skips unchanged values."
     },
@@ -939,7 +939,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44020
+        "line": 44050
       },
       "summary": "Mark a policy-allowed suggestion approved for review only."
     },
@@ -976,7 +976,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45517
+        "line": 45547
       },
       "summary": "Submit the selected held commands once; preserve unstarted or uncertain items for inspection."
     },
@@ -1032,7 +1032,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44545
+        "line": 44575
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -1058,7 +1058,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42714
+        "line": 42723
       },
       "summary": "Arm a one-turn cheap live visual probe while keeping live mode off; default is gpt-5.4-mini unless nano/mini/model is supplied."
     },
@@ -1084,7 +1084,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42612
+        "line": 42621
       },
       "summary": "Arm a cheap Responses live-probe scaffold while keeping send/API/default migration disabled; default is gpt-5.4-mini unless nano/mini/model is supplied."
     },
@@ -1110,7 +1110,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42721
+        "line": 42730
       },
       "summary": "Arm a one-turn live visual probe while keeping live mode off; tier is inferred from the selected model."
     },
@@ -1136,7 +1136,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42588
+        "line": 42597
       },
       "summary": "Arm a Responses live-probe scaffold for a chosen model, metadata-only and no-send."
     },
@@ -1162,7 +1162,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42728
+        "line": 42737
       },
       "summary": "Arm a one-turn stronger-model visual comparison while keeping live mode off; default is gpt-5.4."
     },
@@ -1188,7 +1188,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43820
+        "line": 43850
       },
       "summary": "Record a metadata-only sub-agent work brief without spawning workers, writing parent history, inserting Pending Commands, or changing model context."
     },
@@ -1227,7 +1227,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39977
+        "line": 39986
       },
       "summary": "coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0\u20133; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources."
     },
@@ -1253,7 +1253,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45241
+        "line": 45271
       },
       "summary": "Temporarily unlock privileged external operator commands for the configured TTL."
     },
@@ -1279,9 +1279,48 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42773
+        "line": 42782
       },
       "summary": "Create missing metadata sidecars for a bounded newest-first set of existing screenshots without renaming files."
+    },
+    {
+      "aliases": [],
+      "binding_kind": "runtime",
+      "callable": true,
+      "category": "Other Commands",
+      "command": "BUDDY_SAY",
+      "contract": {
+        "argument_style": "positional",
+        "effects": "Offer only. No new window, unmute, arbitrary audio path or speech generation.",
+        "lock_key": "overlay",
+        "max_arguments": 2,
+        "min_arguments": 2,
+        "parameter_validation": "pre_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "type": "identifier"
+          },
+          {
+            "name": "emote_or_json",
+            "type": "buddy_speech"
+          }
+        ],
+        "result": {
+          "failure_policy": "Reject invalid batches before dispatch. Stop on failure.",
+          "protocol": "aurora_memory_command_result_v1",
+          "receipt_field": "memory_command_results",
+          "verification": "Offer or duplicate. Neither display nor playback is confirmed."
+        }
+      },
+      "handler": "buddy_say_command",
+      "signature": "BUDDY_SAY(id, emote_or_json)",
+      "signature_source": "reviewed_contract",
+      "source": {
+        "file": "aurora2.py",
+        "line": 42933
+      },
+      "summary": "Offer a Little Buddy speech bubble. Supply a named clip (hey, look, here, got_it, hmm, one_sec, oops, nice, done, your_turn) or a JSON object with text (up to 8192 characters) and/or emote. Use a fresh ID. The user controls pacing, listening and sound. Commands can be logged. Keep sensitive information out."
     },
     {
       "aliases": [],
@@ -1305,7 +1344,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42548
+        "line": 42557
       },
       "summary": "Build and log the offline token/cost/state posture without calling the Responses API."
     },
@@ -1331,7 +1370,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42512
+        "line": 42521
       },
       "summary": "Build and log the no-send Responses payload preview without calling the Responses API."
     },
@@ -1359,7 +1398,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45337
+        "line": 45367
       },
       "summary": "Cancel model and command work and release Aurora-owned inputs. Live stays unchanged; remote model work may still drain."
     },
@@ -1397,7 +1436,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45349
+        "line": 45379
       },
       "summary": "Operator-only: cancel active work only if the exact bounded task is still current. Same global work scope as Cancel work, including unscoped work; not task-isolated cancellation."
     },
@@ -1437,7 +1476,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39866
+        "line": 39875
       },
       "summary": "Durable mode only. Recovered input never auto-runs. Use fresh IDs/versions; active input requires Cancel work. Retry creates a fresh request; uncertain prior delivery needs allow_uncertain and idle model I/O."
     },
@@ -1451,14 +1490,14 @@
         "actor": "operator_only",
         "argument_style": "positional",
         "batch_policy": "Standalone controller command; no pending wrappers.",
-        "effects": "Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.",
+        "effects": "Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reads, temporary reviewers, approved result excerpts, edit proposals, bounded originals, recovery overview and confirmed owner inspection, context previews, reviewed reference copies, project shelves and a read-only console. No automatic wake/replay or general command execution.",
         "failure_stops_batch": true,
         "max_arguments": 1,
         "min_arguments": 1,
         "parameter_validation": "pre_dispatch",
         "parameters": [
           {
-            "guidance": "status first; all later actions bind runtime session and exact selected owner. Actions: status, open, close, list, create, preferences, save_preferences, inspect_preferences_save, plan, enqueue, inputs, history, read_original, run, cancel_input, retry_input, cancel_run, context, context_shelf, preview_context, read_context_preview, context_request_evidence, save_context, inspect_context_save, enqueue_context, enqueue_reader, run_reader, reader_status, prepare_workspace, enqueue_workspace, run_workspace, workspace_status, prepare_edit, enqueue_edit, run_edit, edit_status, preview_edit, read_edit_preview, discard_edit_preview, apply_edit, edit_application_status, sync_edit_application, browse_workspace, discover_workspace, responses, reset_responses, console_open, console_state, console_request, console_result, console_request_status, console_close",
+            "guidance": "status first; all later actions bind runtime session and exact selected owner. Actions: status, open, close, list, create, preview_reviewer, create_reviewer, reviewers, reviewer_status, sync_reviewer, run_reviewer, stop_reviewer, requeue_reviewer, close_reviewer, read_reviewer_result, preview_reviewer_handoff, save_reviewer_handoff, inspect_reviewer_handoff, preferences, save_preferences, inspect_preferences_save, plan, enqueue, inputs, history, recovery_overview, open_recovery_target, read_original, run, cancel_input, retry_input, cancel_run, context, context_shelf, preview_context, read_context_preview, context_request_evidence, project_chats, project_shelves, project_sources, read_project_source, preview_project_shelf, save_project_shelf, inspect_project_shelf_save, project_shelf, read_project_reference, preview_project_copy, apply_project_copy, inspect_project_copy, shared_references, read_shared_reference, preview_context_copy, apply_context_copy, inspect_context_copy, save_context, inspect_context_save, enqueue_context, enqueue_reader, run_reader, reader_status, prepare_workspace, enqueue_workspace, run_workspace, workspace_status, prepare_edit, enqueue_edit, run_edit, edit_status, preview_edit, read_edit_preview, discard_edit_preview, apply_edit, edit_application_status, sync_edit_application, browse_workspace, discover_workspace, responses, reset_responses, console_open, console_state, console_request, console_result, console_request_status, console_close",
             "max_bytes": 32768,
             "name": "request_json_base64url",
             "required": true,
@@ -1476,9 +1515,9 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39620
+        "line": 39629
       },
-      "summary": "Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution."
+      "summary": "Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reads, temporary reviewers, approved result excerpts, edit proposals, bounded originals, recovery overview and confirmed owner inspection, context previews, reviewed reference copies, project shelves and a read-only console. No automatic wake/replay or general command execution."
     },
     {
       "aliases": [],
@@ -1503,7 +1542,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46205
+        "line": 46235
       },
       "summary": "RETRIEVE_HANDOFF([filename]) imports a local continuity brief; omitted filename searches yesterday. CHECK_PREVIOUS_HANDOFF() keeps its no-file no-op. UTF-8 and host-encoded legacy files are supported. Legacy prefix duplicate suppression and explicit-import behavior independent of automatic storage gates remain. Recency and decay policies still apply."
     },
@@ -1530,7 +1569,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46165
+        "line": 46195
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1565,7 +1604,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46162
+        "line": 46192
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1643,7 +1682,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44401
+        "line": 44431
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -1721,7 +1760,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44458
+        "line": 44488
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -1748,7 +1787,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46181
+        "line": 46211
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1775,7 +1814,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46173
+        "line": 46203
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1807,7 +1846,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42187
+        "line": 42196
       },
       "summary": "Clear the queued one-turn override, retaining normal session policy. Works while setting locks are enabled."
     },
@@ -1834,7 +1873,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46169
+        "line": 46199
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1880,7 +1919,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46159
+        "line": 46189
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -1906,7 +1945,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45214
+        "line": 45244
       },
       "summary": "Clear the configured external-operator passcode."
     },
@@ -1945,7 +1984,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45522
+        "line": 45552
       },
       "summary": "Drop matching held/uncertain items without execution; an empty match changes nothing."
     },
@@ -1984,7 +2023,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45522
+        "line": 45552
       },
       "summary": "Drop matching held/uncertain items without execution; an empty match changes nothing."
     },
@@ -2011,7 +2050,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46177
+        "line": 46207
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -2037,7 +2076,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46185
+        "line": 46215
       },
       "summary": "Clear recent-context memory."
     },
@@ -2063,7 +2102,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42636
+        "line": 42645
       },
       "summary": "Clear the Responses live-probe scaffold while keeping chat/completions as the fallback."
     },
@@ -2089,7 +2128,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46190
+        "line": 46220
       },
       "summary": "Clear route state, route intent, local path, blockers, and recent movement results."
     },
@@ -2115,7 +2154,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41324
+        "line": 41333
       },
       "summary": "Ask the control panel to close the floating chat strip and its attached history pane."
     },
@@ -2154,7 +2193,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39977
+        "line": 39986
       },
       "summary": "coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0\u20133; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources."
     },
@@ -2204,7 +2243,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39890
+        "line": 39899
       },
       "summary": "Durable mode only. Keeps newest eligible records by admission order, not date. At most 100 removals. Operator-only apply requires a fresh whole-store preview version and discard_text. Pending/failed/uncertain records stay. No log erasure or undo; no automatic eviction of deduplication hashes."
     },
@@ -2241,7 +2280,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46123
+        "line": 46153
       },
       "summary": "Complete the exact recursive goal ID; a missing ID fails, repeated completion is unchanged."
     },
@@ -2278,7 +2317,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39987
+        "line": 39996
       },
       "summary": "coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0\u20133; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources."
     },
@@ -2311,7 +2350,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46233
+        "line": 46263
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -2338,7 +2377,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46239
+        "line": 46269
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -2389,7 +2428,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45761
+        "line": 45791
       },
       "summary": "Build a read-only preservation draft from complete explicit retain/remove and include/omit choices. Use fresh PREVIEW_HORIZON_REFRESH identities and snapshot; acknowledge its conflict reasons. No memory writes, new IDs, draft cache or Apply. The runtime owns source/metadata; text equality is not task identity."
     },
@@ -2417,7 +2456,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44170
+        "line": 44200
       },
       "summary": "Log and display a no-exec dry-run proving which review links satisfy the future insertion contract while leaving the executable Pending queue unchanged."
     },
@@ -2462,7 +2501,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45836
+        "line": 45866
       },
       "summary": "Replace exactly one existing entry's text using fresh entry/version. Preserve its ID, explicit goal link, position and neighbors; change increments revision. Quote commas; semicolons inside quoted text stay literal. Empty text, stale or reloaded tokens reject. No automatic deletion, goal completion or dispatch. Legacy bulk replacement remains available."
     },
@@ -2496,7 +2535,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46227
+        "line": 46257
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -2524,7 +2563,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42992
+        "line": 43022
       },
       "summary": "Alias for REF(...) when a more explicit command name reads better."
     },
@@ -2604,7 +2643,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39590
+        "line": 39599
       },
       "summary": "Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission."
     },
@@ -2726,7 +2765,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45409
+        "line": 45439
       },
       "summary": "Set runtime.action to gb. Uses the same runtime setting lock and observed readback."
     },
@@ -2752,7 +2791,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46153
+        "line": 46183
       },
       "summary": "Display this help message."
     },
@@ -2778,7 +2817,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46419
+        "line": 46449
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -2804,7 +2843,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46413
+        "line": 46443
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -2830,7 +2869,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46425
+        "line": 46455
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -2856,7 +2895,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46407
+        "line": 46437
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -2890,7 +2929,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45558
+        "line": 45588
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -2918,7 +2957,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44177
+        "line": 44207
       },
       "summary": "Insert a contract-ready sub-agent suggestion into the held Pending queue only after exact dry-run confirmation; it still requires APPROVE_PENDING before execution."
     },
@@ -2946,7 +2985,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44177
+        "line": 44207
       },
       "summary": "Insert a contract-ready sub-agent suggestion into the held Pending queue only after exact dry-run confirmation; it still requires APPROVE_PENDING before execution."
     },
@@ -2982,7 +3021,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42126
+        "line": 42135
       },
       "summary": "Hold a validated command/batch using the chosen normal, insert or replace mode."
     },
@@ -3019,7 +3058,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39858
+        "line": 39867
       },
       "summary": "Requires an already-open durable owner; never opens or repairs it. Default32, max64 entries per directory. Two-second cooperative scan budget, no recursion or object-body reads. Reports active capacity, declared references, observed sizes, partial coverage and files not listed by the initial snapshot. Older originals can be historical evidence. Metadata is not digest verification, free disk space, an activation preview or deletion permission; no replay and no automatic scans."
     },
@@ -3045,7 +3084,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45318
+        "line": 45348
       },
       "summary": "Open the Aurora control panel window."
     },
@@ -3073,7 +3112,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44110
+        "line": 44140
       },
       "summary": "Link a task packet to a suggestion as review provenance while keeping the Pending gate closed."
     },
@@ -3101,7 +3140,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44110
+        "line": 44140
       },
       "summary": "Link a task packet to a suggestion as review provenance while keeping the Pending gate closed."
     },
@@ -3146,7 +3185,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45832
+        "line": 45862
       },
       "summary": "Use fresh entry/version and goal_uid readbacks. Reject stale tokens/missing targets. Bulk list replacement invalidates affected links; versioned saves retain links, legacy saves omit them."
     },
@@ -3172,7 +3211,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44914
+        "line": 44944
       },
       "summary": "Display the mirrored Aurora command catalog at the requested verbosity."
     },
@@ -3207,7 +3246,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44656
+        "line": 44686
       },
       "summary": "Existing episodic snapshot write/list/lexical-search behavior with complete argument admission and correlated receipts; no inferred persistence or rollback guarantee."
     },
@@ -3252,7 +3291,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45685
+        "line": 45715
       },
       "summary": "Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only."
     },
@@ -3287,7 +3326,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46132
+        "line": 46162
       },
       "summary": "Save a validated recursive task snapshot atomically, or validate and restore a complete snapshot. Does not undo live actions."
     },
@@ -3313,7 +3352,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45257
+        "line": 45287
       },
       "summary": "Clear the current external-operator authorization immediately."
     },
@@ -3468,7 +3507,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45263
+        "line": 45293
       },
       "summary": "Read locks when omitted; otherwise enable or disable the named runtime setting lock. Settings values are unchanged."
     },
@@ -3494,7 +3533,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45302
+        "line": 45332
       },
       "summary": "Open the ChatGPT/Codex OAuth sign-in helper in a new window."
     },
@@ -3520,7 +3559,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44930
+        "line": 44960
       },
       "summary": "Look up one command from the mirrored Aurora command catalog."
     },
@@ -3548,7 +3587,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44085
+        "line": 44115
       },
       "summary": "Link a staged suggestion to a Context Mark provenance row without prompt inclusion or execution."
     },
@@ -3576,7 +3615,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44085
+        "line": 44115
       },
       "summary": "Link a staged suggestion to a Context Mark provenance row without prompt inclusion or execution."
     },
@@ -3702,7 +3741,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44312
+        "line": 44342
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -3828,7 +3867,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44430
+        "line": 44460
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -3954,7 +3993,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44374
+        "line": 44404
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -4080,7 +4119,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44343
+        "line": 44373
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -4332,7 +4371,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44779
+        "line": 44809
       },
       "summary": "Validate the complete query before batch execution, then recheck with runtime defaults. argument_policy=legacy preserves old clamps/fallbacks; strict rejects invalid legacy numeric/enum fields. Hard filters, option names, Boolean/date syntax and new options always validate. May call embeddings and update cache/feedback/results; no automatic memory promotion."
     },
@@ -4358,7 +4397,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44234
+        "line": 44264
       },
       "summary": "Modify registry metadata only."
     },
@@ -4480,7 +4519,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45429
+        "line": 45459
       },
       "summary": "Set runtime.action to none. Uses the same runtime setting lock and observed readback."
     },
@@ -4531,7 +4570,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41863
+        "line": 41872
       },
       "summary": "Standalone, opt-in observation only; at most 12 fresh captures. Requires request-only capture, verified geometry/provenance and the exact latest frame. No input or permission changes."
     },
@@ -4590,7 +4629,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41858
+        "line": 41867
       },
       "summary": "Standalone, opt-in observation only; at most 12 fresh captures. Requires request-only capture, verified geometry/provenance and the exact latest frame. No input or permission changes. Quiet mode waits for equal consecutive fresh sampled fingerprints spanning the requested window; baseline age does not count."
     },
@@ -4616,7 +4655,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41315
+        "line": 41324
       },
       "summary": "Ask the control panel to open the floating always-on-top chat strip."
     },
@@ -4654,7 +4693,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42130
+        "line": 42139
       },
       "summary": "Hold a validated command/batch using the chosen normal, insert or replace mode."
     },
@@ -4688,7 +4727,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45561
+        "line": 45591
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -4736,7 +4775,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45673
+        "line": 45703
       },
       "summary": "Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only."
     },
@@ -4784,7 +4823,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45735
+        "line": 45765
       },
       "summary": "Preview current-writer classes and capped incoming hierarchy; show keep/refresh counts, unknowns, overlap and cap pressure. No mutation, lazy identity creation or apply handle. Page up to 200 current/incoming rows; text previews max 1000 characters. Whole-source hashes and text equality do not establish per-task identity."
     },
@@ -4824,7 +4863,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39894
+        "line": 39903
       },
       "summary": "Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window, or current-session evidence that the queue owner exited before model dispatch and could not save abandonment. Owner-release evidence expires on restart/state change and marks not_sent only; missing receipts alone are insufficient. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved."
     },
@@ -4859,7 +4898,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39878
+        "line": 39887
       },
       "summary": "Durable mode only. Default 1000, maximum 10000 compacted identities, sorted by identity hash. Reports exact candidate byte digest/size and source version; no full text, files, eviction, migration or replay. Savings are hypothetical; this preview supplies no apply handle. Use PREVIEW_INPUT_RECOVERY_ARCHIVE_ACTIVATION with verified support for the separate activation workflow."
     },
@@ -4896,7 +4935,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39882
+        "line": 39891
       },
       "summary": "Durable recovery and verified archive support required. Preview default 1000, maximum 10000 identities. Apply is operator-only, execution-unlocked, paused with empty queue and no active model/delivery work. Requires fresh preview version and activate_v3. Preserves original bytes; atomically commits reference and reduced index. Configure verified support for subsequent launches. No automatic replay, downgrade or original restoration."
     },
@@ -4936,7 +4975,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39874
+        "line": 39883
       },
       "summary": "Durable mode only. Keeps newest eligible records by admission order, not date. At most 100 removals. Operator-only apply requires a fresh whole-store preview version and discard_text. Pending/failed/uncertain records stay. No log erasure or undo; no automatic eviction of deduplication hashes."
     },
@@ -4976,7 +5015,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 2380
+        "line": 2381
       },
       "summary": "Preview, atomically apply, or explicitly roll back registered runtime settings through the existing transaction service."
     },
@@ -5044,7 +5083,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44805
+        "line": 44835
       },
       "summary": "Copy a legacy preview item, or exact full retained summary when a handle is supplied, into live memory; no state rewind."
     },
@@ -5120,7 +5159,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39595
+        "line": 39604
       },
       "summary": "Explicitly freeze one exact retained message, optionally with its closed response-command ledger, then publish typed Description/Summary/preferred_view/files/sections or comment/tags/keywords metadata. Original content, roles, protection, request projection and execution are unchanged. Use message scope for older/untracked messages; this never proves task success. Publication IDs are durable idempotency keys, not automatic retry permission."
     },
@@ -5251,7 +5290,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38370
+        "line": 38379
       },
       "summary": "Click at optional coordinates; omitted or null coordinates use the current position."
     },
@@ -5380,7 +5419,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38377
+        "line": 38386
       },
       "summary": "Double-click at optional coordinates using the selected mouse button."
     },
@@ -5513,7 +5552,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38288
+        "line": 38297
       },
       "summary": "Drag to desktop coordinates with the selected mouse button."
     },
@@ -5623,7 +5662,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38434
+        "line": 38443
       },
       "summary": "Focus a matching window, or the configured emulator title when omitted; failure blocks later batch actions."
     },
@@ -5741,7 +5780,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38479
+        "line": 38488
       },
       "summary": "Hold a key; omit duration for an indefinite hold requiring an explicit release."
     },
@@ -5878,7 +5917,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38384
+        "line": 38393
       },
       "summary": "Hold a mouse button for a finite duration, releasing on completion or cancellation."
     },
@@ -5988,7 +6027,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38326
+        "line": 38335
       },
       "summary": "Press a complete chord; every key must be valid before any key is sent."
     },
@@ -6119,7 +6158,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38370
+        "line": 38379
       },
       "summary": "Click at optional coordinates; omitted or null coordinates use the current position."
     },
@@ -6239,7 +6278,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38278
+        "line": 38287
       },
       "summary": "Move the pointer to desktop coordinates; negative coordinates support other monitors."
     },
@@ -6354,7 +6393,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38508
+        "line": 38517
       },
       "summary": "Hold a game direction using the existing tile-duration calibration; game-specific accuracy is not guaranteed."
     },
@@ -6464,7 +6503,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38350
+        "line": 38359
       },
       "summary": "Hold all listed keys until explicitly released."
     },
@@ -6574,7 +6613,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38344
+        "line": 38353
       },
       "summary": "Press every listed key in order; invalid keys reject the whole request."
     },
@@ -6684,7 +6723,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38363
+        "line": 38372
       },
       "summary": "Release every listed desktop key."
     },
@@ -6808,7 +6847,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38451
+        "line": 38460
       },
       "summary": "Press one key a positive integer number of times, with an optional interval."
     },
@@ -6927,7 +6966,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38312
+        "line": 38321
       },
       "summary": "Release a key using its owned route; optional current explicitly uses the current mapping."
     },
@@ -7036,7 +7075,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38393
+        "line": 38402
       },
       "summary": "Save a desktop screenshot at the supplied path or screenshot.png."
     },
@@ -7144,7 +7183,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38306
+        "line": 38315
       },
       "summary": "Scroll downward by signed units; negative units reverse direction."
     },
@@ -7252,7 +7291,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38300
+        "line": 38309
       },
       "summary": "Scroll upward by signed units; negative units reverse direction."
     },
@@ -7367,7 +7406,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 38338
+        "line": 38347
       },
       "summary": "Type text supported by the active PyAutoGUI character set, with an optional interval."
     },
@@ -7489,7 +7528,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45419
+        "line": 45449
       },
       "summary": "Set runtime.action to pyag. Uses the same runtime setting lock and observed readback."
     },
@@ -7515,7 +7554,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42735
+        "line": 42744
       },
       "summary": "Queue the bounded probe prompt while live mode is off. Turning live on afterward can spend one visual model turn."
     },
@@ -7551,7 +7590,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42122
+        "line": 42131
       },
       "summary": "Hold a validated command/batch using the chosen normal, insert or replace mode."
     },
@@ -7586,7 +7625,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39615
+        "line": 39624
       },
       "summary": "Operator-only saved command-result inspection, storage and explicit current-task adoption; no inference wake or replay."
     },
@@ -7642,7 +7681,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39635
+        "line": 39644
       },
       "summary": "Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work."
     },
@@ -7712,7 +7751,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39610
+        "line": 39619
       },
       "summary": "Inspect one exact retained message ID to obtain its field-read revision, then read one field at that revision. Fields: original, description (alias details_short), summary, preferred_view, files, sections, comment, tags, keywords. Text pages use Unicode characters; list fields use list entries. Missing metadata stays absent. Not full-turn reconstruction, publication, search or context replacement. One command per batch; no referenced target is opened."
     },
@@ -7779,7 +7818,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39640
+        "line": 39649
       },
       "summary": "Read an exact bounded saved portion from the operator-selected navigation source. Requires context.selected_source_reads=selected and active selected navigation. Text uses Unicode [start,end); archive events use inclusive sequence bounds. One command per batch; returns reference data through existing readback controls, never attaches or executes it."
     },
@@ -8031,7 +8070,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44779
+        "line": 44809
       },
       "summary": "Validate the complete query before batch execution, then recheck with runtime defaults. argument_policy=legacy preserves old clamps/fallbacks; strict rejects invalid legacy numeric/enum fields. Hard filters, option names, Boolean/date syntax and new options always validate. May call embeddings and update cache/feedback/results; no automatic memory promotion."
     },
@@ -8057,7 +8096,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46209
+        "line": 46239
       },
       "summary": "Display yesterday's handoff summary and the init profile for review."
     },
@@ -8102,7 +8141,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39898
+        "line": 39907
       },
       "summary": "Durable mode only. Exact current attempt and turn; complete local receipt chain within a bounded log window, or current-session evidence that the queue owner exited before model dispatch and could not save abandonment. Owner-release evidence expires on restart/state change and marks not_sent only; missing receipts alone are insufficient. Operator-only apply requires paused inference, idle model I/O, execution unlocked and unchanged entry/evidence. Never sends input, restores context, executes actions or confirms remote cancellation. Missing/conflicting evidence stays unresolved."
     },
@@ -8128,7 +8167,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42741
+        "line": 42750
       },
       "summary": "Record the latest post-arm model-turn diagnostics against the live visual probe contract."
     },
@@ -8156,7 +8195,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42992
+        "line": 43022
       },
       "summary": "Shorthand reference lookup; exact pack names expand to SHOW_REFERENCE_PACK(...), otherwise SEARCH_REFERENCE_PACK(...)."
     },
@@ -8193,7 +8232,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39982
+        "line": 39991
       },
       "summary": "coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0\u20133; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources."
     },
@@ -8221,7 +8260,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42702
+        "line": 42711
       },
       "summary": "Run the Window 11 offline harness rehearsal without model calls or desktop/game actions; records checks for live/action/next-turn/image/count/setup posture."
     },
@@ -8247,7 +8286,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44041
+        "line": 44071
       },
       "summary": "Mark a suggestion rejected for review only."
     },
@@ -8303,7 +8342,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44572
+        "line": 44602
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -8331,7 +8370,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45382
+        "line": 45412
       },
       "summary": "Cancel active/queued command batches and release Aurora-owned inputs. Model work and Live stay unchanged."
     },
@@ -8357,7 +8396,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42902
+        "line": 42911
       },
       "summary": "Remove a custom model from the Aurora catalog."
     },
@@ -8395,7 +8434,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42130
+        "line": 42139
       },
       "summary": "Hold a validated command/batch using the chosen normal, insert or replace mode."
     },
@@ -8449,7 +8488,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40119
+        "line": 40128
       },
       "summary": "Declare done, wait, approval or error for the current opted-in task and stop automatic continuation. This is not verified success, approval, cancellation or rollback."
     },
@@ -8477,7 +8516,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41823
+        "line": 41832
       },
       "summary": "Request a one-off screenshot capture without changing the normal timer heartbeat or reordering pending commands."
     },
@@ -8603,7 +8642,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44484
+        "line": 44514
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -8631,7 +8670,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41823
+        "line": 41832
       },
       "summary": "Request a one-off screenshot capture without changing the normal timer heartbeat or reordering pending commands."
     },
@@ -8659,7 +8698,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 39238
+        "line": 39247
       },
       "summary": "Explicitly start a fresh Responses chain after inspecting status; clears local continuation identity, never replays a failed request."
     },
@@ -8909,7 +8948,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44664
+        "line": 44694
       },
       "summary": "Validate the complete query before batch execution, then recheck with runtime defaults. argument_policy=legacy preserves old clamps/fallbacks; strict rejects invalid legacy numeric/enum fields. Hard filters, option names, Boolean/date syntax and new options always validate. May call embeddings and update cache/feedback/results; no automatic memory promotion."
     },
@@ -8943,7 +8982,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46201
+        "line": 46231
       },
       "summary": "RETRIEVE_HANDOFF([filename]) imports a local continuity brief; omitted filename searches yesterday. CHECK_PREVIOUS_HANDOFF() keeps its no-file no-op. UTF-8 and host-encoded legacy files are supported. Legacy prefix duplicate suppression and explicit-import behavior independent of automatic storage gates remain. Recency and decay policies still apply."
     },
@@ -8971,7 +9010,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39965
+        "line": 39974
       },
       "summary": "Operator-only retry of the exact unconfirmed recording batch. No action replay or automatic history deletion."
     },
@@ -9016,7 +9055,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39870
+        "line": 39879
       },
       "summary": "Durable mode only. Recovered input never auto-runs. Use fresh IDs/versions; active input requires Cancel work. Retry creates a fresh request; uncertain prior delivery needs allow_uncertain and idle model I/O."
     },
@@ -9056,7 +9095,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 2388
+        "line": 2389
       },
       "summary": "Preview, atomically apply, or explicitly roll back registered runtime settings through the existing transaction service."
     },
@@ -9082,7 +9121,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43526
+        "line": 43556
       },
       "summary": "Build and log the Window 20 metadata-first sub-agent helper closure/readiness checklist."
     },
@@ -9110,7 +9149,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44170
+        "line": 44200
       },
       "summary": "Log and display a no-exec dry-run proving which review links satisfy the future insertion contract while leaving the executable Pending queue unchanged."
     },
@@ -9136,7 +9175,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43597
+        "line": 43627
       },
       "summary": "Build and log the Window 21 companion contract closure/readiness checklist."
     },
@@ -9175,7 +9214,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39630
+        "line": 39639
       },
       "summary": "Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work."
     },
@@ -9203,7 +9242,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42702
+        "line": 42711
       },
       "summary": "Run the Window 11 offline harness rehearsal without model calls or desktop/game actions; records checks for live/action/next-turn/image/count/setup posture."
     },
@@ -9229,7 +9268,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43484
+        "line": 43514
       },
       "summary": "Build and log the Window 19 Prompt Inclusion closure/readiness checklist after activation proof."
     },
@@ -9255,7 +9294,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43248
+        "line": 43278
       },
       "summary": "Create temporary approved Prompt Pin/drop metadata, build the no-send preview, clear the temporary marks, and report non-empty diff/rollback proof without changing prompt packing."
     },
@@ -9281,7 +9320,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42661
+        "line": 42670
       },
       "summary": "Build and log the closure/fallback readiness checklist without calling the Responses API."
     },
@@ -9315,7 +9354,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46236
+        "line": 46266
       },
       "summary": "CLEAR/CLEAR_NONPIN retain Init/Pinned/Handoff; CLEAR_NOPIN% removes a percentage of unprotected positions (random default, optional oldest/newest). CLEAR% keeps a total recency budget with protected priority and may remove protected rows. EDIT_MSGS changes first timestamp match per pair; DELETE_MSG removes all matches."
     },
@@ -9341,7 +9380,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46251
+        "line": 46281
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -9367,7 +9406,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46195
+        "line": 46225
       },
       "summary": "Save a structured handoff snapshot to the logging folder or a provided path."
     },
@@ -9407,7 +9446,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45681
+        "line": 45711
       },
       "summary": "Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only."
     },
@@ -9625,7 +9664,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42196
+        "line": 42205
       },
       "summary": "Atomically save current profile settings, retaining unknown fields in a valid existing file."
     },
@@ -9651,7 +9690,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46242
+        "line": 46272
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -9686,7 +9725,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46129
+        "line": 46159
       },
       "summary": "Save a validated recursive task snapshot atomically, or validate and restore a complete snapshot. Does not undo live actions."
     },
@@ -9770,7 +9809,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39605
+        "line": 39614
       },
       "summary": "Search historical message metadata in one operator-selected archive segment/version and inclusive event range. Requires the existing context.selected_source_reads=selected gate and selected archive navigation. Explicit recorded_revision/ever_observed/at_removal semantics; no current-state claims, body search, source expansion or attachment. One command per batch."
     },
@@ -9796,7 +9835,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44979
+        "line": 45009
       },
       "summary": "Search the mirrored Aurora command catalog by topic, summary, handler, or signature text."
     },
@@ -9836,7 +9875,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44660
+        "line": 44690
       },
       "summary": "Existing episodic snapshot write/list/lexical-search behavior with complete argument admission and correlated receipts; no inferred persistence or rollback guarantee."
     },
@@ -9862,7 +9901,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42815
+        "line": 42824
       },
       "summary": "Search image sidecars by caption, OCR text, tags, capture reason, image id, and path."
     },
@@ -9929,7 +9968,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39600
+        "line": 39609
       },
       "summary": "Search retained messages by literal case-insensitive text in original/description/summary. Matching is independent of preferred/original/description/summary display. Optional roles and message_ids filters; empty query lists filtered rows. Exact IDs/revisions permit READ_MESSAGE_CARD expansion. Offset pages require expected_version and source_rows. Not historical, semantic, wildcard, Boolean or full-turn search. One command per batch; no context replacement."
     },
@@ -9955,7 +9994,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44853
+        "line": 44883
       },
       "summary": "Search the mirrored runtime/control-panel symbol indexes and generated maps."
     },
@@ -9981,7 +10020,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42951
+        "line": 42981
       },
       "summary": "Search the mirrored Aurora reference packs by topic text."
     },
@@ -10121,7 +10160,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45396
+        "line": 45426
       },
       "summary": "Set runtime.action, or omit value to read it. Controller family available to Aurora for approved actions."
     },
@@ -10170,7 +10209,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42394
+        "line": 42403
       },
       "summary": "Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -10219,7 +10258,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42390
+        "line": 42399
       },
       "summary": "Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -10245,7 +10284,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43987
+        "line": 44017
       },
       "summary": "Append review-state metadata without Pending Command insertion or execution."
     },
@@ -10271,7 +10310,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43867
+        "line": 43897
       },
       "summary": "Append review/status metadata for a sub-agent task packet without execution or prompt inclusion."
     },
@@ -10297,7 +10336,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42406
+        "line": 42415
       },
       "summary": "Explicitly set always-mode and hide_input together."
     },
@@ -10426,7 +10465,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39488
+        "line": 39497
       },
       "summary": "Set runtime.assistant_policy, or omit value to read it. Task flow admits discovery, enabled capture requests, one-turn plans, bounded GB overworld movement and battle menu steps in Auto. Legacy keeps previous review decisions."
     },
@@ -10557,7 +10596,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45289
+        "line": 45319
       },
       "summary": "Set auth.mode, or omit value to read it. Credential route Aurora will resolve before a model request."
     },
@@ -10601,7 +10640,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41638
+        "line": 41647
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -10645,7 +10684,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42322
+        "line": 42331
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -10671,7 +10710,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41546
+        "line": 41555
       },
       "summary": "Set battle reasoning effort."
     },
@@ -10697,7 +10736,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41598
+        "line": 41607
       },
       "summary": "Set verbosity for battle turns."
     },
@@ -10827,7 +10866,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40462
+        "line": 40471
       },
       "summary": "Set capture.command_policy, or omit value to read it. Legacy requests captures immediately; batch_end shares one post-batch observation. batch_end_explicit additionally uses only the requested delay for proven capture-only batches."
     },
@@ -10956,7 +10995,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40486
+        "line": 40495
       },
       "summary": "Set capture.geometry_policy, or omit value to read it. Verified captures an explicit physical rectangle; legacy keeps startup scaling and default desktop grabs."
     },
@@ -11085,7 +11124,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40441
+        "line": 40450
       },
       "summary": "Set capture.mode, or omit value to read it. Heartbeat captures periodically; request_only captures only when the demand service has a due request."
     },
@@ -11214,7 +11253,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40471
+        "line": 40480
       },
       "summary": "Set capture.provenance_policy, or omit value to read it. Verified requires pixels acquired after the action settle boundary; legacy retains counter/clock freshness checks."
     },
@@ -11340,7 +11379,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40546
+        "line": 40555
       },
       "summary": "Set capture.request_max_attempts, or omit value to read it. Maximum acquisition attempts for one request; zero preserves unlimited retries. Legacy drawing recapture shares its parent's attempt."
     },
@@ -11467,7 +11506,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40531
+        "line": 40540
       },
       "summary": "Set capture.request_timeout_seconds, or omit value to read it. Total monotonic deadline from request admission through settle, acquisition, drawing and publication. Zero preserves unlimited waiting."
     },
@@ -11596,7 +11635,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40516
+        "line": 40525
       },
       "summary": "Set capture.resize_policy, or omit value to read it. Stretch keeps the legacy canvas; fit preserves proportions within that canvas without padding. Verified geometry only."
     },
@@ -11728,7 +11767,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40501
+        "line": 40510
       },
       "summary": "Set capture.target, or omit value to read it. Choose primary monitor, virtual desktop, foreground window or its client area for verified geometry."
     },
@@ -11854,7 +11893,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39555
+        "line": 39564
       },
       "summary": "Set context.card_projection, or omit value to read it. History preset or exact Description/Summary selection; Hybrid is the new-session default; off keeps originals."
     },
@@ -11880,7 +11919,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41396
+        "line": 41405
       },
       "summary": "Set the attached history window size."
     },
@@ -11906,7 +11945,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41352
+        "line": 41361
       },
       "summary": "Set chat-head window opacity between 0.25 and 1.0."
     },
@@ -11932,7 +11971,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41415
+        "line": 41424
       },
       "summary": "Control the send animation style used by the floating chat strip input."
     },
@@ -11958,7 +11997,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41432
+        "line": 41441
       },
       "summary": "Set the floating chat strip send animation duration."
     },
@@ -11984,7 +12023,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41377
+        "line": 41386
       },
       "summary": "Set the strip window size."
     },
@@ -12028,7 +12067,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41365
+        "line": 41374
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -12054,7 +12093,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42301
+        "line": 42310
       },
       "summary": "Toggle compact [CHATLOG] console echo output."
     },
@@ -12080,7 +12119,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41927
+        "line": 41936
       },
       "summary": "Set how many turns ahead Aurora sketches likely command candidates; this does not approve commands."
     },
@@ -12106,7 +12145,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41914
+        "line": 41923
       },
       "summary": "Set how many recent turns of command drip history remain on hand. Recommended normal range: 3-7."
     },
@@ -12150,7 +12189,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42035
+        "line": 42044
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -12194,7 +12233,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42019
+        "line": 42028
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -12321,7 +12360,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39645
+        "line": 39654
       },
       "summary": "Set context.compaction_advisory_percent, or omit value to read it. Optional advisory against declared capacity minus reserved output. Zero disables the advisory."
     },
@@ -12451,7 +12490,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40213
+        "line": 40222
       },
       "summary": "Set goals.completed_projection, or omit value to read it. Legacy hides hints; annotate reviews exact text matches; linked shows explicit entry-to-goal status (including missing targets). Completion history is declared, not verified. No plans are deleted or executed."
     },
@@ -12580,7 +12619,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39539
+        "line": 39548
       },
       "summary": "Set context.accounting, or omit value to read it. Observe frozen assembled/wire inputs and provider usage without changing requests or history."
     },
@@ -12675,7 +12714,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44518
+        "line": 44548
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -12801,7 +12840,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39547
+        "line": 39556
       },
       "summary": "Set context.model_limits, or omit value to read it. JSON mapping exact model IDs to context_tokens and optional output_reserve. Empty means unknown."
     },
@@ -12827,7 +12866,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41572
+        "line": 41581
       },
       "summary": "Set reasoning effort for critique/self-review turns."
     },
@@ -12853,7 +12892,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41663
+        "line": 41672
       },
       "summary": "Set how often Aurora performs a deeper critique/self-review turn."
     },
@@ -12879,7 +12918,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41611
+        "line": 41620
       },
       "summary": "Set verbosity for critique/self-review turns."
     },
@@ -12905,7 +12944,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45049
+        "line": 45079
       },
       "summary": "Toggle the near-cursor XY label."
     },
@@ -13040,7 +13079,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41803
+        "line": 41812
       },
       "summary": "Set capture.demand_enabled, or omit value to read it. Whether commands and explicit requests may ask the capture service for a fresh frame."
     },
@@ -13066,7 +13105,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43068
+        "line": 43098
       },
       "summary": "Choose lexical-only retrieval, lexical fallback, or embedding-required retrieval."
     },
@@ -13092,7 +13131,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43160
+        "line": 43190
       },
       "summary": "Set which OpenAI embedding model episodic retrieval should use."
     },
@@ -13136,7 +13175,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 43015
+        "line": 43045
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -13162,7 +13201,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43027
+        "line": 43057
       },
       "summary": "Set the periodic episodic snapshot interval. Minimum 60 seconds."
     },
@@ -13206,7 +13245,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 43042
+        "line": 43072
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -13250,7 +13289,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 43055
+        "line": 43085
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -13276,7 +13315,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43092
+        "line": 43122
       },
       "summary": "Bound automatic episodic retrieval injection to higher-attention planning turns."
     },
@@ -13302,7 +13341,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43139
+        "line": 43169
       },
       "summary": "Set the minimum turn gap before bounded planning retrieval may run again. Range 0-12."
     },
@@ -13328,7 +13367,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43120
+        "line": 43150
       },
       "summary": "Set how many episodic memories bounded planning turns may inject. Range 1-4."
     },
@@ -13463,7 +13502,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45439
+        "line": 45469
       },
       "summary": "Set runtime.execution, or omit value to read it. Approval and execution posture for commands proposed by the model."
     },
@@ -13592,7 +13631,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39954
+        "line": 39963
       },
       "summary": "Set execution.recording, or omit value to read it. Request bounded metadata recording at controller boundaries. Off closes and drains the current session; errors require explicit retry."
     },
@@ -13719,7 +13758,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40380
+        "line": 40389
       },
       "summary": "Set goals.extra_long_capacity, or omit value to read it. Maximum rows admitted by growth; reducing this never evicts existing rows."
     },
@@ -13848,7 +13887,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40420
+        "line": 40429
       },
       "summary": "Set game.scene_policy, or omit value to read it. Evidence uses fresh model observation/scene sections with token boundaries and conflict checks. Legacy retains mixed-context substring inference."
     },
@@ -13977,7 +14016,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41284
+        "line": 41293
       },
       "summary": "Set game.profile, or omit value to read it. Gameplay assumptions, prompts, controls, and save-state guidance."
     },
@@ -14106,7 +14145,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40426
+        "line": 40435
       },
       "summary": "Set goals.save_format, or omit value to read it. Versioned saves retain optional horizon identities/links in v2, or use v1 without them. Legacy preserves the old task shape and explicitly omits identity metadata. Both use recursive IDs, validation and atomic replacement."
     },
@@ -14235,7 +14274,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40402
+        "line": 40411
       },
       "summary": "Set goals.hierarchy_dispatch, or omit value to read it. Legacy routes Level 1 commands; advisory keeps hierarchy as notes. Explicit commands remain available."
     },
@@ -14282,7 +14321,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46386
+        "line": 46416
       },
       "summary": "Set retained-pool high detail: positive selects recent images, negative selects oldest, zero none; true/all/t/a selects all. Sticky and recent-image overrides remain."
     },
@@ -14411,7 +14450,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40393
+        "line": 40402
       },
       "summary": "Set goals.horizon_append, or omit value to read it. Legacy rebuilds changed lists. Preserve retains surviving IDs, links and origins; only new entries can receive provenance when recording is enabled."
     },
@@ -14541,7 +14580,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40300
+        "line": 40309
       },
       "summary": "Set goals.horizon_context, or omit value to read it. Select original dual-source context or one bounded full/collapsed horizon section."
     },
@@ -14668,7 +14707,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40332
+        "line": 40341
       },
       "summary": "Set goals.horizon_context_chars, or omit value to read it. Maximum characters in the complete generated horizon section; omitted rows stay stored."
     },
@@ -14795,7 +14834,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40316
+        "line": 40325
       },
       "summary": "Set goals.horizon_context_rows, or omit value to read it. Request display cap, separate from stored capacity; zero omits all horizon rows."
     },
@@ -14924,7 +14963,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40372
+        "line": 40381
       },
       "summary": "Set goals.horizon_extension, or omit value to read it. Enable explicit near/extra-long writes and imports. Off retains data; no prompt inclusion or scheduling."
     },
@@ -15053,7 +15092,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40267
+        "line": 40276
       },
       "summary": "Set goals.horizon_provenance, or omit value to read it. Record future edits, links, replacements, hierarchy refreshes and new entries in preserve-mode appends. Legacy append and unknown older origins remain unattributed."
     },
@@ -15182,7 +15221,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40284
+        "line": 40293
       },
       "summary": "Set goals.horizon_responses, or omit value to read it. Explicitly allow horizon replacement/removal to start a fresh retained Responses chain."
     },
@@ -15311,7 +15350,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40411
+        "line": 40420
       },
       "summary": "Set goals.horizon_sync, or omit value to read it. Legacy replaces four horizon lists from hierarchy levels; preserve skips all hierarchy-to-horizon updates, including previously derived entries."
     },
@@ -15442,7 +15481,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46392
+        "line": 46422
       },
       "summary": "Set vision.image_detail, or omit value to read it. Default image detail before model-specific compatibility normalization."
     },
@@ -15491,7 +15530,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42386
+        "line": 42395
       },
       "summary": "Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -15540,7 +15579,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42402
+        "line": 42411
       },
       "summary": "Set the flag, or omit its value to query. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain."
     },
@@ -15669,7 +15708,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40230
+        "line": 40239
       },
       "summary": "Set goals.inferred_policy, or omit value to read it. Legacy promotes narrative keywords into Apriority goals. Explicit-only accepts explicit goal sections/commands and labels retained generic goals as unverified; it never deletes or completes them."
     },
@@ -15798,7 +15837,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39494
+        "line": 39503
       },
       "summary": "Set context.init_delivery, or omit value to read it. System once omits exact Init history copies only when the full text is already in the system prompt. Stored history is preserved."
     },
@@ -15927,7 +15966,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39682
+        "line": 39691
       },
       "summary": "Set conversation.input_recovery, or omit value to read it. Legacy keeps the in-memory input queue. Durable stores identified inbox input locally, holds it after restart, and requires explicit retry. Does not persist shell/audio input or automatically resend."
     },
@@ -16056,7 +16095,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39708
+        "line": 39717
       },
       "summary": "Set conversation.input_recovery_archives, or omit value to read it. Off preserves v1/v2-only startup. Verified permits v3 referenced archives, verifying all segments before admission/publication. Enabling does not activate an archive or replay input."
     },
@@ -16185,7 +16224,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40196
+        "line": 40205
       },
       "summary": "Set memory.journal_order, or omit value to read it. Legacy shows the first retained entries; recent selects the newest retained tail in insertion order. Full PinnedInfo remains complete."
     },
@@ -16211,7 +16250,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45065
+        "line": 45095
       },
       "summary": "Toggle the red key-point grid overlay."
     },
@@ -16255,7 +16294,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46404
+        "line": 46434
       },
       "summary": "Set detail for the latest attached image, independently of global detail and the retained pool. Preserve low/high/auto/original and existing model-specific fallback."
     },
@@ -16390,7 +16429,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42238
+        "line": 42247
       },
       "summary": "Set runtime.live_init, or omit value to read it. Whether Aurora loads its full live initialization prompt when that path is used."
     },
@@ -16529,7 +16568,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45108
+        "line": 45138
       },
       "summary": "Set runtime.live, or omit value to read it. Whether Aurora may send model requests and process model responses."
     },
@@ -16568,7 +16607,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46389
+        "line": 46419
       },
       "summary": "Set retained image-pool capacity. Zero retains no evictable images at the next history update; this command does not immediately evict. Explicit eviction protection remains."
     },
@@ -16611,7 +16650,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39531
+        "line": 39540
       },
       "summary": "SHOW_MESSAGE_POLICY gives revision and operation-specific readback. SET_MESSAGE_POLICY uses current ID/revision and JSON or base64url JSON; {} resets overrides. Effects require context.message_policy=explicit. No stored reordering or role change; stale mutations fail atomically."
     },
@@ -16740,7 +16779,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39510
+        "line": 39519
       },
       "summary": "Set context.message_policy, or omit value to read it. Enable per-message protection, expiry, inclusion and placement overrides; legacy preserves prior behavior."
     },
@@ -16869,7 +16908,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39249
+        "line": 39258
       },
       "summary": "Set model.transport, or omit value to read it. Explicit live transport selection. Responses requires Astra/API-key auth and keeps provider history. An intervening Chat Completions turn requires an explicit Responses reset. Does not enable live mode."
     },
@@ -16999,7 +17038,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41488
+        "line": 41497
       },
       "summary": "Set inference.verbosity, or omit value to read it. Default response verbosity for model families that support it."
     },
@@ -17125,7 +17164,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39572
+        "line": 39581
       },
       "summary": "Set context.navigation, or omit value to read it. Opt-in JSON selection of versioned metadata cards; off preserves all existing request behavior."
     },
@@ -17252,7 +17291,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40376
+        "line": 40385
       },
       "summary": "Set goals.near_capacity, or omit value to read it. Maximum rows admitted by growth; reducing this never evicts existing rows."
     },
@@ -17423,7 +17462,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42177
+        "line": 42186
       },
       "summary": "Replace the queued one-turn model/effort/verbosity/image/temperature plan; omit arguments to inspect. Session defaults stay unchanged."
     },
@@ -17476,7 +17515,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42182
+        "line": 42191
       },
       "summary": "Replace the queued plan with one turn's reasoning effort and optional note; omit arguments to inspect. Model compatibility normalization still applies."
     },
@@ -17502,7 +17541,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45196
+        "line": 45226
       },
       "summary": "Configure or replace the external-operator passcode used for privileged raw bridge commands."
     },
@@ -17528,7 +17567,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45224
+        "line": 45254
       },
       "summary": "Require or relax passcode authorization for privileged external operator commands."
     },
@@ -17554,7 +17593,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45175
+        "line": 45205
       },
       "summary": "Show raw passcode-bearing commands in logs/history, or mask them as *******."
     },
@@ -17580,7 +17619,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41998
+        "line": 42007
       },
       "summary": "Set how newly queued pending commands behave by default in the pending planning lane."
     },
@@ -17673,7 +17712,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 43466
+        "line": 43496
       },
       "summary": "Exact command-specific option validation; preserve metadata-only defaults, explicit activation and legacy stored events. Invalid syntax rejects the whole batch. Handler failures stop dependent commands."
     },
@@ -17802,7 +17841,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40137
+        "line": 40146
       },
       "summary": "Set scheduler.readback_scope, or omit value to read it. Discovery preserves history-based lookup delivery; reviewed additionally includes bounded task-correlated settings, goals, history and retrieval receipts."
     },
@@ -17937,7 +17976,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40146
+        "line": 40155
       },
       "summary": "Set scheduler.readback_wake_enabled, or omit value to read it. Wake a follow-up for eligible discovery or reviewed receipt data, according to readback scope. Requires bounded task mode."
     },
@@ -18073,7 +18112,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41514
+        "line": 41523
       },
       "summary": "Set inference.reasoning_effort, or omit value to read it. Default reasoning effort before model-specific compatibility normalization."
     },
@@ -18199,7 +18238,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41475
+        "line": 41484
       },
       "summary": "Set model.reasoning, or omit value to read it. Model selected when Aurora requests a reasoning-oriented turn."
     },
@@ -18225,7 +18264,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41501
+        "line": 41510
       },
       "summary": "Track the preferred reasoning summary mode."
     },
@@ -18251,7 +18290,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41559
+        "line": 41568
       },
       "summary": "Set reasoning effort for scheduled review turns."
     },
@@ -18277,7 +18316,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41650
+        "line": 41659
       },
       "summary": "Set how often Aurora performs a deliberate review turn."
     },
@@ -18303,7 +18342,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41585
+        "line": 41594
       },
       "summary": "Set verbosity for scheduled higher-attention review turns."
     },
@@ -18430,7 +18469,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42225
+        "line": 42234
       },
       "summary": "Set capture.screenshot_interval, or omit value to read it. Requested screenshot polling interval before idle floors and other effective cadence rules."
     },
@@ -18559,7 +18598,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39581
+        "line": 39590
       },
       "summary": "Set context.selected_source_reads, or omit value to read it. Allow explicit bounded command reads from active operator-selected navigation sources."
     },
@@ -18692,7 +18731,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41536
+        "line": 41545
       },
       "summary": "Set inference.service_tier, or omit value to read it. Requested service priority, independent of reasoning effort. Regular omits acceleration; subscription catalog must advertise other tiers."
     },
@@ -18828,7 +18867,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41532
+        "line": 41541
       },
       "summary": "Set inference.reasoning_effort, or omit value to read it. Default reasoning effort before model-specific compatibility normalization."
     },
@@ -18872,7 +18911,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42358
+        "line": 42367
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -18916,7 +18955,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42346
+        "line": 42355
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -18960,7 +18999,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42370
+        "line": 42379
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -19004,7 +19043,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42334
+        "line": 42343
       },
       "summary": "Set this existing runtime toggle, or omit the value to inspect it. Also accepts true/false, 1/0, yes/no."
     },
@@ -19030,7 +19069,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42259
+        "line": 42268
       },
       "summary": "Enable or disable sound effects."
     },
@@ -19056,7 +19095,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42873
+        "line": 42882
       },
       "summary": "Select the visible stateful preset profile metadata; live transport remains unchanged until a later transport slice."
     },
@@ -19082,7 +19121,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45081
+        "line": 45111
       },
       "summary": "Toggle the top status text overlay."
     },
@@ -19211,7 +19250,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40179
+        "line": 40188
       },
       "summary": "Set auth.subscription_policy, or omit value to read it. Legacy retains the cooperative stream reader. Bounded uses one owned HTTP worker with 90s read idle and a 180s inference deadline, locally terminable on Cancel."
     },
@@ -19340,7 +19379,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39902
+        "line": 39911
       },
       "summary": "Set task.continuation_mode, or omit value to read it. Bounded limits all model slots/wake reasons in one task; legacy retains unrestricted scheduler behavior."
     },
@@ -19467,7 +19506,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39932
+        "line": 39941
       },
       "summary": "Set task.max_commands, or omit value to read it. Maximum expanded command bindings reserved for automatic admission in one bounded task. Zero disables this budget; latched at next task start."
     },
@@ -19594,7 +19633,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39912
+        "line": 39921
       },
       "summary": "Set task.max_model_turns, or omit value to read it. Maximum model-turn admissions, across primary/review slots. Latched at the next task start."
     },
@@ -19721,7 +19760,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39943
+        "line": 39952
       },
       "summary": "Set task.max_reported_tokens, or omit value to read it. Stop automatic continuation and response commands when provider-reported total tokens reach this threshold. Zero disables it; latched at next task start."
     },
@@ -19849,7 +19888,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39922
+        "line": 39931
       },
       "summary": "Set task.max_seconds, or omit value to read it. Elapsed-time admission limit; late model responses cannot launch new commands. Latched at next task start."
     },
@@ -19978,7 +20017,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39997
+        "line": 40006
       },
       "summary": "Set task.objective_mode, or omit value to read it. Retain queued operator messages outside ordinary chat decay and the recent-text window for a bounded task."
     },
@@ -20113,7 +20152,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40068
+        "line": 40077
       },
       "summary": "Set task.outcome_reporting, or omit value to read it. Allow a standalone declared done/wait/approval/error report to stop automatic continuation. Latched at next bounded task start."
     },
@@ -20243,7 +20282,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40046
+        "line": 40055
       },
       "summary": "Set task.pending_carry_policy, or omit value to read it. Carry, hold for operator review, or discard explicitly task-scoped unsubmitted proposals from previous tasks."
     },
@@ -20372,7 +20411,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40035
+        "line": 40044
       },
       "summary": "Set task.plan_carry_policy, or omit value to read it. Carry queued plans, or discard explicitly task-scoped plans from a previous task. Operator and unattributed plans are preserved."
     },
@@ -20501,7 +20540,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40008
+        "line": 40017
       },
       "summary": "Set task.provider_recovery, or omit value to read it. One bounded new request after a structured overload; requires fresh verified pixels or an explicit reviewed-readback turn."
     },
@@ -20630,7 +20669,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40023
+        "line": 40032
       },
       "summary": "Set task.quiet_recovery, or omit value to read it. Once allows one text-only reassessment after a successful response goes quiet for five seconds. No action replay or task restart."
     },
@@ -20759,7 +20798,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40057
+        "line": 40066
       },
       "summary": "Set task.unknown_usage_policy, or omit value to read it. Continue with explicit unknown coverage, or stop after an unmetered request when a reported-token threshold is enabled. Latched at next task start."
     },
@@ -20887,7 +20926,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42212
+        "line": 42221
       },
       "summary": "Set inference.temperature, or omit value to read it. Sampling temperature used by Aurora where the selected model accepts it."
     },
@@ -21013,7 +21052,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41449
+        "line": 41458
       },
       "summary": "Set model.text, or omit value to read it. Model used for text-oriented Aurora turns."
     },
@@ -21039,7 +21078,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45033
+        "line": 45063
       },
       "summary": "Toggle the colored tile grid overlay."
     },
@@ -21065,7 +21104,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42280
+        "line": 42289
       },
       "summary": "Toggle detailed timing/debug logging."
     },
@@ -21195,7 +21234,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39523
+        "line": 39532
       },
       "summary": "Set conversation.transcript, or omit value to read it. Opt-in durable history mutation events; metadata omits bodies, full_text preserves redacted text and image references."
     },
@@ -21330,7 +21369,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41756
+        "line": 41765
       },
       "summary": "Set scheduler.capture_wake_enabled, or omit value to read it. Whether settled capture changes may wake a model turn in hybrid scheduler mode."
     },
@@ -21457,7 +21496,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41772
+        "line": 41781
       },
       "summary": "Set scheduler.capture_wake_debounce_seconds, or omit value to read it. Settle delay before a changed capture may wake a model turn."
     },
@@ -21584,7 +21623,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41730
+        "line": 41739
       },
       "summary": "Set scheduler.heartbeat_seconds, or omit value to read it. Maximum quiet interval before a heartbeat can wake a turn; zero explicitly disables periodic model turns."
     },
@@ -21711,7 +21750,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41743
+        "line": 41752
       },
       "summary": "Set scheduler.min_gap_seconds, or omit value to read it. Minimum spacing between model-turn submissions."
     },
@@ -21838,7 +21877,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41785
+        "line": 41794
       },
       "summary": "Set scheduler.post_action_settle_seconds, or omit value to read it. Delay after an action result before scheduler follow-up may proceed."
     },
@@ -21983,7 +22022,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41676
+        "line": 41685
       },
       "summary": "Set scheduler.mode, or omit value to read it. Wake strategy for capture-driven, event-driven, or hybrid turns."
     },
@@ -22122,7 +22161,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41693
+        "line": 41702
       },
       "summary": "Set scheduler.profile, or omit value to read it. Named bundle for Aurora turn wake and pacing thresholds."
     },
@@ -22171,7 +22210,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42398
+        "line": 42407
       },
       "summary": "Set the flag, or omit its value to query. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain."
     },
@@ -22220,7 +22259,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42382
+        "line": 42391
       },
       "summary": "Set the flag, or omit its value to query. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -22346,7 +22385,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 41462
+        "line": 41471
       },
       "summary": "Set model.vision, or omit value to read it. Model selected for vision-oriented Aurora turns."
     },
@@ -22372,7 +22411,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43787
+        "line": 43817
       },
       "summary": "Display metadata-only Agent Registry / History ACL state."
     },
@@ -22398,7 +22437,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43517
+        "line": 43547
       },
       "summary": "Display Window 20 helper closure readiness, Pending cleanup status, manual-approval boundary, and guardrails."
     },
@@ -22424,7 +22463,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43797
+        "line": 43827
       },
       "summary": "Display per-agent private-history JSONL counts and parent-visible summaries."
     },
@@ -22450,7 +22489,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43792
+        "line": 43822
       },
       "summary": "Display per-agent history ACL preview rows and JSONL audit-log path readiness."
     },
@@ -22478,7 +22517,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44156
+        "line": 44186
       },
       "summary": "Display task/suggestion review links and the closed Pending Command gate preview."
     },
@@ -22506,7 +22545,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44163
+        "line": 44193
       },
       "summary": "Display the no-exec Pending insertion checklist/dry-run contract for review-linked suggestions."
     },
@@ -22534,7 +22573,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44163
+        "line": 44193
       },
       "summary": "Display the no-exec Pending insertion checklist/dry-run contract for review-linked suggestions."
     },
@@ -22562,7 +22601,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44156
+        "line": 44186
       },
       "summary": "Display task/suggestion review links and the closed Pending Command gate preview."
     },
@@ -22588,7 +22627,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43808
+        "line": 43838
       },
       "summary": "Display append-only sub-agent suggestion audit rows and policy outcomes."
     },
@@ -22614,7 +22653,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43803
+        "line": 43833
       },
       "summary": "Display metadata-only sub-agent suggestion route and policy-tag preview rows."
     },
@@ -22640,7 +22679,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43814
+        "line": 43844
       },
       "summary": "Display append-only sub-agent task packets and review/status outcomes."
     },
@@ -22666,7 +22705,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45160
+        "line": 45190
       },
       "summary": "Display the configured and last-resolved auth path."
     },
@@ -22692,7 +22731,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41347
+        "line": 41356
       },
       "summary": "Display the current floating chat-head settings."
     },
@@ -22720,7 +22759,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43778
+        "line": 43808
       },
       "summary": "Display the read-only Window 18-21 checkpoint posture rollup; does not stage, commit, call models, spawn helpers, or approve Pending Commands."
     },
@@ -22746,7 +22785,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42054
+        "line": 42063
       },
       "summary": "Display the recent and near-future command tree. Lookahead lanes are candidate forecasts, not approved actions."
     },
@@ -22772,7 +22811,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43588
+        "line": 43618
       },
       "summary": "Display Window 21 companion contract closure readiness, parked companion status, and write-boundary guardrails."
     },
@@ -22798,7 +22837,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43573
+        "line": 43603
       },
       "summary": "Display the Window 21 read-only companion contract readiness surface for Control Panel, Browser, Portal/Chats, and AGB without opening integration writes."
     },
@@ -22824,7 +22863,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43578
+        "line": 43608
       },
       "summary": "Display the Window 21 read-only companion request/receipt/route protocol contract without enabling companion writes."
     },
@@ -22850,7 +22889,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43583
+        "line": 43613
       },
       "summary": "Display the Window 21 read-only companion receipt/audit readiness contract without creating or writing a receipt store."
     },
@@ -22876,7 +22915,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43215
+        "line": 43245
       },
       "summary": "Display writable metadata context-mark policy/store status for Prompt Pin, Operator/Local Pin, Search Pin, Retention Class, Importance Score, Retrieval Relevance Boost, and explicit drop/do-not-include semantics."
     },
@@ -23094,7 +23133,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42208
+        "line": 42217
       },
       "summary": "Inspect system/personal profiles and distinguish missing, invalid and unreadable saved files."
     },
@@ -23124,7 +23163,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39625
+        "line": 39634
       },
       "summary": "Explicit startup-selected direct file/Python policy only; controller-owned, standalone commands. No policy self-authorization, automatic retry or input fallback. Outputs are reference data; receipts do not establish task success. Run returns a bounded page; exact output reads never rerun work."
     },
@@ -23150,7 +23189,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43225
+        "line": 43255
       },
       "summary": "Display do-not-include/drop metadata rows and their non-erasing, non-model-visible status."
     },
@@ -23176,7 +23215,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43172
+        "line": 43202
       },
       "summary": "Display episodic snapshot status, last snapshot, and storage path."
     },
@@ -23224,7 +23263,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45669
+        "line": 45699
       },
       "summary": "Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only."
     },
@@ -23250,7 +23289,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41297
+        "line": 41306
       },
       "summary": "Display the current game profile, profile source, and the active save-state caveat."
     },
@@ -23278,7 +23317,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45389
+        "line": 45419
       },
       "summary": "Inspect Aurora-owned inputs, their request identity, frozen route and release uncertainty."
     },
@@ -23304,7 +23343,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43568
+        "line": 43598
       },
       "summary": "Display the Window 16 history/context service inventory, current store ownership, companion read/write contract preview, and cleanup candidates."
     },
@@ -23352,7 +23391,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45731
+        "line": 45761
       },
       "summary": "Inspect bounded entries or goals with stable IDs. Lazily creates metadata; does not change list text. Views: all, goals, immediate, short, medium, long; limit 1..200."
     },
@@ -23378,7 +23417,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42753
+        "line": 42762
       },
       "summary": "Display Window 12 screenshot sidecar/index metadata for capture reason, prompt-context state, hashes, caption/OCR/tags, and embedding placeholders."
     },
@@ -23404,7 +23443,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42760
+        "line": 42769
       },
       "summary": "Display Window 18 screenshot/image-index cost posture, bounded scan/backfill/search limits, cache posture, and cheap-versus-expensive image-work guardrails without changing files or model context."
     },
@@ -23444,7 +23483,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39850
+        "line": 39859
       },
       "summary": "Durable mode only. Recovered input never auto-runs. Use fresh IDs/versions; active input requires Cancel work. Retry creates a fresh request; uncertain prior delivery needs allow_uncertain and idle model I/O."
     },
@@ -23473,7 +23512,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39854
+        "line": 39863
       },
       "summary": "Available in legacy and durable modes. Acknowledgement is operator-only and execution-unlocked; it never clears failures, changes records/settings, authorizes retries or proves disk health. Diagnostics are session-only; a new failure needs a new acknowledgement."
     },
@@ -23499,7 +23538,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42696
+        "line": 42705
       },
       "summary": "Display the Window 11 bounded live visual/reasoning harness contract, readiness warnings, expected image/context counts, escalation stages, and cleanup expectations."
     },
@@ -23525,7 +23564,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42747
+        "line": 42756
       },
       "summary": "Display the armed live probe contract and latest recorded result."
     },
@@ -23551,7 +23590,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42708
+        "line": 42717
       },
       "summary": "Display the latest recorded offline harness rehearsal result."
     },
@@ -23577,7 +23616,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45165
+        "line": 45195
       },
       "summary": "Display which runtime settings are currently locked."
     },
@@ -23610,7 +23649,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39535
+        "line": 39544
       },
       "summary": "SHOW_MESSAGE_POLICY gives revision and operation-specific readback. SET_MESSAGE_POLICY uses current ID/revision and JSON or base64url JSON; {} resets overrides. Effects require context.message_policy=explicit. No stored reordering or role change; stale mutations fail atomically."
     },
@@ -23636,7 +23675,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42423
+        "line": 42432
       },
       "summary": "Display built-in and custom models currently available to Aurora."
     },
@@ -23662,7 +23701,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42436
+        "line": 42445
       },
       "summary": "Display the active model trio, effort defaults, interval heuristics, stateful preset metadata, and capability notes."
     },
@@ -23688,7 +23727,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45134
+        "line": 45164
       },
       "summary": "Display bounded runtime health checks for process state, worker restarts, capture freshness, command wake state, pending queue posture, and gameplay input/foreground readiness."
     },
@@ -23720,7 +23759,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 42192
+        "line": 42201
       },
       "summary": "Read the queued one-turn plan and its content fingerprint without changing it."
     },
@@ -23746,7 +23785,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45151
+        "line": 45181
       },
       "summary": "Display the Window 18 read-only risk digest for cost/model spend, desktop/game actions, model-visible context, command insertion/execution, Responses/stateful transport, and operator access/auth without changing settings."
     },
@@ -23772,7 +23811,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42914
+        "line": 42944
       },
       "summary": "Display the current overlay/grid settings."
     },
@@ -23804,7 +23843,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45452
+        "line": 45482
       },
       "summary": "Inspect held command identities, queue version, state and recovery evidence."
     },
@@ -23836,7 +23875,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45452
+        "line": 45482
       },
       "summary": "Inspect held command identities, queue version, state and recovery evidence."
     },
@@ -23864,7 +23903,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43640
+        "line": 43670
       },
       "summary": "Display the Window 22 read-only Portal companion-intake viewer/registry surface without Portal calls, polling, receipt writes, source reads, or automation."
     },
@@ -23892,7 +23931,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43679
+        "line": 43709
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_AUDIT()."
     },
@@ -23920,7 +23959,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43767
+        "line": 43797
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_CLOSURE()."
     },
@@ -23948,7 +23987,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43690
+        "line": 43720
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_DOCKET()."
     },
@@ -23976,7 +24015,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43649
+        "line": 43679
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_GATES()."
     },
@@ -24004,7 +24043,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43701
+        "line": 43731
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_HANDOFFS()."
     },
@@ -24032,7 +24071,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43756
+        "line": 43786
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_PARKING()."
     },
@@ -24060,7 +24099,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43712
+        "line": 43742
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_PROOF()."
     },
@@ -24088,7 +24127,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43669
+        "line": 43699
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_REGISTRY()."
     },
@@ -24116,7 +24155,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43723
+        "line": 43753
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_REPORT()."
     },
@@ -24144,7 +24183,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43659
+        "line": 43689
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_REVIEW()."
     },
@@ -24172,7 +24211,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43734
+        "line": 43764
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_UNBLOCKERS()."
     },
@@ -24200,7 +24239,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43745
+        "line": 43775
       },
       "summary": "Alias for SHOW_PORTAL_INTAKE_WAITLIST()."
     },
@@ -24228,7 +24267,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43640
+        "line": 43670
       },
       "summary": "Alias for SHOW_PORTAL_COMPANION_INTAKE()."
     },
@@ -24256,7 +24295,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43679
+        "line": 43709
       },
       "summary": "Display the Window 22 local acceptance audit matrix: what is proved, waiting, missing, or blocked before live reads/proof/submission/mutation."
     },
@@ -24284,7 +24323,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43767
+        "line": 43797
       },
       "summary": "Display the Window 22 parked closure audit proving the local intake window is safely paused pending upstream evidence."
     },
@@ -24312,7 +24351,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43690
+        "line": 43720
       },
       "summary": "Display the Window 22 promotion evidence docket: who owns each missing proof item before later gates may move."
     },
@@ -24340,7 +24379,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43649
+        "line": 43679
       },
       "summary": "Display the Window 22 local intake gate board: what is ready, parked, or blocked before live reads, proof, receipt submission, or mutation."
     },
@@ -24368,7 +24407,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43701
+        "line": 43731
       },
       "summary": "Display copy-only external handoff packets for Mac Portal, AGB, Aurora Browser, and the operator without submitting or sending them."
     },
@@ -24396,7 +24435,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43756
+        "line": 43786
       },
       "summary": "Display the Window 22 parking/resume packet naming why Aurora can pause locally and what evidence would reopen later gates."
     },
@@ -24424,7 +24463,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43712
+        "line": 43742
       },
       "summary": "Display the Window 22 local proof ledger for recorded intake slice validations and the current validation target."
     },
@@ -24452,7 +24491,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43669
+        "line": 43699
       },
       "summary": "Display the local v0.90 envelope registry/cache contract Aurora needs before any live Portal read path."
     },
@@ -24480,7 +24519,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43723
+        "line": 43753
       },
       "summary": "Display the Window 22 copy-only operator report packets for the human operator, Mac Portal, AGB, and Aurora Browser."
     },
@@ -24508,7 +24547,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43659
+        "line": 43689
       },
       "summary": "Display copy-only readiness review packets for Mac Portal, AGB, Aurora Browser, and the human operator while live reads/proof/submission/mutation remain parked."
     },
@@ -24536,7 +24575,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43734
+        "line": 43764
       },
       "summary": "Display the Window 22 explicit unblocker checklist for later live-read, peer-card, cross-client proof, receipt, and mutation gates."
     },
@@ -24564,7 +24603,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43745
+        "line": 43775
       },
       "summary": "Display the Window 22 copy-only upstream waitlist for Mac Portal, AGB, Aurora Browser, and future gated work."
     },
@@ -24590,7 +24629,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44830
+        "line": 44860
       },
       "summary": "Display a mirrored runtime or control-panel map section. control_plane_skeleton is runtime-only."
     },
@@ -24616,7 +24655,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43470
+        "line": 43500
       },
       "summary": "Display current Prompt Inclusion activation state, offline proof, active Prompt Pin additions, and active do-not-include omissions."
     },
@@ -24642,7 +24681,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43260
+        "line": 43290
       },
       "summary": "Display the default-off Prompt Inclusion activation review checklist, rollback plan, and future command shape without enabling activation."
     },
@@ -24668,7 +24707,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43475
+        "line": 43505
       },
       "summary": "Display Window 19 closure readiness, parked-off posture, proof status, and next roadmap guardrails."
     },
@@ -24694,7 +24733,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43239
+        "line": 43269
       },
       "summary": "Display the Window 19 no-send activation-plan diff naming which approved Prompt Pins would be added and which approved drop marks would omit content if future activation were enabled."
     },
@@ -24720,7 +24759,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43230
+        "line": 43260
       },
       "summary": "Display the Window 19 preview-only gate for Prompt Pins, do-not-include marks, history writes, sub-agent suggestions, and transport guardrails before any model-visible inclusion is enabled."
     },
@@ -24746,7 +24785,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43254
+        "line": 43284
       },
       "summary": "Display the latest Prompt Inclusion preview rehearsal result."
     },
@@ -24772,7 +24811,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43220
+        "line": 43250
       },
       "summary": "Display Prompt Pin preview rows from the Prompt Ledger before any model-visible inclusion is enabled."
     },
@@ -24798,7 +24837,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42934
+        "line": 42964
       },
       "summary": "Display a mirrored Aurora reference pack such as pokemon, game_profiles, scheduler, runtime_troubleshooting, ui_troubleshooting, log_fields, memory_retrieval, rehydration, roadmap, codex_cli_windows, prime_agent_harness, codex_chat_continuity_refinement, codex_optionality_turn_controls, aurora_control_plane_cli, aurora_settings_registry, aurora_mcp_readonly, blender_readonly_mcp, or fl_studio_readonly_mcp."
     },
@@ -24824,7 +24863,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42926
+        "line": 42956
       },
       "summary": "Display the mirrored Aurora reference-map topics available to both Codex and Aurora."
     },
@@ -24850,7 +24889,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43207
+        "line": 43237
       },
       "summary": "Display continuity source counts, automatic planning-assist gates, last retrieval/promotion, chat-tail state, and reference-pack readiness."
     },
@@ -24876,7 +24915,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42654
+        "line": 42663
       },
       "summary": "Display the Window 17 closure/fallback readiness checklist."
     },
@@ -24902,7 +24941,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42541
+        "line": 42550
       },
       "summary": "Display the Window 17 offline token/cost/state posture for the no-send Responses preview."
     },
@@ -24928,7 +24967,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42505
+        "line": 42514
       },
       "summary": "Display the Window 17 no-send Responses payload preview derived from Prompt Ledger rows."
     },
@@ -24954,7 +24993,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42581
+        "line": 42590
       },
       "summary": "Display the Window 17 operator-armed Responses live-probe scaffold and its no-send guardrails."
     },
@@ -24980,7 +25019,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42499
+        "line": 42508
       },
       "summary": "Display the Window 17 read-only chat/completions vs Responses comparison contract, readiness blockers, and no-migration guardrails."
     },
@@ -25027,7 +25066,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44794
+        "line": 44824
       },
       "summary": "Inspect an immutable retained K-set without rescoring or a provider call."
     },
@@ -25055,7 +25094,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45129
+        "line": 45159
       },
       "summary": "Display the current runtime mode and key toggles."
     },
@@ -25081,7 +25120,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45142
+        "line": 45172
       },
       "summary": "Display the Window 18 operator health readout that summarizes monitor, state export, queue/bridge, capture, image-index cost, recovery/defaults, auth, and safety guardrail posture without changing settings."
     },
@@ -25107,7 +25146,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45170
+        "line": 45200
       },
       "summary": "Display the external-operator passcode/authorization state."
     },
@@ -25133,7 +25172,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42849
+        "line": 42858
       },
       "summary": "Display explicit stateful preset profiles and whether they are metadata-only or active."
     },
@@ -25163,7 +25202,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 39992
+        "line": 40001
       },
       "summary": "coordinated=true prepares separate Handoff/summary candidates using two calls over one frozen input; never auto-applies. CONTEXT_SOURCE op=apply_bundle requires operator authority, pair source_id and expected_version from frozen_version. Independent commands remain default. Compaction defaults to current chat including protected messages, excluding Init/system sources; target selectors and a no-model preview are available. Replacement preserves protection unless the operator explicitly opts in. legacy_history preserves the old input selection. CONTEXT_SOURCE op=search uses literal query text with scope=project|workspace|selected|references, fields=metadata|text|both and match=all|any|phrase. Selected/reference scopes need source_ids. Reference depth is bounded 0\u20133; external links are never opened. Search returns bounded hits and coverage before explicit read. CONTEXT_SOURCE op=reference_tree returns typed nodes/edges and coverage from the same saved reference inventories; optional source_ids roots, depth 0-8, include_lineage, max_nodes/max_edges and expected_version. Model pages are compact: re-root at a source to explore. No prompt attachment changes. Saved Portal profile cards import as dated reference-only candidates; syntax validation establishes no identity or access. CONTEXT_SOURCE op=preview_archive_reference(path) verifies one saved archive reference and returns workspace/reference/preview hashes. adopt_archive_reference requires those exact hashes and path; creates a reference-only source, deduplicated by immutable artifact identity. inspect_archive_adoption(source_id) reports registered or uncertain staging without replay. These three operations are operator-only; active history and prompt slots are unchanged. preview_attachment(source_id,destination,mode=pointer|excerpt|full) provides optional component accounting; excerpt requires offset and length in Unicode characters. apply_attachment requires exact expected_version, source_digest and preview_hash; same selector and current accounting model. Original sources stay immutable. Legacy attach/set_slot restore full text for selected sources."
     },
@@ -25201,7 +25240,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40111
+        "line": 40120
       },
       "summary": "Operator-only: inspect the exact current task's retained operator messages and context version. Not the exact last request or full chat history."
     },
@@ -25230,7 +25269,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40079
+        "line": 40088
       },
       "summary": "Inspect the controller's current bounded task, limits and declared outcome."
     },
@@ -25256,7 +25295,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41798
+        "line": 41807
       },
       "summary": "Display the current turn-scheduler mode, cadence, and last wake reason."
     },
@@ -25282,7 +25321,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41713
+        "line": 41722
       },
       "summary": "Display the named scheduler profiles and their thresholds."
     },
@@ -25310,7 +25349,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43778
+        "line": 43808
       },
       "summary": "Alias for SHOW_CHECKPOINT_READINESS()."
     },
@@ -25338,7 +25377,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45327
+        "line": 45357
       },
       "summary": "Request shutdown, cancel work and release Aurora-owned inputs; report incomplete cleanup."
     },
@@ -25364,7 +25403,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44261
+        "line": 44291
       },
       "summary": "Silence a sub-agent registry row without deleting history or stopping a worker."
     },
@@ -25390,7 +25429,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44062
+        "line": 44092
       },
       "summary": "Create a visible Pending Command candidate object while leaving the executable Pending Commands queue untouched."
     },
@@ -25418,7 +25457,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45129
+        "line": 45159
       },
       "summary": "Display the current runtime mode and key toggles."
     },
@@ -25468,7 +25507,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 40115
+        "line": 40124
       },
       "summary": "Operator-only: append literal operator context to an exact running task using its current context version. Applies at next normal preparation; no wake, new task, budget reset or interruption of in-flight requests."
     },
@@ -25494,7 +25533,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 43914
+        "line": 43944
       },
       "summary": "Record a policy-tagged suggestion audit row without Pending Command insertion or execution."
     },
@@ -25520,7 +25559,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 44206
+        "line": 44236
       },
       "summary": "Add or reactivate a sub-agent registry row without spawning a worker."
     },
@@ -25550,7 +25589,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46126
+        "line": 46156
       },
       "summary": "Unimplemented legacy placeholder: reports failure and stops the batch tail; does not start inference."
     },
@@ -25582,7 +25621,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46441
+        "line": 46471
       },
       "summary": "Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -25614,7 +25653,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46438
+        "line": 46468
       },
       "summary": "Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -25640,7 +25679,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46263
+        "line": 46293
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -25666,7 +25705,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 46257
+        "line": 46287
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -25692,7 +25731,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 41333
+        "line": 41342
       },
       "summary": "Toggle the floating chat strip open/closed."
     },
@@ -25813,7 +25852,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46272
+        "line": 46302
       },
       "summary": "Switch low image detail to high; every other supported detail switches to low. Uses the same runtime setting lock and observed readback."
     },
@@ -25845,7 +25884,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46435
+        "line": 46465
       },
       "summary": "Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -25877,7 +25916,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46448
+        "line": 46478
       },
       "summary": "Flip the existing flag. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain."
     },
@@ -25909,7 +25948,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46277
+        "line": 46307
       },
       "summary": "Toggle latest detail: low becomes high; high/auto/original become low. No arguments or implicit query."
     },
@@ -26030,7 +26069,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45097
+        "line": 45127
       },
       "summary": "Flip live mode on/off. Uses the same runtime setting lock and observed readback."
     },
@@ -26056,7 +26095,7 @@
       "signature_source": "placeholder",
       "source": {
         "file": "aurora2.py",
-        "line": 39203
+        "line": 39212
       },
       "summary": "Inspect the handler; detailed usage has not been reviewed."
     },
@@ -26088,7 +26127,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46432
+        "line": 46462
       },
       "summary": "Flip the existing flag. Control admission to stored history for this class. Both enable and add gates must permit admission; existing history is retained."
     },
@@ -26120,7 +26159,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46445
+        "line": 46475
       },
       "summary": "Flip the existing flag. Enable inherited age expiry on admitted appends; no immediate sweep. Explicit per-message expiry and immunity remain."
     },
@@ -26275,7 +26314,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45276
+        "line": 45306
       },
       "summary": "Read locks when omitted; otherwise enable or disable the named runtime setting lock. Settings values are unchanged."
     },
@@ -26301,7 +26340,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46063
+        "line": 46093
       },
       "summary": "Set the fresh questions Aurora should keep on hand while uncertainty remains high."
     },
@@ -26327,7 +26366,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46099
+        "line": 46129
       },
       "summary": "Set alternative next actions or route ideas worth trying soon."
     },
@@ -26353,7 +26392,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45975
+        "line": 46005
       },
       "summary": "Update recent context and events; separate events with semicolons."
     },
@@ -26379,7 +26418,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45988
+        "line": 46018
       },
       "summary": "Set the current area, room, route, or stable location."
     },
@@ -26419,7 +26458,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 45677
+        "line": 45707
       },
       "summary": "Optional near/extra-long memory; old four-horizon commands remain. Inspect current source, then use exact snapshot versions. No scheduling or prompt inclusion. Explicit rich saves only."
     },
@@ -26445,7 +26484,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 42787
+        "line": 42796
       },
       "summary": "Explicitly fill sidecar semantic metadata without making it model-visible."
     },
@@ -26471,7 +26510,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45957
+        "line": 45987
       },
       "summary": "Update your notable inventory; separate items with semicolons."
     },
@@ -26497,7 +26536,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46087
+        "line": 46117
       },
       "summary": "Set actions or plans that are currently known to be failing or blocked."
     },
@@ -26523,7 +26562,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46012
+        "line": 46042
       },
       "summary": "Record the most recent stable landmark."
     },
@@ -26549,7 +26588,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46028
+        "line": 46058
       },
       "summary": "Set the short-horizon path steps; separate with semicolons."
     },
@@ -26586,7 +26625,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46060
+        "line": 46090
       },
       "summary": "Replace this horizon's semicolon-delimited items. task_flow joins comma prose; legacy uses the first argument and discloses ignored arguments. Explicit empty text clears it."
     },
@@ -26639,7 +26678,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46230
+        "line": 46260
       },
       "summary": "Use the current conversation ID/revision and base64url-encoded JSON text. Stale/missing/ambiguous IDs fail without mutation. Managed protection cannot be changed. Existing timestamp EDIT_MSGS and PIN(text) remain available."
     },
@@ -26676,7 +26715,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46057
+        "line": 46087
       },
       "summary": "Replace this horizon's semicolon-delimited items. task_flow joins comma prose; legacy uses the first argument and discloses ignored arguments. Explicit empty text clears it."
     },
@@ -26713,7 +26752,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46111
+        "line": 46141
       },
       "summary": "Replace the semicolon-delimited notes list; explicit empty text clears it."
     },
@@ -26739,7 +26778,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45966
+        "line": 45996
       },
       "summary": "Update your current party status; provide details for each Pok\u00e9mon, separated by semicolons."
     },
@@ -26776,7 +26815,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46117
+        "line": 46147
       },
       "summary": "Replace this horizon's semicolon-delimited items. task_flow joins comma prose; legacy uses the first argument and discloses ignored arguments. Explicit empty text clears it."
     },
@@ -26813,7 +26852,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 46120
+        "line": 46150
       },
       "summary": "Replace this horizon's semicolon-delimited items. task_flow joins comma prose; legacy uses the first argument and discloses ignored arguments. Explicit empty text clears it."
     },
@@ -26839,7 +26878,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46044
+        "line": 46074
       },
       "summary": "Set recent movement outcomes; separate with semicolons."
     },
@@ -26865,7 +26904,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46036
+        "line": 46066
       },
       "summary": "Set route blockers or navigation constraints; separate with semicolons."
     },
@@ -26891,7 +26930,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46020
+        "line": 46050
       },
       "summary": "Set the current high-level route or destination intent; separate with semicolons."
     },
@@ -26917,7 +26956,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46075
+        "line": 46105
       },
       "summary": "Set assumptions that may be wrong, outdated, or worth re-checking."
     },
@@ -26943,7 +26982,7 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 45996
+        "line": 46026
       },
       "summary": "Set the intended destination or target area."
     },
@@ -26969,9 +27008,53 @@
       "signature_source": "help_text",
       "source": {
         "file": "aurora2.py",
-        "line": 46004
+        "line": 46034
       },
       "summary": "Set the broader travel direction or movement mode."
+    },
+    {
+      "aliases": [],
+      "binding_kind": "runtime",
+      "callable": true,
+      "category": "Other Commands",
+      "command": "VISUAL_CUE",
+      "contract": {
+        "argument_style": "positional",
+        "effects": "In-memory offer only. The panel must opt in. No opening windows or controlling the desktop.",
+        "lock_key": "overlay",
+        "max_arguments": 12,
+        "min_arguments": 2,
+        "parameter_validation": "pre_dispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "type": "identifier"
+          },
+          {
+            "name": "action",
+            "type": "visual_cue"
+          },
+          {
+            "name": "values",
+            "optional": true,
+            "type": "action-specific"
+          }
+        ],
+        "result": {
+          "failure_policy": "Reject invalid cue batches before dispatch. Stop on failure. Never replay expired offers.",
+          "protocol": "aurora_memory_command_result_v1",
+          "receipt_field": "memory_command_results",
+          "verification": "Offer or suppressed duplicate. Display and recording are unconfirmed."
+        }
+      },
+      "handler": "visual_cue_command",
+      "signature": "VISUAL_CUE(id, action, ...)",
+      "signature_source": "reviewed_contract",
+      "source": {
+        "file": "aurora2.py",
+        "line": 42923
+      },
+      "summary": "Offer temporary ink or poses to an opted-in pad. Use look_right, look_upright, look or point with degrees, face_set with a name (including love or goofy), reticle/spotlight/pin with x,y, or arrow/line/blink_line/underline/highlight/highlighter/brackets/corners/box/ellipse/heart with x1,y1,x2,y2. More arrows include stick_arrow, filled_arrow, arc_arrow, double_arrow, dash_arrow. Pointers take x,y then optional style,color,size,power,rate,angle,end_x,end_y. Use glove (stick/tap/wave/thumb/peace/pinch), pointer (arrow/chevron/wand/cursor/flag/quill), scope (orbit/cross/diamond), pulse (ripple/beacon/radar/dot/trail/comet/arc/sweep), cloud (mist/spray/glow/fireflies). Pulse dot throbs. Trail leaves dots, comet fades, arc and sweep use signed degrees (0 selects 90) for dotted or solid circular paths in the 1280\u00d7720 reference plane. Use corner,x,y,angle,size for one L. Use shape,JSON with kind,points,color,fill,opacity,outline and optional padding or motion for frames. Hearts accept motion draw. Use revise,target_id,revision,JSON starting at 1. Look_at or point_at takes x,y or a current mark ID and optional center/top/bottom/left/right/tip. Use release_gaze. Move takes nod/bob/hop/jostle[,ms], glide,x,y[,ms] or orbit/triangle/figure8,mark_id,radius[,ms]. Also move,swoop,x,y[,ms,bend,drift,seed] or move,hover[,height,rate,drift,seed,ms]. Rate in tenths of a hertz. Use ID@revision to start tracking or dismiss only a matching revision. Slide,ID@revision,x,y,ms retargets a live pointer from its visible position (80\u20133800 ms). Smart_arrow,rect,x1,y1,x2,y2 or smart_arrow,point,x,y or smart_arrow,mark,ID@revision aims from outside the target. Options: auto or heading, gap, length, color, width. Use stop_motion. Character controls require a visible character. Coordinates 0\u20131000 from top left. Undo, erase and dismiss by ID affect AI marks only. No input, capture or display confirmation."
     },
     {
       "aliases": [],
@@ -27005,7 +27088,7 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 37808
+        "line": 37817
       },
       "summary": "Wait for a finite, non-negative duration in seconds while servicing cancellation and controls."
     },
@@ -27043,34 +27126,44 @@
       "signature_source": "reviewed_contract",
       "source": {
         "file": "aurora2.py",
-        "line": 44652
+        "line": 44682
       },
       "summary": "Existing episodic snapshot write/list/lexical-search behavior with complete argument admission and correlated receipts; no inferred persistence or rollback guarantee."
     }
   ],
   "desktop_binding_count": 19,
-  "runtime_binding_count": 445,
+  "runtime_binding_count": 447,
   "schema_version": "aurora_command_catalog_v1",
   "source_hashes": {
-    "aurora2.py": "48b9f0b6ff466346a8d8a456255d7b6ec682d5cbcc1c6cfd69e63fc95ebd406b",
+    "aurora2.py": "5aebca8d75ca1ba34d50465279a2835c341ef6e0a1fddaa82cae1804919d6aae",
     "aurora_attachment_views.py": "b8253f8b10ea9a3b563e8affe42a10f5e2d2472cacf1a2d937deff2fd89cd41d",
+    "aurora_avatar_effects.py": "575db32182ee30d49283f076df26286b4fb4c3bf456e630c2ac34c0414ec61e0",
+    "aurora_avatar_markup.py": "0e789adb4c6c3e84ca1e8ed9a8fb2c67de00b82ccfdb69ad66520b4ce1fd3bc4",
+    "aurora_avatar_motion.py": "2619a04a8fecd3dbdb22f3fe7b970fc9560393c1f670d45a9c386213d7045165",
+    "aurora_buddy_speech.py": "63afaea91ae4cec7d0902419c873c1349743c6319b689f78062e11d21dfbe257",
     "aurora_card_evidence.py": "9192138696921fb30500e8659041392199bf8668548013ef0275a29f0f7c8eca",
     "aurora_card_projection.py": "2d7cebdc1e2dfbcdb6ff2818958564d40c64d08e38084dac9a66f186ae71e970",
-    "aurora_chat_catalog.py": "d4a64c3f9df550873e095782245fd61a92d64268cfb23daa27b78ea7c2414aa8",
-    "aurora_chat_context.py": "394fe3243e04e1c8ac095a046d667af5185f49a256d4b8469145dfbb9ea20d52",
-    "aurora_chat_history.py": "396ec381c798ccdb6611d8d4223cbd57b0eedf61b998f6cbf1b7c1ebcfceccf2",
-    "aurora_chat_inputs.py": "24bb206482919ac5412f00e8f05b3828f322d7d6595f029fb5993027269b8591",
-    "aurora_chat_operator.py": "ce4f597cf647065165ebabe45c6a6ea0a9ae424fa69b8c8450fb54b30f56c926",
-    "aurora_chat_responses.py": "74da74053afae18ae4294e3c2969ba4732ca6c05bffccd9f5f00e102dd6e091e",
-    "aurora_chat_runtime.py": "6134533d8fd912dd1486167919da20164b146d8360f097f7d6391fdf0ef663f4",
-    "aurora_chat_settings.py": "bf7a932dc74d3a823096b725de5db61dec400d8cf4691018470984dd52d3af9c",
-    "aurora_command_catalog.py": "94449843fe64b2a1ecc4f4f0db17e43f25ea3b9a82300c3a5b35282ba1c9bcd2",
-    "aurora_command_contracts.py": "66a2db12fda3369f742f955bd4fd7401f6b8dc7622f7792269b548dd3da4df48",
+    "aurora_chat_catalog.py": "2a02892d50871d04af258f169af6c6dacdc6522a94a72300935a4cae8bbf6819",
+    "aurora_chat_context.py": "5332c440d5039fb370f53357296424925d12309fa7011a0e4a7f5c6d54db179a",
+    "aurora_chat_context_sharing.py": "32d673eff946384ca35ac6ec259c459e84e2a69a6793502142686aa89a78b3fc",
+    "aurora_chat_history.py": "4635a8e8c9be97de002f0733b88b4d0204e5fa12e1ce314140ec629e1850d41b",
+    "aurora_chat_inputs.py": "3a8835d77ca3573c52f0b2b33c9dabf548d41c6d8b5658d8abefff356702b1e5",
+    "aurora_chat_operator.py": "b6d7578150205ce6fdfa1319e1cd901de3fe860f50d1867ded754f3920f5a0bd",
+    "aurora_chat_project_copy.py": "754b838f2d05191f872aeedb974deeb49acaa757f1e48969e3d389862514185b",
+    "aurora_chat_project_references.py": "36a4b5fe0137b36dc5cab160d38e4a76ef9763164423a5d80b6400637adde0c3",
+    "aurora_chat_project_shelves.py": "c7a5d7773b2348b4ba27fc652ffd48cc4024048a76cf01d1f3458d2307318ec3",
+    "aurora_chat_recovery_overview.py": "49232c5dd376eba9355c9d5ad588dd516a688531e019ea6deb4be120f6fb5dab",
+    "aurora_chat_responses.py": "6fc92b22c6ecea4b2fac838d12ebad913f95c714413451156eae8f6e25fccca2",
+    "aurora_chat_reviewer_handoff.py": "6091a7f65e820a405a21991fb529a02c3c8312c64a7d8da2c942c58b766ad05b",
+    "aurora_chat_runtime.py": "366ab1ba964d6fecebe4fc3b913a43d5b7d9ef224d5e286823a05dc98067915e",
+    "aurora_chat_settings.py": "cdf1383e890dcf5237f016a4f4ad73152dd0ba727d7af954bd55786bb7228cd8",
+    "aurora_command_catalog.py": "ff07a8cbe054c2a0d09238488f6b2fc0f65bef627e1cfddc7ad58322d090f685",
+    "aurora_command_contracts.py": "c7d0fedf9bad4dc7e9deb9a6092852cb41d2f1b96ee4fce78c693b8a8ccd378a",
     "aurora_compaction_targets.py": "ee5b28cfa5e1e922158477eaa5bc96c56a198af578821949604b73ee7c7def23",
     "aurora_context_accounting.py": "2ed3111a8ecc28ecf13d700434742c3304e22a923a248827ae4e2ecf43418e78",
     "aurora_context_mark_controls.py": "44d6d88ed43ace7886eff1aa4bcc32f8e9739d8507bfc863506e3ae5b7857971",
     "aurora_context_search.py": "4749e24597f2e8b550067425da8b8c5369547710eb29617d195f6a869affa6c7",
-    "aurora_direct_runtime.py": "7c9e0f04aae1d197035f27a91557b797320455345682517696eb89daa8607dc2",
+    "aurora_direct_runtime.py": "12c324be0a91c32250b5c103fd239189d21c0fce2538146b94f42911423e747a",
     "aurora_episodic_retrieval.py": "36fb49fb0827869140965ff1012281c79841f558e16743f277444272683cff71",
     "aurora_goal_store.py": "c61f6e00358a30b7755ccaace63c16f3ef9f88dcfac3866d2d43952139fa9e20",
     "aurora_historical_search_commands.py": "b7463d3710714242fb45fa55ad489cee8058df292a5d9750c5cc1e7a054be79d",
@@ -27082,7 +27175,7 @@
     "aurora_horizon_publication.py": "dea276ea7abd8e095d18bf3249ce36cf02b6a1ead2c98018d301e698224e86df",
     "aurora_horizon_publication_commands.py": "78fc2589ca5fd44c6bb4a79bd19f0495429e4af40a93e529a3938d43ba1b942e",
     "aurora_image_history_controls.py": "85ef4039be2968239f77fb67364df0dce1fbe4f6930ec08592281316d947f3b1",
-    "aurora_input_recovery.py": "c01ea50b1ceef90bccf8dead9628736197dbdb3d4cdff49e4745c8c2237099b9",
+    "aurora_input_recovery.py": "00199513e919a5267facf7a8f515fa444e2945206abe4d81ff86afc09466347c",
     "aurora_message_card_publication.py": "5223166505a0131399f25b714a99d2c936991dba034ad8e43d5cd29c831e0576",
     "aurora_message_card_reads.py": "5369decb153ad2f4e87489d11cd36dfdfc155def396efc789d23fb8a65343c05",
     "aurora_message_card_search.py": "65086d026ffa06183b1d21d8153374cf997e13429ccfc9a59789fe2f43847b39",
@@ -27102,7 +27195,7 @@
     "aurora_task_objective.py": "0181c04d426270030f20900afa483b4a13993796a1287089888769fde9638550",
     "aurora_transcript_message_search.py": "41c55538209e8ca805e40d679da49f50b7ce956f43e79f97ee0727159be41964"
   },
-  "source_sha256": "48b9f0b6ff466346a8d8a456255d7b6ec682d5cbcc1c6cfd69e63fc95ebd406b",
+  "source_sha256": "5aebca8d75ca1ba34d50465279a2835c341ef6e0a1fddaa82cae1804919d6aae",
   "syntax_notes": {
     "GB": "GB: is a game-input namespace handled by action normalization, not a standalone function.",
     "PYAG": "Use an explicit pyag: command; the namespace label itself is not callable."

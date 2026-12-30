@@ -23,7 +23,7 @@ from aurora_settings_registry import coerce_setting_value
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "aurora_validation_web"
 SCHEMA = "aurora_offline_validation_v1"
-MODELS = ("gpt-6-astra", "gpt-5.4", "gpt-5.2")
+MODELS = ("gpt-6-astra", "gpt-5.4", "gpt-5.2", "gpt-6.3-astra")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 PRESETS = {
     "effort": dict(name="One-turn effort", case="effort", transport="responses", model="gpt-6-astra",
@@ -65,11 +65,11 @@ def validate_profile(value):
         raise ValueError("Unsupported offline case/transport.")
     if profile["model"] not in MODELS or profile["alternate_model"] not in MODELS:
         raise ValueError("Model is outside the offline fixture matrix; no live support is implied.")
-    if profile["transport"] == "responses" and (profile["model"] != "gpt-6-astra" or profile["case"] == "model"):
+    if profile["transport"] == "responses" and (profile["model"] not in ("gpt-6-astra", "gpt-6.3-astra") or profile["case"] == "model"):
         raise ValueError("The current Responses fixture supports Astra and no model switching.")
     for field in ("baseline_effort", "changed_effort"):
         models = (profile["model"], profile["alternate_model"]) if profile["case"] == "model" else (profile["model"],)
-        if profile[field] not in EFFORTS or (any(model != "gpt-6-astra" for model in models) and profile[field] == "max"):
+        if profile[field] not in EFFORTS or (any(model not in ("gpt-6-astra", "gpt-6.3-astra") for model in models) and profile[field] == "max"):
             raise ValueError("Effort is outside the selected offline model matrix.")
         coerce_setting_value("inference.reasoning_effort", profile[field])
     if profile["case"] == "model" and profile["model"] == profile["alternate_model"]:

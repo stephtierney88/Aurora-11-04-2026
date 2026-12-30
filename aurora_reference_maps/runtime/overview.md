@@ -1,6 +1,6 @@
 # Aurora 2 Runtime Overview
 
-Preview 388 · December 26, 2026. Start with the [operator guide](../../README_FOR_AI.md) and [workflows](workflow-map.md). The catalog covers 445 runtime and 19 desktop bindings. Browse the [module index](skeleton-navigation.md) for bounded symbol lookup.
+Preview 441 · December 30, 2026. Start with the [operator guide](../../README_FOR_AI.md) and [workflows](workflow-map.md). The catalog covers 447 runtime and 19 desktop bindings. Browse the [module index](skeleton-navigation.md) for bounded symbol lookup.
 
 ## Main paths
 
@@ -48,3 +48,7 @@ All commands, legacy policies, action modes and valid configurations remain. Fea
 The guarded preview checks cover isolated launch, context and recovery workflows. Validate live provider access, display calibration and long sessions for the chosen environment.
 
 Use the adjacent generated map, call tree, symbol index and function skeletons to locate functions. `tools/generate_aurora_references.py --check` verifies the exported source and references agree.
+
+## Cinder Live Ink
+
+[Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)

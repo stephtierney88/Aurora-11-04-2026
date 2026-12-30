@@ -1,0 +1,38 @@
+{"at":0,"line":"init sketch 60 49 62"}
+{"at":0,"line":"angle view -14 19"}
+{"at":0,"line":"rail hoop orbit 0 0 -10 66 0.9 @sky"}
+{"at":0,"line":"tick block ticks 0 72 -10 0.9 4.6 1 @mint"}
+{"at":0,"line":"mirror repeat ticks 24 z"}
+{"at":0,"line":"belt hoop inner 0 0 -8 31 0.7 @violet"}
+{"at":0,"line":"pole rod shaft 0 0 -12 0 0 11 4 @ink"}
+{"at":0,"line":"s ball sun 0 0 0 16 @gold"}
+{"at":0,"line":"ray block rays 0 21 -3 1.3 4 1 @gold"}
+{"at":0,"line":"rays repeat rays 12 z"}
+{"at":0,"line":"arm rod carrier -27 0 -1 66 0 -1 1.6 @sky"}
+{"at":0,"line":"pin pivot carrier origin"}
+{"at":0,"line":"counter ball weight -25 0 -1 4 @violet"}
+{"at":0,"line":"c1 parent weight carrier"}
+{"at":0,"line":"p ball planet 66 0 1 10 @sky"}
+{"at":0,"line":"p1 parent planet carrier"}
+{"at":0,"line":"lat hoop belt 66 0 1 10.5 1 @white"}
+{"at":0,"line":"turn turn belt y 45"}
+{"at":0,"line":"p2 parent belt planet"}
+{"at":0,"line":"track hoop lunar 66 0 0 23 0.7 @violet"}
+{"at":0,"line":"p3 parent lunar planet"}
+{"at":0,"line":"m ball moon 89 0 1 5.4 @pink"}
+{"at":0,"line":"mc pivot moon 66 0 1"}
+{"at":0,"line":"p4 parent moon planet"}
+{"at":0,"line":"drive motor carrier z 18"}
+{"at":0,"line":"drive2 motor moon z -85 local"}
+{"at":0.45,"line":"sun cue on s.sun fly 26 53 ms=1100 face happy -> halo @gold | The gold star sits at the center."}
+{"at":3.4,"line":"sun cue on s.sun fly 26 53 ms=1100 face happy -> halo @gold | The gold star sits at the center."}
+{"at":4.8,"line":"sky cue on p.planet fly 33 36 flight=glide ms=1400 -> ring @mint | The blue planet travels around it."}
+{"at":4.8,"line":"r1 remove sun"}
+{"at":9.1,"line":"luna cue on m.moon fly 86 40 face focused ms=1150 -> point size=28 angle=auto gap=12 @pink | The moon circles the moving planet."}
+{"at":9.1,"line":"r2 remove sky"}
+{"at":13.65,"line":"spin cue on s.sun flight=orbit radius=104 ms=3100 -> ring @gold | This sentence is cancelled before it starts."}
+{"at":13.65,"line":"r3 remove luna"}
+{"at":15.6,"line":"halt cancel spin"}
+{"at":16.9,"line":"r4 remove spin"}
+{"at":17.5,"line":"again cue on m.moon fly 27 58 face happy ms=900 -> pulse @mint | Two motions add up to one winding path."}
+{"at":22}

@@ -211,6 +211,25 @@ class WorkspaceRuntimeTests(unittest.TestCase):
         with self.assertRaises(ChatCatalogBlocked):self.select()
         self.assertEqual(self.b.q.pending()['total'],0);self.assertFalse(self.calls)
 
+    def test_change_during_ancestor_walk_blocks_reads_before_dispatch(self):
+        row=self.enqueue()
+        self.script=lambda p:proposal(fixtures.read_call())
+        probe=ChatWorkspaceResults._check_ancestor
+        changed=[]
+        def change(turn):
+            probe(turn)
+            if not changed:
+                changed.append(True)
+                self.b.h.save_context(dict(instructions='other',references=[]),
+                    expected_version=self.b.h.context()['version'],request_id='interleaved')
+        with patch.object(ChatWorkspaceResults,'_check_ancestor',change), \
+                patch.object(_WindowsFiles,'read',side_effect=AssertionError('unexpected source read')) as read:
+            with self.assertRaises(ChatCatalogBlocked):self.run_one(row)
+        self.assertTrue(changed);read.assert_not_called()
+        self.assertIsNone(self.b.service.owner)
+        self.assertEqual(len(self.calls),1);self.assertFalse(self.b.h._load()['workspace_results'])
+        self.close_claim_result()
+
     def test_cancel_during_direct_read_preserves_gap_without_second_request(self):
         row=self.enqueue();self.script=lambda p:proposal(fixtures.read_call());read=_WindowsFiles.read
         def cancelled(api,*args):

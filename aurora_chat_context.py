@@ -8,7 +8,7 @@ from aurora_execution_history import canonical
 MAX_CONFIG_BYTES=16384
 
 
-def normalize_context(value):
+def _checked_context_bytes(value):
     if type(value) is not dict or set(value)!={'instructions','references'}:
         raise ValueError('Context needs exactly instructions and references.')
     if type(value['instructions']) is not str or len(value['instructions'])>8000:
@@ -21,12 +21,27 @@ def normalize_context(value):
             raise ValueError('Use a nonempty reference label up to160 characters.')
         if type(ref['text']) is not str or not ref['text'].strip() or len(ref['text'])>8000:
             raise ValueError('Use nonempty reference text up to8000 characters.')
-    if len(canonical(value))>MAX_CONFIG_BYTES:raise ValueError('Context exceeds16 KiB; nothing truncated.')
+    encoded=canonical(value)
+    if len(encoded)>MAX_CONFIG_BYTES:raise ValueError('Context exceeds16 KiB; nothing truncated.')
+    return encoded
+
+
+def normalize_context(value):
+    _checked_context_bytes(value)
     return deepcopy(value)
 
 
 def context_version(scope, revision, config):
     return hashlib.sha256(canonical(['aurora.chat-context.v1',scope,revision,config])).hexdigest()
+
+
+def checked_context_version(scope, revision, config):
+    """Validate an owned replay value and hash its v1 envelope with one encoding."""
+    encoded=_checked_context_bytes(config)
+    # Use the same compact JSON arrays as context_version. Only the final element
+    # is large, and we already have its exact canonical bytes for the size check.
+    prefix=canonical(['aurora.chat-context.v1',scope,revision])
+    return hashlib.sha256(prefix[:-1]+b','+encoded+b']').hexdigest()
 
 
 def context_reference(value):

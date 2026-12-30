@@ -39,6 +39,28 @@ def completed(number=1, text="No action", **changes):
 
 
 class ResponsesSessionTests(unittest.TestCase):
+    def test_astra_63_fixed_efforts_and_model_pinning(self):
+        model = "gpt-6.3-astra"
+        scope = runtime_scope()
+        self.assertEqual(scope["get_supported_reasoning_efforts"](model),set(ASTRA_EFFORTS))
+        session = ResponsesReasoningSession()
+        for n,effort in enumerate(ASTRA_EFFORTS,1):
+            req = session.prepare(dict(payload(effort),model=model), base_effort="low")
+            self.assertEqual(req.payload["model"],model)
+            self.assertEqual(req.payload["reasoning"],{"effort":effort})
+            self.assertNotIn("tools",req.payload)
+            self.assertFalse(req.configuration_update_sent)
+            if n > 1:
+                self.assertEqual(req.payload["previous_response_id"],f"resp_{n-1}")
+            session.complete(req,completed(n,model=model,reasoning={"effort":effort}))
+        self.assertEqual(session.snapshot()["model"],model)
+        with self.assertRaises(ResponsesReasoningError):
+            session.prepare(payload(),base_effort="low")
+        session.reset()
+        req = session.prepare(dict(payload(),model=model),base_effort="low")
+        with self.assertRaises(ResponsesReasoningError):
+            session.complete(req,completed(9))
+
     def test_low_high_low_retains_original_prefix_and_correct_effort_readback(self):
         session = ResponsesReasoningSession()
         requests = []

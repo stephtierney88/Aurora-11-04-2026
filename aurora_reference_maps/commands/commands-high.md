@@ -397,6 +397,26 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
 
+### BUDDY_SAY
+
+- Signature: `BUDDY_SAY(id, emote_or_json)` (reviewed_contract)
+- Summary: Offer a Little Buddy speech bubble. Supply a named clip (hey, look, here, got_it, hmm, one_sec, oops, nice, done, your_turn) or a JSON object with text (up to 8192 characters) and/or emote. Use a fresh ID. The user controls pacing, listening and sound. Commands can be logged. Keep sensitive information out.
+- Handler: `buddy_say_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: Offer only. No new window, unmute, arbitrary audio path or speech generation.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "id", "type": "identifier"}`
+- Parameter: `{"name": "emote_or_json", "type": "buddy_speech"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+- Verification: Offer or duplicate. Neither display nor playback is confirmed.
+- Failure policy: Reject invalid batches before dispatch. Stop on failure.
+
 ### BUILD_RESPONSES_SHADOW_OFFLINE_POSTURE
 
 - Signature: `BUILD_RESPONSES_SHADOW_OFFLINE_POSTURE()` (help_text)
@@ -475,16 +495,16 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 ### CHAT_WORKSPACE
 
 - Signature: `CHAT_WORKSPACE(request_json_base64url)` (reviewed_contract)
-- Summary: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.
+- Summary: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reads, temporary reviewers, approved result excerpts, edit proposals, bounded originals, recovery overview and confirmed owner inspection, context previews, reviewed reference copies, project shelves and a read-only console. No automatic wake/replay or general command execution.
 - Handler: `chat_workspace_command`
 - Binding: runtime
 - Aliases: none
 - Parameter validation: pre_dispatch
-- Effects: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reader runs and edit proposals, bounded originals, context previews and a read-only console. No automatic wake/replay or general command execution.
+- Effects: Operator-only scoped Chats: catalog/preferences/context, frozen inputs, exact FIFO text or opt-in own-history/selected-workspace reads, temporary reviewers, approved result excerpts, edit proposals, bounded originals, recovery overview and confirmed owner inspection, context previews, reviewed reference copies, project shelves and a read-only console. No automatic wake/replay or general command execution.
 
 Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
 
-- Parameter: `{"guidance": "status first; all later actions bind runtime session and exact selected owner. Actions: status, open, close, list, create, preferences, save_preferences, inspect_preferences_save, plan, enqueue, inputs, history, read_original, run, cancel_input, retry_input, cancel_run, context, context_shelf, preview_context, read_context_preview, context_request_evidence, save_context, inspect_context_save, enqueue_context, enqueue_reader, run_reader, reader_status, prepare_workspace, enqueue_workspace, run_workspace, workspace_status, prepare_edit, enqueue_edit, run_edit, edit_status, preview_edit, read_edit_preview, discard_edit_preview, apply_edit, edit_application_status, sync_edit_application, browse_workspace, discover_workspace, responses, reset_responses, console_open, console_state, console_request, console_result, console_request_status, console_close", "max_bytes": 32768, "name": "request_json_base64url", "required": true, "type": "string"}`
+- Parameter: `{"guidance": "status first; all later actions bind runtime session and exact selected owner. Actions: status, open, close, list, create, preview_reviewer, create_reviewer, reviewers, reviewer_status, sync_reviewer, run_reviewer, stop_reviewer, requeue_reviewer, close_reviewer, read_reviewer_result, preview_reviewer_handoff, save_reviewer_handoff, inspect_reviewer_handoff, preferences, save_preferences, inspect_preferences_save, plan, enqueue, inputs, history, recovery_overview, open_recovery_target, read_original, run, cancel_input, retry_input, cancel_run, context, context_shelf, preview_context, read_context_preview, context_request_evidence, project_chats, project_shelves, project_sources, read_project_source, preview_project_shelf, save_project_shelf, inspect_project_shelf_save, project_shelf, read_project_reference, preview_project_copy, apply_project_copy, inspect_project_copy, shared_references, read_shared_reference, preview_context_copy, apply_context_copy, inspect_context_copy, save_context, inspect_context_save, enqueue_context, enqueue_reader, run_reader, reader_status, prepare_workspace, enqueue_workspace, run_workspace, workspace_status, prepare_edit, enqueue_edit, run_edit, edit_status, preview_edit, read_edit_preview, discard_edit_preview, apply_edit, edit_application_status, sync_edit_application, browse_workspace, discover_workspace, responses, reset_responses, console_open, console_state, console_request, console_result, console_request_status, console_close", "max_bytes": 32768, "name": "request_json_base64url", "required": true, "type": "string"}`
 
 - Result protocol: `aurora_memory_command_result_v1`
 - Receipt field: `memory_command_results`
@@ -7341,6 +7361,27 @@ Arguments are positional; parameter metadata defines defaults and omitted-value 
 - Aliases: none
 - Parameter validation: legacy_handler
 - Effects: not_reviewed
+
+### VISUAL_CUE
+
+- Signature: `VISUAL_CUE(id, action, ...)` (reviewed_contract)
+- Summary: Offer temporary ink or poses to an opted-in pad. Use look_right, look_upright, look or point with degrees, face_set with a name (including love or goofy), reticle/spotlight/pin with x,y, or arrow/line/blink_line/underline/highlight/highlighter/brackets/corners/box/ellipse/heart with x1,y1,x2,y2. More arrows include stick_arrow, filled_arrow, arc_arrow, double_arrow, dash_arrow. Pointers take x,y then optional style,color,size,power,rate,angle,end_x,end_y. Use glove (stick/tap/wave/thumb/peace/pinch), pointer (arrow/chevron/wand/cursor/flag/quill), scope (orbit/cross/diamond), pulse (ripple/beacon/radar/dot/trail/comet/arc/sweep), cloud (mist/spray/glow/fireflies). Pulse dot throbs. Trail leaves dots, comet fades, arc and sweep use signed degrees (0 selects 90) for dotted or solid circular paths in the 1280×720 reference plane. Use corner,x,y,angle,size for one L. Use shape,JSON with kind,points,color,fill,opacity,outline and optional padding or motion for frames. Hearts accept motion draw. Use revise,target_id,revision,JSON starting at 1. Look_at or point_at takes x,y or a current mark ID and optional center/top/bottom/left/right/tip. Use release_gaze. Move takes nod/bob/hop/jostle[,ms], glide,x,y[,ms] or orbit/triangle/figure8,mark_id,radius[,ms]. Also move,swoop,x,y[,ms,bend,drift,seed] or move,hover[,height,rate,drift,seed,ms]. Rate in tenths of a hertz. Use ID@revision to start tracking or dismiss only a matching revision. Slide,ID@revision,x,y,ms retargets a live pointer from its visible position (80–3800 ms). Smart_arrow,rect,x1,y1,x2,y2 or smart_arrow,point,x,y or smart_arrow,mark,ID@revision aims from outside the target. Options: auto or heading, gap, length, color, width. Use stop_motion. Character controls require a visible character. Coordinates 0–1000 from top left. Undo, erase and dismiss by ID affect AI marks only. No input, capture or display confirmation.
+- Handler: `visual_cue_command`
+- Binding: runtime
+- Aliases: none
+- Parameter validation: pre_dispatch
+- Effects: In-memory offer only. The panel must opt in. No opening windows or controlling the desktop.
+
+Arguments are positional; parameter metadata defines defaults and omitted-value behavior.
+
+- Parameter: `{"name": "id", "type": "identifier"}`
+- Parameter: `{"name": "action", "type": "visual_cue"}`
+- Parameter: `{"name": "values", "optional": true, "type": "action-specific"}`
+
+- Result protocol: `aurora_memory_command_result_v1`
+- Receipt field: `memory_command_results`
+- Verification: Offer or suppressed duplicate. Display and recording are unconfirmed.
+- Failure policy: Reject invalid cue batches before dispatch. Stop on failure. Never replay expired offers.
 
 ### WAIT
 

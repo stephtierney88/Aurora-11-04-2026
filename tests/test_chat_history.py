@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from aurora_chat_catalog import ChatCatalog, ChatCatalogBlocked
-from aurora_chat_history import ChatHistory, event_identity
+from aurora_chat_history import ChatHistory, event_identity, verify_event
 from aurora_delivery_receipts import TurnDelivery
 from aurora_message_routes import message_route_intent
 from aurora_provider_failures import ProviderFailure
@@ -194,6 +194,174 @@ class ChatHistoryTests(unittest.TestCase):
         with patch.object(self.h,'_load',wraps=self.h._load) as load:
             self.h.record_response('answer',origin,check=lambda:called.append(True))
             self.assertEqual(load.call_count,2);self.assertEqual(called,[True])
+
+    def test_head_guard_still_verifies_all_rows_and_never_caches_state(self):
+        self.record()
+        with self.owner._lock:
+            state=self.h._load();head=state['head_hash']
+            state['events'][1]['payload']['input']['message']['text']='outside mutation'
+            with patch.object(self.h,'_apply',wraps=self.h._apply) as reduce, \
+                    patch('aurora_chat_history.verify_event',wraps=verify_event) as verify:
+                self.assertTrue(self.h._matches_head(head))
+                self.assertEqual(verify.call_count,2)
+                reduce.assert_not_called()
+                loaded=self.h._load()
+                self.assertEqual(reduce.call_count,2)
+                self.assertNotEqual(loaded['events'][1]['payload']['input']['message']['text'],'outside mutation')
+            with patch('aurora_chat_history.MAX_EVENTS',1),self.assertRaises(ValueError):
+                self.h._matches_head(head)
+            with patch('aurora_chat_history.MAX_BYTES',1),self.assertRaises(ValueError):
+                self.h._matches_head(head)
+
+    def test_head_guard_rejects_changed_middle_payload_with_unchanged_tail(self):
+        self.submit()
+        with self.owner._lock:
+            head=self.h._load()['head_hash']
+            with closing(sqlite3.connect(self.h._store.path)) as db:
+                db.execute('DROP TRIGGER immutable_update')
+                db.execute("UPDATE events SET payload='{}' WHERE seq=2")
+                db.commit()
+                self.assertEqual(db.execute('SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1').fetchone()[0],head)
+            with self.assertRaisesRegex(ValueError,'chain mismatch'):
+                self.h._matches_head(head)
+
+    def test_head_guard_rejects_changed_middle_header_without_payload_change(self):
+        self.submit()
+        with self.owner._lock:
+            head=self.h._load()['head_hash']
+            with closing(sqlite3.connect(self.h._store.path)) as db:
+                db.execute('DROP TRIGGER immutable_update')
+                db.execute("UPDATE events SET operation_id='foreign' WHERE seq=2")
+                db.commit()
+            with self.assertRaisesRegex(ValueError,'event hash'):
+                self.h._matches_head(head)
+
+    def test_head_guard_cannot_promote_an_unvalidated_digest(self):
+        with self.owner._lock:
+            previous=self.h._load()['head_hash']
+            self.h._store.append(self.a,'foreign_event',dict(scope=self.h.scope,schema='aurora.chat-history.v1'))
+            with closing(sqlite3.connect(self.h._store.path)) as db:
+                supplied=db.execute('SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1').fetchone()[0]
+            self.assertFalse(self.h._matches_head(previous))
+            with self.assertRaisesRegex(ValueError,'Unsupported scoped history event'):
+                self.h._matches_head(supplied)
+            self.assertEqual(self.h._verified_head,previous)
+
+    def test_head_guard_rechecks_marker_database_and_owner_on_every_use(self):
+        with self.owner._lock:
+            head=self.h._load()['head_hash']
+            self.assertTrue(self.h._matches_head(head))
+            marker=self.h.marker.read_bytes()
+            self.h.marker.write_bytes(b'{}')
+            with self.assertRaises(ChatCatalogBlocked):self.h._matches_head(head)
+            self.h.marker.write_bytes(marker)
+            path=self.h._store.path
+            backup=path.with_suffix('.held')
+            path.rename(backup);path.write_bytes(backup.read_bytes())
+            with self.assertRaises(ChatCatalogBlocked):self.h._matches_head(head)
+            self.h.close()
+            with self.assertRaises(ChatCatalogBlocked):self.h._matches_head(head)
+
+    def test_ordered_scan_cannot_filter_a_second_conversation_out_of_the_database(self):
+        with self.owner._lock:
+            head=self.h._load()['head_hash']
+            self.h._store.append(self.b,'chat_history_scope',dict(scope=self.h.scope))
+            with self.assertRaisesRegex(ValueError,'Foreign conversation'):self.h._matches_head(head)
+            with self.assertRaisesRegex(ValueError,'Foreign conversation'):self.h._load()
+
+    def test_utf8_byte_preflight_counts_multibyte_text_and_preserves_originals(self):
+        self.record()
+        with self.owner._lock:
+            head=self.h._load()['head_hash']
+            with closing(sqlite3.connect(self.h._store.path)) as db:
+                db.execute('DROP TRIGGER immutable_update')
+                raw=db.execute('SELECT payload FROM events WHERE seq=2').fetchone()[0]
+                visible=json.dumps(json.loads(raw),ensure_ascii=False,separators=(',',':'))
+                self.assertIn('猫',visible)
+                db.execute('UPDATE events SET payload=? WHERE seq=2',(visible,))
+                db.commit()
+                total=sum(len(r[0].encode('utf-8')) for r in db.execute('SELECT payload FROM events'))
+            with patch('aurora_chat_history.MAX_BYTES',total):
+                self.assertTrue(self.h._matches_head(head))
+                self.assertEqual(self.h._load()['bytes'],total)
+            with patch('aurora_chat_history.MAX_BYTES',total-1):
+                with self.assertRaises(ValueError):self.h._matches_head(head)
+                with self.assertRaises(ValueError):self.h._load()
+
+    def test_full_event_history_retains_first_and_last_duplicate_after_reopen(self):
+        from aurora_chat_history import MAX_EVENTS
+        from tests.offline_chat_pressure import seed
+        seed(self.h,MAX_EVENTS-2,0)
+        config=dict(instructions='Last permitted revision',references=[])
+        command=dict(expected_version=self.h.context()['version'],request_id='last')
+        saved=self.h.save_context(config,**command)
+        self.assertEqual(saved['receipt']['sequence'],MAX_EVENTS)
+        self.owner.close()
+        owner=self.open();history=owner.open_history(self.a)
+        with patch.object(history._store,'append',side_effect=AssertionError('capacity cannot evict or resend')):
+            retry=history.save_context(config,**command)
+            self.assertTrue(retry['receipt']['duplicate'])
+            self.assertEqual(retry['context'],saved['context'])
+            self.assertEqual(history.inspect_context_save(config,**command)['save_status'],'confirmed')
+            with self.assertRaisesRegex(ValueError,'different intent'):
+                history.save_context(dict(config,instructions='changed'),**command)
+            with self.assertRaisesRegex(ValueError,'capacity'):
+                history.save_context(config,expected_version=saved['context']['version'],request_id='new')
+            first=history._load()['context_requests']['seed-1']['payload']
+            old=history.save_context(first['config'],expected_version=first['expected_version'],request_id='seed-1')
+            self.assertTrue(old['receipt']['duplicate'])
+            self.assertEqual(old['context']['revision'],1)
+            self.assertEqual(history.context(),saved['context'])
+
+    def test_near_byte_cap_rejects_large_revision_without_losing_space_for_small_one(self):
+        from aurora_chat_history import MAX_BYTES,MAX_EVENTS
+        from tests.offline_chat_pressure import seed
+        seed(self.h,509,16000)
+        state=self.h._load();prior=self.h.context()
+        self.assertLess(len(state['events']),MAX_EVENTS)
+        self.assertTrue(1024<MAX_BYTES-state['bytes']<16000)
+        with self.assertRaisesRegex(ValueError,'capacity'):
+            self.h.save_context(prior['config'],expected_version=prior['version'],request_id='too-large')
+        self.assertEqual(self.h._load()['head_hash'],state['head_hash'])
+        saved=self.h.save_context(dict(instructions='Fits',references=[]),
+                                  expected_version=prior['version'],request_id='fits')
+        self.assertFalse(saved['receipt']['duplicate'])
+        self.assertEqual(self.h.read_context(prior['reference']),prior)
+
+    def test_large_history_writer_contention_and_lost_ack_have_distinct_restart_outcomes(self):
+        from tests.offline_chat_pressure import seed
+        seed(self.h,480,16000)
+        version=self.h.context()['version']
+        config=dict(instructions='Keep this once',references=[])
+        args=dict(expected_version=version,request_id='writer-race')
+        with closing(sqlite3.connect(self.h._store.path,timeout=0)) as other:
+            other.execute('BEGIN IMMEDIATE')
+            try:
+                with self.assertRaisesRegex(sqlite3.OperationalError,'locked|busy'):
+                    self.h.save_context(config,**args)
+                self.assertTrue(self.h.faulted)
+            finally:
+                other.rollback()
+        self.owner.close()
+        owner=self.open();h=owner.open_history(self.a)
+        self.assertEqual(h.inspect_context_save(config,**args)['save_status'],'not_recorded')
+        self.assertEqual(h.context()['version'],version)
+        saved=h._store.append
+        def committed(*a,**kw):
+            saved(*a,**kw)
+            raise OSError('no acknowledgement')
+        with patch.object(h._store,'append',side_effect=committed),self.assertRaises(OSError):
+            h.save_context(config,**args)
+        self.assertTrue(h.faulted)
+        owner.close()
+        h=self.open().open_history(self.a)
+        with patch.object(h._store,'append',side_effect=AssertionError('no replay')):
+            observation=h.inspect_context_save(config,**args)
+            self.assertEqual(observation['save_status'],'confirmed')
+            duplicate=h.save_context(config,**args)
+            self.assertTrue(duplicate['receipt']['duplicate'])
+            self.assertEqual(duplicate['receipt']['event_hash'],observation['receipt']['event_hash'])
+            self.assertEqual(h.inspect()['total_events'],482)
 
     def test_callback_corruption_invalidates_snapshot_before_response_write(self):
         turn=self.submit();origin=turn.response_origin();before=self.h.inspect()['total_events']
