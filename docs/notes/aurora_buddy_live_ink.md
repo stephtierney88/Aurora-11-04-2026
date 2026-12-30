@@ -7,14 +7,13 @@
 Open [Cinder](../../launch_cinder.cmd) or use `launch_little_buddy.cmd --live-ink` on Windows.
 Close other controllers first. Cinder takes the Buddy and visual leases.
 **Show** starts 180 seconds on the primary display.
-Use `--seconds 300` for a fixed five minutes, or choose 15–1,800 seconds. A fresh,
-non-piped session with 45 seconds left can run **Demo 30s**. This is local
-playback of [38 cues](../../assets/little_buddy/riverlight.jsonl). It uses the
-same drawing commands as manual entry. It ends hidden. Sending a manual cue
-interrupts playback. There is no provider, captured screen, user input
-automation, sound, recording, listener port or paid service here.
+Use `--seconds 300` for five minutes or choose 15–1,800 seconds. From a fresh
+local bar, **2D demo** runs [20 seconds](../../assets/little_buddy/first-flight.jsonl)
+with 22 seconds left. **3D demo** plays the [30s turbine](../../assets/little_buddy/riverlight.jsonl)
+with 45 seconds left and the optional renderer. Manual entry interrupts. Both
+end hidden. No provider, recording, desktop capture, sound or input injection.
 
-**Guide** has twelve topics, editable examples, `for_skydiver.md` and
+**Guide** has 13 topics, editable examples, `for_skydiver.md` and
 **Copy brief**. Only Copy brief replaces clipboard text. A row fills the
 entry. Check its ID, then press Enter once. **Guide → Cues** combines flight,
 gaze, a drawing and timed text. Use **Draft cue** in Marks or Parts.
@@ -46,7 +45,7 @@ does not reserve a cue, establish a target or guarantee acceptance.
 Send or Enter submits once. Check the accepted ID before using `remove`.
 Re-entering the same normalized instruction without an ID reuses its most
 recent matching receipt for this controller, even after expiry, Clear, Hide
-or a region change. A duplicate leaves the line selected. Use **Fresh ID**
+or a region change. A duplicate leaves the line selected. Use **Repeat · Fresh ID**
 and then Send for an intentional new action. This applies to repeated undo
 and layer commands too. Never use a new ID to recover an uncertain delivery.
 Numbered lines keep their authority. If both readings are legal, for example

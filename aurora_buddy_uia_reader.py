@@ -90,16 +90,12 @@ def _unique(pairs):
     return result
 
 
-class AccessibilityReader:
-    """Never wait synchronously on UIA in the Tk thread. Bound every response and the worker tree."""
+class _ReaderPipe:
+    """Bounded one-request pipe. Subclasses own separate fixed scripts and selection checks."""
 
-    def __init__(self, surface, *, clock=time.perf_counter):
-        if os.name != "nt":
-            raise RuntimeError("This practice requires Windows.")
-        if type(surface) is not ButtonSurface or surface.listener is None:
-            raise ValueError("Select an owned accessibility practice surface.")
-        surface._check()
-        canvas = surface.parent
+    limit = 4096
+
+    def _start(self, ticket, clock):
         import msvcrt
 
         self.clock = clock
@@ -138,7 +134,7 @@ class AccessibilityReader:
             )
         }
         self.process = subprocess.Popen(
-            [str(shell), "-NoLogo", "-NoProfile", "-NonInteractive", "-MTA", "-Command", _SCRIPT],
+            [str(shell), "-NoLogo", "-NoProfile", "-NonInteractive", "-MTA", "-Command", self.script],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -151,7 +147,7 @@ class AccessibilityReader:
             self.job = WindowsWorkerJob(self.process)
             self.pipe = msvcrt.get_osfhandle(self.process.stdout.fileno())
             self.deadline = clock() + 6.0
-            self._send(f"{os.getpid()} {ctypes.c_int32(canvas).value}")
+            self._send(ticket)
         except BaseException:
             self.close()
             raise
@@ -162,7 +158,7 @@ class AccessibilityReader:
             raise TargetLost("The accessibility request was interrupted.")
 
     def request(self):
-        if self.closed or not self.ready or self.pending is not None or self.serial >= 4096:
+        if self.closed or not self.ready or self.pending is not None or self.serial >= self.limit:
             raise TargetLost("The reader cannot accept another request.")
         self.serial += 1
         self.pending = self.clock()
@@ -223,3 +219,17 @@ class AccessibilityReader:
             self.process.stdin.close()
             self.process.stdout.close()
             self.process.wait(timeout=2)
+
+
+class AccessibilityReader(_ReaderPipe):
+    """ST3 stays restricted to the owned practice canvas."""
+
+    script = _SCRIPT
+
+    def __init__(self, surface, *, clock=time.perf_counter):
+        if os.name != "nt":
+            raise RuntimeError("This practice requires Windows.")
+        if type(surface) is not ButtonSurface or surface.listener is None:
+            raise ValueError("Select an owned accessibility practice surface.")
+        surface._check()
+        self._start(f"{os.getpid()} {ctypes.c_int32(surface.parent).value}", clock)

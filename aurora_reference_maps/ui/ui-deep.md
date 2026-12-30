@@ -18,3 +18,5 @@ Open workspace and Legacy stacked layout share underlying controls. The panel ca
 ## Cinder Live Ink
 
 [Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)
+
+Use **Show → 2D demo** for a local flight. **Drag to object** waits for a verified Windows item. **Draft arrow** prepares the center point. Send confirms it. [Picker and loss](workflow-map.md#window-picker).

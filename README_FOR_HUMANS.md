@@ -2,7 +2,7 @@
 
 [Little Buddy for Windows](README_LITTLE_BUDDY.md) · [Try Riverlight offline](assets/little_buddy/Riverlight.html)
 
-Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 441**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
+Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 442**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
 
 ## Install and open
 
@@ -21,6 +21,8 @@ If Python 3.12 is installed instead, use `py -3.12`. Missing optional integratio
 ## Try Cinder without starting an AI session
 
 [Choose a live pace](docs/notes/aurora_buddy_live_settings.md) covers effort, verbosity, screenshot timing and short supervised Skydive segments.
+
+Try **Show → 2D demo** without signing in. Use the [small ZIP guide](README_LITTLE_BUDDY.md) for standalone setup.
 
 Run `launch_cinder.cmd` from the same installation after the Python setup above. **Show** arms a local click-through layer. Try `point 44 45` with Auto ID checked. **Marks** edits a drawing. **Drag to window** can follow a visible client on the primary monitor. Keep the subject visible. Use **Release**, **Hide** or **Esc** in the controller. The overlay does not block clicks. Use a blank background if the page is busy.
 

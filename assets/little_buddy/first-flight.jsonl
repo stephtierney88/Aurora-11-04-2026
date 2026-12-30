@@ -1,0 +1,17 @@
+{"at":0,"line":"hello fly 24 41 | Hi! I'm Cinder."}
+{"at":2,"line":"spark star 63 42 @gold"}
+{"at":2.15,"line":"finder cue fly 30 46 ms=850 face focused -> point 63 42 size=40 angle=auto gap=35 @sky | See those sparks?"}
+{"at":4.3,"line":"pair attach finder@1 spark@1"}
+{"at":5.1,"line":"follow look_at spark@1"}
+{"at":5.3,"line":"tell say | Watch my eyes follow them."}
+{"at":6,"line":"across slide spark@1 73 23 1.6"}
+{"at":8,"line":"dive slide spark@2 59 56 1.8"}
+{"at":10,"line":"hidehand remove finder@2"}
+{"at":10.3,"line":"meet orbit spark@3"}
+{"at":10.6,"line":"hi face happy"}
+{"at":10.9,"line":"circle say | Now I'm in orbit!"}
+{"at":13.6,"line":"flight fly 34 39"}
+{"at":14.4,"line":"ping pulse 59 56 @mint"}
+{"at":15.1,"line":"box frame 52 45 66 67 @sky"}
+{"at":16.5,"line":"done cue fly 34 36 ms=850 face wink -> arrow 59 56 @gold | Your turn. Try a new target!"}
+{"at":20}

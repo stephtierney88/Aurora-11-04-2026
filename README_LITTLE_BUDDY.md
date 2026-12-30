@@ -1,6 +1,10 @@
 # Little Buddy for Windows
 
+[**Download standalone Little Buddy · Windows ZIP**](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r442/Little-Buddy-Windows-442.zip) · [Full Aurora release](https://github.com/stephtierney88/Aurora-11-04-2026/releases/tag/preview-2026.12.30-r442) · [Ask Codex to set it up](#ask-your-assistant-to-set-it-up)
+
 Little Buddy (LB) comes with Aurora and can also run on its own. **Cinder** is the owl. **Live Ink** is the command bar for drawing over other windows and moving 3D objects. The regular Buddy controller is where you pick a character, practice cues or listen for offers from Aurora.
+
+**First time?** The standalone ZIP includes the owl, tools, lessons and launchers. Extract the whole folder and open **START_HERE.txt**. Try the browser lesson immediately, or open that folder in Codex and use the [copyable prompt](#ask-your-assistant-to-set-it-up) for the desktop overlay. The desktop version needs Python. Get the full Aurora release if you also want the Control Panel and its subscription or API connections.
 
 ## Try it before installing anything
 
@@ -26,7 +30,9 @@ Standalone drawing runs locally. Connected AI usage depends on the sender. A dow
 
 ## Choose the pace
 
-Try **Medium reasoning, short captions and on-demand screenshots**. Use Low for simple moves, High for planning and short Skydive sessions for live corrections. Aurora’s raw capture default is periodic. [Compare setups and usage](docs/notes/aurora_buddy_live_settings.md).
+Try **Medium reasoning, short captions and on-demand screenshots**. Use Low for simple moves, High for planning and short supervised Skydive sessions for live corrections. The local demo needs none of these services.
+
+**If you use full Aurora**, open **Agent controls**. For a static lesson choose **Screenshots → request_only** with demand capture enabled. Use **Request fresh screenshot** when the view changes. Aurora’s raw default is periodic. **Command-driven preset** also changes turn triggering and task flow. Check the effective settings before applying a preset. These settings do not change Codex or Skydive. [Compare setups and usage](docs/notes/aurora_buddy_live_settings.md).
 
 ## Ask your assistant to set it up
 
@@ -50,6 +56,10 @@ $env:AURORA_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
 
 With Python 3.11, use `py -3.11` in the first line. Reuse a suitable existing `.venv`. The import check should return quietly. The demo prints decisions and exits.
 
+### See the owl on your desktop
+
+Open **launch_cinder.cmd**, choose **Show → 2D demo** and watch for 20 seconds. Cinder points at a cluster of sparks, follows it and flies around it. This uses only the small install. **Hide** stops early. When the demo finishes, choose **Show** to draw your own marks. Reopen the bar for another demo. A fresh bar with 22 seconds remaining can start 2D. The 30-second **3D demo** needs [the optional renderer](#add-3d-to-the-desktop) and at least 45 seconds remaining.
+
 ### First drawing and duplicate check
 
 Run this small offline test. It creates a **new** transparent PNG in this folder. Use another filename if it already exists.
@@ -64,7 +74,7 @@ Run this small offline test. It creates a **new** transparent PNG in this folder
 
 Look for `"accepted": 1`, `"duplicates": 1` and `"frame_saved": true`. Nothing is projected, recorded or sent to a provider. Keep the same ID and same instruction for an uncertain retry. An intentional second action needs a new ID. Reusing an ID with different content causes a conflict.
 
-Now open `launch_cinder.cmd`. Move the control bar aside and put a blank document behind it if you like. Select **Show**. With **Auto ID** checked, try each line separately.
+Open `launch_cinder.cmd` if needed. Move the control bar aside and put a blank document behind it if you like. Select **Show**. With **Auto ID** checked, replace the current entry and try each line separately.
 
 ```text
 cue fly 25 64 face curious -> point 60 40 size=28 @gold | Look here.
@@ -72,7 +82,9 @@ halo 55 35 65 45 @mint
 face wink
 ```
 
-The origin is the top left. X grows to the right and Y grows down. A command like `point 60 40` places the fingertip 60% across and 40% down. **Marks** lets you change one drawing. Try **Drag to window** on visible content, then **Draft arrow** and **Send**. Hold Shift at release only for a distinct Windows control. See [window coordinates](docs/notes/aurora_buddy_window_tracking.md) for moving windows, scrolling and target loss.
+**Want another wink?** Enter `face wink` again. **Repeat · Fresh ID** prepares a new decision. Check the line, then press **Send**. Clear removes artwork while keeping earlier IDs reserved. If you are unsure whether the last command arrived, keep its original ID.
+
+The origin is the top left. X grows to the right and Y grows down. **Marks** lets you edit one drawing. Use **Drag to window** for a whole client or hold Shift at release for a native child. To follow a button inside a scrolling window, use **Drag to object**. Wait for its role and dimensions, then **Draft arrow → Send**. A verified object uses its own percentages, so 50, 50 stays in its center. [Practice with two local cards](docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching).
 
 **Clicks pass through the artwork.** A blank Notepad page is useful for contrast. It can receive keystrokes and clicks. **Hide** disarms the layer. **Esc** in the controller or **Exit** closes it. Stop a separate AI session or recorder with its own controls. The bar's timer only limits the local session.
 

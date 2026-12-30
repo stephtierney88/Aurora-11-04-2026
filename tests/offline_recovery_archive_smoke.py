@@ -47,7 +47,7 @@ try:
           and fresh['segment_sha256']==manifest['segment_sha256'])
     check('restart duplicate protection intact',not runtime.queue_recoverable_input(row['text'],row['original_identity']))
     state=runtime.build_control_panel_state_snapshot()
-    check('runtime exposes agreed release identity',state['build']['release_id']=='preview-2026.12.30-r441'
+    check('runtime exposes agreed release identity',state['build']['release_id']=='preview-2026.12.30-r442'
           and state['build']['recovery_archive']=='opt_in_verified_activation')
     check('no archive files or native/provider calls',not list(Path('.').glob('*segment*')) and not calls
           and not Path('forbidden-native-input.txt').exists())

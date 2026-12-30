@@ -217,6 +217,8 @@ def main(argv=None):
                       help="Open synthetic tracking practice. Add --headless to score the three scenes.")
     card.add_argument("--track-uia", action="store_true",
                       help="Open the local Windows accessibility practice window.")
+    card.add_argument("--track-object", action="store_true",
+                      help="Practice one object pick and foreground change on two local Windows cards.")
     card.add_argument("--track-dom", nargs="?", const="chromium", choices=ENGINES,
                       help="Test the two buttons on an isolated headless browser card and print a JSON receipt.")
     parser.add_argument("--dom-target", choices=BUTTONS,
@@ -353,6 +355,12 @@ def main(argv=None):
             from aurora_buddy_visual_practice import execute
             return execute(args.frame)
         from aurora_buddy_visual_panel import launch
+        return launch()
+    if args.track_object:
+        if (args.codex or args.continuous or args.seconds is not None or args.character
+                or args.headless or args.demo or args.frame or args.voice_track or args.dom_target):
+            parser.error("Use --track-object by itself for supervised Windows practice.")
+        from aurora_buddy_object_practice import launch
         return launch()
     if args.track_uia:
         if (args.codex or args.continuous or args.seconds is not None or args.character

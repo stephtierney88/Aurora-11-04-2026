@@ -250,8 +250,10 @@ def guide(*, image=False, mesh=(), used=()):
             numbered_line_required=True,
             auto_id="Windows bar only when Auto ID is checked. Number all pipe and rehearsal cues.",
             window="Drag to window picks a visible client. Shift on release requires a distinct native control. "
+                   "Drag to object picks one accessible item. Wait for verification. "
                    "Read window.tag before sending "
-                   "window TAG arrow 50 50 or window TAG cue -> point 50 50 | Here. Client %, Screen mode. "
+                   "window TAG arrow 50 50 or window TAG cue -> point 50 50 | Here. Use object % when "
+                   "scope is object and client % otherwise, in Screen mode. "
                    "Release drops pins. Detach ID@revision freezes one. A lost tag cannot be reused.",
             repeated="Same ID and cue do nothing. Use a fresh ID only for a deliberate new action.",
             scenes="Windows Scenes keeps a reviewed file inactive until Show and Play. With a loaded scene use "

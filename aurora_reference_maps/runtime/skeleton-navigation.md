@@ -12,7 +12,7 @@ Choose a family, then a module page. Every symbol page is at most32 KiB. The ori
 | [Transcripts, archives and conversation cards](skeleton-history.md) | 41 / 623 |
 | [Memory, Horizons, search and references](skeleton-retrieval.md) | 33 / 432 |
 | [Commands, settings, recovery and receipts](skeleton-control.md) | 26 / 517 |
-| [Control Panel layout and shared widgets](skeleton-ui.md) | 92 / 2109 |
+| [Control Panel layout and shared widgets](skeleton-ui.md) | 95 / 2154 |
 | [External read-only adapters](skeleton-adapters.md) | 8 / 178 |
 
 Machine index: [skeleton-index.json](skeleton-index.json) (larger; query by module).

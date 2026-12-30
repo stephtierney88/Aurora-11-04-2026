@@ -20,6 +20,8 @@ Start with the [module index](aurora_reference_maps/runtime/skeleton-navigation.
 
 For a first lesson, try Medium reasoning, one short caption and one gesture at a time. Check the effective screenshot and model-turn settings separately. [Pacing and usage](docs/notes/aurora_buddy_live_settings.md) compares modes and explains when to request a new observation.
 
+Use the [2D starter](README_LITTLE_BUDDY.md#see-the-owl-on-your-desktop) for a first lesson. Have the person pick a target. Only send a numbered window cue after checking the tag, scope and bounds.
+
 Read [the field guide](for_skydiver.md) for Live Ink. The numbered local command stream, visual offers, and the reviewer's supervised model request are separate operations. A bar command does not call a model. A new command ID represents a new decision. Retry the same ID and content across uncertain delivery. Acknowledge target loss and ask for a fresh pick before binding to new content. Start with [the local scene format](docs/notes/aurora_buddy_reusable_scenes.md) and [window controls](docs/notes/aurora_buddy_window_tracking.md).
 
 ## Find code and commands

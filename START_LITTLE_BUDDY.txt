@@ -1,0 +1,26 @@
+LITTLE BUDDY FOR WINDOWS
+
+Extract the whole ZIP before opening anything.
+
+1. See it without installing Python
+   Open assets\little_buddy\Riverlight.html in a WebGL2 browser.
+   Choose Build it, then One blade. This demo stays in the browser.
+
+2. Put Cinder on your desktop
+   Open README_LITTLE_BUDDY.md for the short Python setup.
+   The Windows overlay works without running the Aurora application.
+   Run launch_cinder.cmd after setup. Choose Show, then 2D demo.
+   Hide disarms the layer. Press Esc in the bar to exit.
+   The layer passes clicks through to the window underneath.
+
+3. Try it with Codex
+   Open the extracted folder in Codex and ask it to read README_LITTLE_BUDDY.md
+   and for_skydiver.md. Start with the local 2D check. You decide when to
+   choose Show. Neither this ZIP nor the demo signs you in or starts an AI.
+
+4. Repeat a gesture
+   Try face wink. To wink again, enter the same line, choose Repeat / Fresh ID
+   and press Send. If you are unsure a command arrived, keep its original ID.
+
+For desktop 3D, the guide covers optional Playwright, Chrome and WebGL2.
+For Aurora subscription or API use, get the full Aurora download.

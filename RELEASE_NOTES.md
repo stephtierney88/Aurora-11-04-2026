@@ -1,8 +1,15 @@
-# Aurora 2 · Preview 441 · December 30, 2026
+# Aurora 2 · Preview 442 · December 30, 2026
 
-This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.30-r441`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
+This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.30-r442`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
 
 [Try Riverlight offline](assets/little_buddy/Riverlight.html) or start with the [Windows companion guide](README_LITTLE_BUDDY.md). It explains the small install, optional renderer, sample mesh and AI connections.
+
+## New since Preview 441
+
+- [Standalone Windows download](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r442/Little-Buddy-Windows-442.zip). Open **START_HERE.txt** in the extracted folder. **Show → 2D demo** introduces Cinder without Chrome. The original 30-second turbine lesson is under **3D demo**.
+- [Drag to object](docs/notes/aurora_buddy_window_tracking.md#follow-an-object) follows a supported accessibility target in a moving window. A separate foreground window ends the selection. Try **Select A’s Review** in the [local exercise](docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching).
+- **Repeat · Fresh ID** appears when a command matches an earlier decision. It prepares a new line for intentional repeats. Send remains separate. Clear and Hide preserve the receipt ledger.
+- Existing window and Shift picks, screen percentages, settings, commands, scene formats and older recovery stores keep their prior behavior. No live service starts with the local demo.
 
 ## New since Preview 388
 

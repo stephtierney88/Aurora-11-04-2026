@@ -25,3 +25,5 @@ The browser lab has a separate headless fixture and explicit observation ownersh
 ## Cinder Live Ink
 
 [Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)
+
+`PickedObject` → `ObjectReader` → `WindowTrack` binds one Windows item inside its client. The display layer uses the original decision ID across new positions. [Object motion](workflow-map.md#window-tracking).

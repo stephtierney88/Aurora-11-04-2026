@@ -1004,7 +1004,7 @@ def _check_panel(work, interactive, hidden, watchdog, ledger):
     assert app.open_workspace.enabled==(initial_layout=='open'), 'Saved/default layout should be restored'
     if initial_layout=='legacy':assert app.settings_mode=='docked','Saved legacy settings should be restored'
     app.open_workspace.set_layout('legacy')
-    assert app.title() == 'Aurora 2 Control Panel · Preview 441 (2026-12-30)'
+    assert app.title() == 'Aurora 2 Control Panel · Preview 442 (2026-12-30)'
     import aurora_chatgpt_panel as connection_panel
     # Both native and programmatic QA can click sign-in without opening a real
     # authentication page, reading credentials or changing a saved account.

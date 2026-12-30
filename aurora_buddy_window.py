@@ -1,4 +1,4 @@
-"""One explicitly chosen Windows client. Project Live Ink groups without changing their receipts."""
+"""One explicitly chosen Windows client, control or object. Projection never edits a receipt."""
 
 from __future__ import annotations
 
@@ -28,6 +28,20 @@ def parse_window(args, body, *, parse, tools):
 
 
 @dataclass(frozen=True)
+class ObjectSample:
+    """One retained object's bounds in client pixels, dated at the start of the read."""
+
+    element: Element
+    sequence: int
+    sampled_at: float
+
+    def __post_init__(self):
+        if (type(self.element) is not Element or type(self.sequence) is not int
+                or self.sequence < 1 or type(self.sampled_at) not in (int, float)):
+            raise TargetLost("Invalid object observation.")
+
+
+@dataclass(frozen=True)
 class Client:
     bounds: Rect
     instance: str
@@ -35,12 +49,18 @@ class Client:
     foreground: bool = True
     obscured: bool = False
     scope: str = "window"
+    target: ObjectSample | None = None
 
     def __post_init__(self):
         if type(self.dpi) is not int or not 48 <= self.dpi <= 960:
             raise ValueError("Cannot verify the target's scale.")
-        if self.scope not in ("window", "control"):
+        if self.scope not in ("window", "control", "object"):
             raise ValueError("Unknown window scope.")
+        if self.scope == "object":
+            if type(self.target) is not ObjectSample:
+                raise TargetLost("An object needs a verified observation.")
+        elif self.target is not None:
+            raise TargetLost("An object cannot change the selected scope.")
 
 
 @dataclass(frozen=True)
@@ -88,18 +108,38 @@ class WindowTrack:
 
     def _observe(self, client, revision, stamp):
         """Only the trusted source supplies a full client measurement. No title, input or pixels."""
-        if self.view is None or self.client and self.client.scope != client.scope:
+        if self.view is None or self.client and (
+            self.client.scope != client.scope or self.client.instance != client.instance
+        ):
             raise TargetLost("Choose a new window.")
         dest = client.bounds
         native = Rect(0, 0, dest.right-dest.left, dest.bottom-dest.top)
         output = Rect(0, 0, *self.viewport)
         coords = CoordinateMap("client-px", "primary", native, dest, output)
-        item = Element("client", "window", client.instance, native, obscured=client.obscured)
+        if client.target is None:
+            item = Element("client", "window", client.instance, native, obscured=client.obscured)
+        else:
+            target = client.target
+            prior = self.client.target if self.client else None
+            if prior is not None:
+                if target.sequence == prior.sequence:
+                    if target != prior:
+                        raise TargetLost("Conflicting object sample.")
+                    # A client can translate between slow accessibility reads.
+                    # Reproject with the original timestamp. Never renew an old sample.
+                    if client == self.client and revision == self.revision + 1:
+                        self.binding.current()
+                        return "duplicate"
+                elif target.sequence != prior.sequence + 1:
+                    raise TargetLost("Interrupted object observations.")
+            if client.obscured:
+                raise TargetLost("The selected window is covered.")
+            item, stamp = target.element, target.sampled_at
         result = self.registry.publish(Snapshot(self.view, revision, stamp, coords, (item,), client.foreground))
         if result == "duplicate":
             return result
         if self.binding is None:
-            self.binding = self.registry.acquire(Identity(self.view, "window", "client"), revision)
+            self.binding = self.registry.acquire(Identity(self.view, item.role, item.object_id), revision)
         self.binding.current()
         self.revision = revision
         self.dpi = client.dpi
@@ -114,6 +154,8 @@ class WindowTrack:
                     or not self.ink.board.listening or self.ink.link.closed):
                 raise TargetLost("Display changed.")
             stamp = self.ink.clock()
+            if self.client and self.client.target:
+                self.source.advance()
             self._observe(self.source.read(), self.revision + 1, stamp)
             self.prune(measure=True)
             return self.binding is not None
@@ -134,7 +176,7 @@ class WindowTrack:
         m = row.mapping
         out = []
         for i in range(0, len(points), 2):
-            xy = m.source.at(points[i]/1000, points[i+1]/1000)
+            xy = row.native.at(points[i]/1000, points[i+1]/1000)
             if visible and not self.source.exposed(*m.project(*xy)):
                 raise TargetLost("The point is covered. Use an exposed area of the window.")
             out.extend(m.point(*xy))
@@ -143,7 +185,7 @@ class WindowTrack:
     def local(self, x, y):
         row = self.check(self.tag)
         m = row.mapping
-        return tuple(round(v*1000) for v in m.source.fraction(*m.unproject(x, y)))
+        return tuple(round(v*1000) for v in row.native.fraction(*m.unproject(x, y)))
 
     def geometry(self, kind, coords):
         from aurora_buddy_live_ink import Instruction, _geometry
@@ -259,7 +301,10 @@ class WindowTrack:
             row = self.binding.current()
         except TargetLost:
             return {"window": dict(active=False, state="lost")}
-        return {"window": dict(active=True, tag=self.tag, revision=row.revision, dpi=self.dpi,
-                               scope=self.client.scope,
-                               client_px=row.projected.xyxy, display_px=self.viewport,
-                               pins={n: [v/10 for v in p.coords] for n, p in self.pins.items()})}
+        state = dict(active=True, tag=self.tag, revision=row.revision, dpi=self.dpi,
+                     scope=self.client.scope, client_px=row.projected.xyxy, display_px=self.viewport,
+                     pins={n: [v/10 for v in p.coords] for n, p in self.pins.items()})
+        if self.client.target:
+            state.update(client_px=self.client.bounds.xyxy, object_px=row.projected.xyxy, role=row.identity.role,
+                         object_revision=self.client.target.sequence)
+        return {"window": state}

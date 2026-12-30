@@ -38,7 +38,7 @@ class Draft:
                 return ""
             window.check(self.cmd.value.tag)
             points = window.map(self.cmd.coords, visible=False)
-            origin = "Client"
+            origin = "Object" if window.client.target else "Client"
         else:
             points = project(self.cmd.coords, region)
             origin = "Screen" if region == SCREEN else "Region"

@@ -38,7 +38,7 @@
 | `aurora_buddy_focus.py` | 10 | [1](symbols-aurora_buddy_focus-001.jsonl) |
 | `aurora_buddy_guide.py` | 7 | [1](symbols-aurora_buddy_guide-001.jsonl) |
 | `aurora_buddy_harbor.py` | 31 | [1](symbols-aurora_buddy_harbor-001.jsonl) |
-| `aurora_buddy_ink_bar.py` | 55 | [1](symbols-aurora_buddy_ink_bar-001.jsonl) · [2](symbols-aurora_buddy_ink_bar-002.jsonl) |
+| `aurora_buddy_ink_bar.py` | 60 | [1](symbols-aurora_buddy_ink_bar-001.jsonl) · [2](symbols-aurora_buddy_ink_bar-002.jsonl) |
 | `aurora_buddy_ink_cues.py` | 12 | [1](symbols-aurora_buddy_ink_cues-001.jsonl) |
 | `aurora_buddy_ink_edits.py` | 17 | [1](symbols-aurora_buddy_ink_edits-001.jsonl) |
 | `aurora_buddy_ink_entry.py` | 6 | [1](symbols-aurora_buddy_ink_entry-001.jsonl) |
@@ -56,6 +56,9 @@
 | `aurora_buddy_live_ink.py` | 34 | [1](symbols-aurora_buddy_live_ink-001.jsonl) |
 | `aurora_buddy_live_tour.py` | 21 | [1](symbols-aurora_buddy_live_tour-001.jsonl) |
 | `aurora_buddy_motion3d.py` | 30 | [1](symbols-aurora_buddy_motion3d-001.jsonl) |
+| `aurora_buddy_object.py` | 13 | [1](symbols-aurora_buddy_object-001.jsonl) |
+| `aurora_buddy_object_practice.py` | 19 | [1](symbols-aurora_buddy_object_practice-001.jsonl) |
+| `aurora_buddy_object_reader.py` | 2 | [1](symbols-aurora_buddy_object_reader-001.jsonl) |
 | `aurora_buddy_overlay_check.py` | 22 | [1](symbols-aurora_buddy_overlay_check-001.jsonl) |
 | `aurora_buddy_overlay_marker.py` | 5 | [1](symbols-aurora_buddy_overlay_marker-001.jsonl) |
 | `aurora_buddy_overlay_scene.py` | 5 | [1](symbols-aurora_buddy_overlay_scene-001.jsonl) |
@@ -80,15 +83,15 @@
 | `aurora_buddy_turbine.py` | 13 | [1](symbols-aurora_buddy_turbine-001.jsonl) |
 | `aurora_buddy_uia.py` | 15 | [1](symbols-aurora_buddy_uia-001.jsonl) |
 | `aurora_buddy_uia_practice.py` | 15 | [1](symbols-aurora_buddy_uia_practice-001.jsonl) |
-| `aurora_buddy_uia_reader.py` | 7 | [1](symbols-aurora_buddy_uia_reader-001.jsonl) |
+| `aurora_buddy_uia_reader.py` | 9 | [1](symbols-aurora_buddy_uia_reader-001.jsonl) |
 | `aurora_buddy_vision.py` | 19 | [1](symbols-aurora_buddy_vision-001.jsonl) |
 | `aurora_buddy_visual_panel.py` | 13 | [1](symbols-aurora_buddy_visual_panel-001.jsonl) |
 | `aurora_buddy_visual_practice.py` | 9 | [1](symbols-aurora_buddy_visual_practice-001.jsonl) |
 | `aurora_buddy_visual_scene.py` | 11 | [1](symbols-aurora_buddy_visual_scene-001.jsonl) |
 | `aurora_buddy_water.py` | 24 | [1](symbols-aurora_buddy_water-001.jsonl) |
 | `aurora_buddy_win32.py` | 19 | [1](symbols-aurora_buddy_win32-001.jsonl) |
-| `aurora_buddy_window.py` | 22 | [1](symbols-aurora_buddy_window-001.jsonl) |
-| `aurora_buddy_window_win32.py` | 8 | [1](symbols-aurora_buddy_window_win32-001.jsonl) |
+| `aurora_buddy_window.py` | 24 | [1](symbols-aurora_buddy_window-001.jsonl) |
+| `aurora_buddy_window_win32.py` | 10 | [1](symbols-aurora_buddy_window_win32-001.jsonl) |
 | `aurora_little_buddy.py` | 10 | [1](symbols-aurora_little_buddy-001.jsonl) |
 | `aurora_panel_layout.py` | 46 | [1](symbols-aurora_panel_layout-001.jsonl) · [2](symbols-aurora_panel_layout-002.jsonl) |
 | `aurora_read_model_job_panel.py` | 22 | [1](symbols-aurora_read_model_job_panel-001.jsonl) |

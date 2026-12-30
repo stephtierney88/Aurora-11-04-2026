@@ -43,3 +43,7 @@ The local renderer accepts only bounded data and bundled code. It checks model i
 ## Orbit Lab
 
 [Motion guide](../../docs/notes/aurora_buddy_rotation_lab.md) · [Scenes](../../docs/notes/aurora_buddy_reusable_scenes.md). `change_motion` samples the old joint before a new rate. `Turbine.model` emits the part and assembly transforms. Riverlight returns a single measured point with the same display packet. `Trail.observe` retains up to 512 observations. The plots follow model time.
+
+## Object tracking
+
+An operator drop opens one UI Automation reader. `PickedObject.advance` verifies the original host, runtime identity, visibility and age. `WindowTrack._observe` publishes a client-local `Element` to the shared registry. An updated physical location does not renew a delayed accessibility sample. A foreground detour retires the reference, guide, worker and pending caption. The same receipt cannot revive it. [Checks](../../tests/test_buddy_live_ink_objects.py) · [Practice](../../docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching).

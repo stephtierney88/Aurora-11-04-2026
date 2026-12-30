@@ -6,6 +6,7 @@ import io
 import json
 import math
 from contextlib import ExitStack
+from importlib.util import find_spec
 from queue import Empty
 import sys
 import tkinter as tk
@@ -276,7 +277,9 @@ class InkBar:
         self.scenes_button = button(controls, "Scenes", lambda: self.scenes.toggle())
         self.secondary = [self.marks_button, self.parts_button, self.scenes_button, button(controls, "Clear", self.clear)]
         if not streams:
-            self.secondary.append(button(controls, "Demo 30s", self.demo))
+            self.first_flight = button(controls, "2D demo", lambda: self.demo(flat=True))
+            self.turbine_demo = button(controls, "3D demo", self.demo)
+            self.secondary.extend((self.first_flight, self.turbine_demo))
         self.secondary.append(button(controls, "Guide", self.help))
         for control in self.secondary:
             control.pack(side="left", padx=(6, 0))
@@ -299,6 +302,13 @@ class InkBar:
         self.pick.bind("<ButtonPress-1>", lambda _: self.feedback(
             "Release on window content. Hold Shift on release to pick a native control instead."))
         self.pick.bind("<ButtonRelease-1>", self.pick_window)
+        self.object_pick = button(self.strip, "Drag to object", None)
+        self.object_pick.configure(font=small, cursor="crosshair", padx=6, pady=2)
+        self.object_pick.pack(side="right")
+        self.object_pick.bind("<ButtonPress-1>", lambda _: self.feedback(
+            "Release on a button, link or other accessible item. Hold the view still until verified."))
+        self.object_pick.bind("<ButtonRelease-1>", self.pick_object)
+        self.pending_object = None
         self.window_row = tk.Frame(root, bg="#12334a")
         self.window_info = tk.Label(self.window_row, text="", font=small,
                                     bg="#12334a", fg=self.mint, width=1, anchor="w")
@@ -394,9 +404,9 @@ class InkBar:
         tk.Label(
             footer, text="Pick a row to edit. Send once.", bg=dark, fg="#b1c4dd", font=small
         ).pack(pady=4)
-        self.topic("Assets" if mesh else "Turbine")
+        self.topic("Assets" if mesh else "Cinder")
         self.entry.insert(
-            0, "1 model 50 48 58" if mesh else "1 build 6 | Watch the runner come together."
+            0, "1 model 50 48 58" if mesh else "1 fly 18 35 | Hi! I'm Cinder."
         )
         root.protocol("WM_DELETE_WINDOW", self.exit)
         root.bind("<Escape>", self.exit)
@@ -432,36 +442,89 @@ class InkBar:
         return (self.end is not None and self.ink.clock() < self.end
                 and not (self.pipe and self.pipe.halt.is_set()))
 
+    def check_picker(self):
+        if not self.layer or self.ink.region != SCREEN:
+            raise ValueError("Choose Show and Screen coordinates before dragging.")
+        if self.scenes.take or self.ink.scenes.current or self.playlist is not None:
+            raise ValueError("End the demo or scene first.")
+        if self.ink.window.tag or self.pending_object:
+            raise ValueError("Release the current window before picking another.")
+
+    def bind_pick(self, source, point):
+        """Ownership passes to WindowTrack, including on a rejected selection."""
+        window = self.ink.window
+        tag = window.select(source)
+        try:
+            self.pick_xy = window.local(*point)
+        except ValueError:
+            window.release("lost")
+            raise
+        if window.client.target:
+            self.pick_xy = (500, 500)
+        self.pick_tag = tag
+        self.unpin.configure(text="Release", command=lambda: self.release_window(tag))
+        self.draft_pin.configure(state="normal", command=lambda: self.draft_window(tag))
+        self.sync_window()
+        self.feedback(f"{window.client.scope.title()} selected. Draft arrow to preview, then Send. "
+                      "Unprefixed marks stay on screen.")
+        if self.pipe:
+            self.pipe.reply("window_bound", **window.status())
+
     def pick_window(self, event):
         """An operator drag only selects geometry. Neither pick nor preview sends ink."""
         if self.expired():
             return
-        window = self.ink.window
         try:
-            if not self.layer or self.ink.region != SCREEN:
-                raise ValueError("Choose Show and Screen coordinates before dragging.")
-            if self.scenes.take or self.ink.scenes.current or self.playlist is not None:
-                raise ValueError("End the demo or scene first.")
-            if window.tag:
-                raise ValueError("Release the current window before picking another.")
+            self.check_picker()
             from aurora_buddy_window_win32 import PickedClient
             point = event.x_root, event.y_root
-            tag = window.select(PickedClient(self.layer, *point, child=bool(getattr(event, "state", 0) & 1)))
-            try:
-                self.pick_xy = window.local(*point)
-            except ValueError:
-                window.release("lost")
-                raise
-            self.pick_tag = tag
-            self.unpin.configure(command=lambda: self.release_window(tag))
-            self.draft_pin.configure(command=lambda: self.draft_window(tag))
-            self.sync_window()
-            self.feedback(f"{window.client.scope.title()} selected. Draft arrow to preview, then Send. "
-                          "Unprefixed marks stay on screen.")
-            if self.pipe:
-                self.pipe.reply("window_bound", **window.status())
+            self.bind_pick(PickedClient(self.layer, *point, child=bool(getattr(event, "state", 0) & 1)), point)
         except (ValueError, RuntimeError, OSError) as exc:
             self.feedback(str(exc) if isinstance(exc, ValueError) else "Could not measure that window.", True)
+
+    def pick_object(self, event):
+        """Start one scoped accessibility read only on release of the object picker."""
+        if self.expired():
+            return
+        try:
+            self.check_picker()
+            from aurora_buddy_object import PickedObject
+            source = PickedObject(self.layer, event.x_root, event.y_root, clock=self.ink.clock)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self.feedback(str(exc) if isinstance(exc, ValueError) else "Object reader unavailable.", True)
+            return
+        self.pending_object = source
+        self.unpin.configure(text="Cancel", command=lambda: self.cancel_object(source))
+        self.draft_pin.configure(state="disabled")
+        self.window_info.configure(text="Checking object…   Keep it visible and still.")
+        self.window_row.pack(after=self.head, fill="x", padx=self.pad, pady=(0, 3))
+        self.feedback("Checking one item through Windows accessibility. No drawing sent.")
+
+    def cancel_object(self, source):
+        if source is not None and self.pending_object is source:
+            self.pending_object = None
+            self.window_row.pack_forget()
+            source.close()
+            self.feedback("Object pick cancelled.")
+
+    def poll_object(self):
+        """Use the painter's existing timer. A pending reader has no tag or drawing rights."""
+        source = self.pending_object
+        if source is None:
+            return
+        try:
+            if (self.ink.window.tag or self.ink.region != SCREEN or self.scenes.take
+                    or self.ink.scenes.current or self.playlist is not None):
+                self.cancel_object(source)
+                return
+            self.layer.verify()
+            if source.advance() and not self.stopping():
+                self.pending_object = None
+                self.window_row.pack_forget()
+                self.bind_pick(source, source.point)
+        except (ValueError, RuntimeError, OSError):
+            self.cancel_object(source)
+            self.feedback("No verified object. Try an exposed button or use Drag to window.", True)
 
     def release_window(self, tag):
         if self.expired() or tag != self.ink.window.tag:
@@ -490,14 +553,21 @@ class InkBar:
                     self.pipe.reply("window_released", **window.status())
                 self.preview()
             return
-        state = window.client, tuple(window.pins), self.compact
+        client = window.client
+        bounds = client.bounds
+        scope = client.scope.title()
+        if client.target:
+            bounds = client.target.element.bounds
+            scope = "Object · " + client.target.element.role
+        state = client.bounds, bounds, client.dpi, tuple(window.pins), self.compact
         if self.pick_state == state:
             return
         self.pick_state = state
-        a, b, c, d = window.client.bounds.xyxy
-        text = f"{window.client.scope.title()} {self.pick_tag}  ·  {c-a:g}×{d-b:g}  ·  {len(window.pins)} pinned"
+        a, b, c, d = bounds.xyxy
+        text = f"{scope} {self.pick_tag}  ·  {c-a:g}×{d-b:g}  ·  {len(window.pins)} pinned"
         if not self.compact:
-            text += f"  ·  {window.client.dpi} dpi  ·  Pick {self.pick_xy[0]/10:g}%, {self.pick_xy[1]/10:g}%"
+            origin = "Center" if client.target else "Pick"
+            text += f"  ·  {client.dpi} dpi  ·  {origin} {self.pick_xy[0]/10:g}%, {self.pick_xy[1]/10:g}%"
         self.window_info.configure(text=text)
         if not self.window_row.winfo_manager():
             self.window_row.pack(after=self.head, fill="x", padx=self.pad, pady=(0, 3))
@@ -672,30 +742,41 @@ class InkBar:
         if int(self.status.cget("wraplength")) != width:
             self.status.configure(wraplength=width)
 
-    def demo(self):
+    def demo(self, *, flat=False):
         """A local, opt-in rehearsal. No remote sender or active drawing may be displaced."""
         if self.pipe or self.playlist is not None or self.expired() or self.scenes.take or self.ink.scenes.current:
             return
-        if not self.layer or self.ink.used or not self.end or self.end - self.ink.clock() < 45:
-            self.message.set("For the 30s demo, select Show on a fresh session with 45s left.")
+        if self.pending_object or self.ink.window.tag:
+            self.feedback("Release the current pick before starting a demo.", True)
+            return
+        duration, minimum = (20, 22) if flat else (30, 45)
+        if not self.layer or self.ink.used or not self.end or self.end - self.ink.clock() < minimum:
+            self.message.set(f"For the {duration}s demo, select Show on a fresh session with {minimum}s left.")
+            return
+        if not flat and self.worker is None and find_spec("playwright") is None:
+            self.feedback("3D needs Playwright, Chrome and WebGL2. Try 2D demo or see README_LITTLE_BUDDY.md.", True)
             return
         try:
+            file = "first-flight.jsonl" if flat else "riverlight.jsonl"
             rows = [
                 read_object(row)
-                for row in (ASSETS / "riverlight.jsonl").read_text("utf8").splitlines()
+                for row in (ASSETS / file).read_text("utf8").splitlines()
                 if row
             ]
-            if not rows or len(rows) > 64 or rows[-1] != {"at": 30}:
+            if not rows or len(rows) > 64 or rows[-1] != {"at": duration}:
                 raise ValueError("Check the demonstration length.")
             last = 0.0
             for row in rows[:-1]:
                 if (
                     set(row) != {"line", "at"}
                     or type(row["at"]) not in (int, float)
-                    or not last <= row["at"] < 30
+                    or not last <= row["at"] < duration
                 ):
                     raise ValueError("Check the demonstration order.")
-                read_line(row["line"])
+                cmd = read_line(row["line"])
+                if flat and cmd.tool not in {"fly", "star", "cue", "attach", "look_at", "say", "slide",
+                                            "remove", "orbit", "face", "pulse", "frame"}:
+                    raise ValueError("Use only the standalone 2D tools.")
                 last = row["at"]
         except (ValueError, OSError):
             self.message.set("The local demo could not be read.")
@@ -704,9 +785,11 @@ class InkBar:
         self.update_clock()
         self.replay_start = None
         self.entry.delete(0, "end")
-        self.warm.set(True)
-        self.configure_canvas()
-        self.message.set("Loading local demo   ·   Hide stops playback.")
+        if not flat:
+            self.warm.set(True)
+            self.configure_canvas()
+        self.message.set(("First flight   ·   20s" if flat else "Loading 3D   ·   30s")
+                         + "   ·   Hide stops playback.")
         if not self.compact:
             self.toggle_size()
 
@@ -721,7 +804,8 @@ class InkBar:
             if "line" not in row or elapsed - row["at"] >= 1:
                 self.hide()
                 self.message.set(
-                    "Local demo finished." if "line" not in row else "Demo stopped after a delay."
+                    "Local demo finished. Choose Show to draw. Reopen for another demo."
+                    if "line" not in row else "Demo stopped after a delay."
                 )
                 return
             if self.issue(row["line"]) != "accepted":
@@ -924,6 +1008,7 @@ class InkBar:
 
     def hide(self):
         self.playlist = self.replay_start = None
+        self.cancel_object(self.pending_object)
         self.cancel_view()
         layer, self.layer = self.layer, None
         try:
@@ -961,6 +1046,7 @@ class InkBar:
     def clear(self):
         if self.expired():
             return
+        self.cancel_object(self.pending_object)
         self.cancel_view()
         self.playlist = self.replay_start = None
         if self.layer:
@@ -1006,6 +1092,7 @@ class InkBar:
         fresh = next_id(used)
         text = self.line.get()
         fg = "#a2d9f6"
+        repeat = False
         if not text.strip():
             prefix = "" if self.auto_id.get() and not self.pipe else fresh + " "
             hint = f"Try {prefix}point 44 45   ·   x y in %   ·   Next ID {fresh}"
@@ -1036,15 +1123,18 @@ class InkBar:
                         raise ValueError("Add layers needs a selected 2D scene.")
                     hint += f"   ·   {len(scene.steps)} steps   ·   {scene.duration / 1000:g}s"
                 if state != "new":
+                    repeat = state == "duplicate"
                     fg = "#ffcd82"
                     hint += "   ·   Already used" if state == "conflict" else "   ·   Duplicate"
-                    hint += "   ·   Fresh ID to repeat"
+                    hint += "   ·   Fresh ID, then Send"
                 elif self.layer:
                     pos = draft.location(self.ink.region, self.layer.size, window=self.ink.window)
                     if pos:
                         hint += "   ·   " + pos
             except ValueError as exc:
                 hint, fg = str(exc), "#ffcd82"
+        self.fresh.configure(text="Repeat · Fresh ID" if repeat else "Fresh ID",
+                             bg="#ffcd82" if repeat else "#234361", fg="#0a182b" if repeat else "white")
         self.hud.configure(text=hint, fg=fg)
 
     def fresh_id(self):
@@ -1128,7 +1218,7 @@ class InkBar:
                 self.quick_tick = True
             area = "Screen" if self.ink.region == SCREEN else "Region"
             if decision == "duplicate":
-                self.feedback(f"Duplicate ID {key}   ·   Nothing replayed. Use Fresh ID for a new action.", True)
+                self.feedback(f"Duplicate ID {key}   ·   Nothing replayed. To repeat, choose Fresh ID then Send.", True)
             else:
                 changed = ""
                 if isinstance(parsed.value, Edit):
@@ -1230,6 +1320,10 @@ class InkBar:
         window = self.ink.window
         if window.tag:
             window.refresh()
+        elif self.pending_object:
+            self.poll_object()
+            if not self.layer:
+                return
         if not self.ink.playback.current and not self.ink.scenes.current:
             self.ink.tick()
         size = self.painter.size
@@ -1326,10 +1420,14 @@ class InkBar:
                 self.last_frame = now
                 self.draw()
             except Exception:
+                failed_3d = self.worker and self.worker.failed
                 self.hide()
-                self.message.set(
-                    "Projection stopped. Check the display and WebGL2 before rearming."
-                )
+                if failed_3d:
+                    self.warm.set(False)
+                    self.message.set("3D stopped. Check Playwright, Chrome and WebGL2. Warm 3D is off. "
+                                     "Choose Show for 2D or reopen for a demo.")
+                else:
+                    self.message.set("Projection stopped. Check the display and WebGL2 before rearming.")
         elapsed = round(1000 * (self.ink.clock() - now))
         if not self.done:
             delay = max(2, 24 - elapsed) if self.layer else 92

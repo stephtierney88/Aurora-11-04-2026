@@ -1,6 +1,6 @@
 # Aurora 2 Control Panel — lite map
 
-Preview 441 · December 30, 2026. The panel provides 27 views and 76 registered settings. Use Ctrl+K to find a tool. Open workspace and Legacy stacked layout share command and settings owners. See the [workflow guide](workflow-map.md) and [module index](../runtime/skeleton-navigation.md).
+Preview 442 · December 30, 2026. The panel provides 27 views and 76 registered settings. Use Ctrl+K to find a tool. Open workspace and Legacy stacked layout share command and settings owners. See the [workflow guide](workflow-map.md) and [module index](../runtime/skeleton-navigation.md).
 
 | Surface | Main source and behavior |
 | --- | --- |
@@ -36,3 +36,5 @@ See [human guide](../../README_FOR_HUMANS.md), [release notes](../../RELEASE_NOT
 ## Cinder Live Ink
 
 [Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)
+
+Use **Show → 2D demo** for a local flight. **Drag to object** waits for a verified Windows item. **Draft arrow** prepares the center point. Send confirms it. [Picker and loss](workflow-map.md#window-picker).

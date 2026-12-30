@@ -35,3 +35,7 @@ The bar samples the current model and target geometry on the UI thread. The rend
 ## Window picker
 
 In [Live Ink](../../docs/notes/aurora_buddy_live_ink.md), `InkBar.pick_window` binds one visible client. Shift requires a distinct native child. Drafting and sending remain separate. `MarkEditor` offers Detach. `release_window` and Hide retire guidance. [Window controls](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md).
+
+## Object picker
+
+`InkBar.pick_object` starts a pending local check. `poll_object` binds the verified result or offers another deliberate pick. Only the operator can pick. **Draft arrow** fills the entry, **Send** submits and **Release** retires the selection. The [practice shortcut](../../docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching) can select only the exercise's own button. `demo(flat=True)` runs without Chrome. **Repeat · Fresh ID** prepares a new decision. Clear never empties the ID ledger.
