@@ -16,9 +16,12 @@ BRIEF = (
     "To move marks together attach a follower to a target using both current references. "
     "Watch or orbit one target, then slide the leader. A lost follower stays hidden until recovery. "
     "Parts lists 3D references. Use motor PART z 45 for degrees per second. Parts drafts a cue. Send once. "
+    "For temporary controls use dial orbit 12 or dial gears. Let the person drag the speed slider. "
+    "Use Route to preview and edit a multi-stop flight. Fly once starts it. Stop flight cancels it. "
     "For a timed explanation try cue fly 26 44 -> halo 68 42 | Watch this. "
     "The drawing shares the cue ID. Stop cue or cancel ID stops the presentation and leaves the mark. "
     "For an operator-reviewed scene use recall TAG on a blank canvas. Stop scene ends the sequence. "
+    "Play a reviewed gesture once with gesture TAG on ID@revision. Stop gesture cancels future steps. "
     "Use only that bar. No other apps, shell, recording or external services. "
     "Stop on request, missing controls, timeout or trouble."
 )
@@ -28,10 +31,18 @@ TOPICS = {
         "Move or look at x y, or stream a short caption. Use fly to move without changing the gaze.",
         (
             "fly 18 35 | Hi! I'm Cinder.",
+            "route 28.8 24.4 46.4 36.5 63.3 16.2 82.6 28.6 ms=3800",
+            "route 24 28 48 56 75 25 curve=straight pace=ease ms=5200",
+            "route 25 47 83 58 curve=bezier a2=40.6,30.5 b2=67,73.7 pace=ease ms=5100",
             "look 72 39",
             "orbit 52 47",
             "face wink",
             "say | Which part should we look at?",
+            "dial orbit 12",
+            "flow stream 18 45 43 26 67 50 86 35 @sky",
+            "flow particles 15 60 40 45 65 60 85 42 spread=20 density=48 @gold",
+            "flow wave 12 37 87 37 amp=22 wavelength=132 speed=-100 @mint",
+            "dial gears 20 40 24",
         ),
     ),
     "Cues": (
@@ -39,6 +50,12 @@ TOPICS = {
         "Stop cue keeps the mark. On needs a visible target from Marks or Parts.",
         (
             "cue -> halo 68 42 @mint | Watch the center.",
+            "fly 68 42 ms=1250 bend=-80 drift=6 seed=37",
+            "fly on 1@1 ms=1200 drift=0",
+            "hover height=7 rate=8 drift=2 seed=37 ms=3000",
+            "cue bend=-90 drift=6 seed=37 ms=1200 -> pulse 65 42 @mint",
+            "cue flight=figure8 radius=108 ms=2850 -> star 55 48 @gold",
+            "cue flight=triangle radius=88 ms=2900 -> ring 50 42",
             "cue fly 23 42 ms=1200 -> arrow 67 44 | Look here.",
             "cue flight=glide face focused -> point 56 47 size=30 angle=auto gap=14",
             "cue flight=orbit radius=128 say=now -> ring 57 46 | Follow my eyes.",
@@ -243,6 +260,8 @@ def guide(*, image=False, mesh=(), used=()):
             f"pivot {name} center",
             f"motor {name} x -45",
         ]
+    if len(mesh) == 1:
+        assets["examples"].append("dial rotor -72")
     return dict(
         brief=BRIEF,
         next_id=next_id(used),
@@ -260,16 +279,50 @@ def guide(*, image=False, mesh=(), used=()):
                    "recall TAG on a blank layer or add_scene TAG for selected 2D drawings in the same region. "
                    "Use the exact scene.tag. Stop with stop_scene PLAY_ID. Send numbered lines when attached. "
                    "Check scene.play.sent and current marks and parts for the new IDs. File choices remain local.",
+            dial="On Screen with no model, use dial orbit 12 or dial rotor -72 for one loaded Z-axis mesh. "
+                 "Use the current dial.ref for dial ID@revision rate -24, pause, play, reset or dismiss. "
+                 "Use a fresh command ID for an edit. Rates are whole RPM from -120 to 120. "
+                 "A matching retry has no effect. The local slider previews until release.",
+            gears="Start with dial gears 20 40 24 for A and B teeth, then A RPM. Read dial.ref. "
+                  "Use dial ID@revision followed by rate RPM, teeth A B, unlink, select a or b, "
+                  "link a.rpm b.rpm (or reverse), drop a or b, restore a or b, pause, play, reset or dismiss. "
+                  "Use 18–48 teeth. The output rate is the negative input times driver teeth / output teeth. "
+                  "Select changes the slider target only while unlinked. Restore never links automatically.",
             marks="Read marks in status. Use exact ID@revision and a new edit ID. Plain remove ID is permanent.",
             tracking="Use tracking.parts for model handles and tracking.centers for live positions. "
                      "Attach uses center by default, or top, bottom, left, right or tip. "
                      "Use keep or a signed offset pair. Slide takes 0.2 to 8 seconds.",
-            compound="cue [fly x y] [look x y or look_at ref] [face name] [flight=swoop|glide|orbit] "
-                     "[ms=350..3500] [say=now] -> drawing [| explanation]. Orbit needs at least 900 ms, "
+            compound="cue [fly x y] [look x y or look_at ref] [face name] [flight=swoop|glide|orbit|triangle|figure8] "
+                     "[ms=350..3500] [say=now] -> drawing [| explanation]. Swoop accepts bend=-180..180, "
+                     "drift=0..24 and seed=0..9999. Each centered path needs at least 900 ms, "
                      "accepts radius=24..240 and uses the drawing center instead of fly. "
                      "Use on ref [anchor] before -> for a visible linked target and omit drawing coordinates. "
                      "One cue ID is the drawing ID. Use a fresh ID for cancel ID. "
                      "Check compound in status. Stop cue keeps the drawing until removed or expired.",
+            flight="fly x y or fly on REF approaches the chosen point. Optional ms=350..3500, "
+                   "bend=-180..180, drift=0..24, seed=0..9999. For hover use height=0..24, rate=1..20 "
+                   "in tenths of Hz, drift=0..12, seed=0..9999 and ms=500..4000.",
+            route="route X Y [X Y ...] [curve=smooth|straight|bezier] [pace=even|ease] [ms=500..9000]. "
+                  "1..8 points in current percentages. Defaults smooth, even, 3200 ms. "
+                  "Path draws ink. Route flies Cinder from the current pose. "
+                  "Manual Bézier uses a1=22,48 b1=36,18 on leg 1, etc. "
+                  "Keep the owl inside the screen. Use Route → Load entry for local preview without sending. "
+                  "Use stop_motion with a fresh ID to stop. Read route in status during flight.",
+            flow="flow stream|particles|wave X0 Y0 X1 Y1 [X2 Y2 ...] speed=110 ms=24000 @mint. "
+                 "Explicit start, 1-8 destinations, current region, smooth/straight/bezier as in route. "
+                 "Use Route to preview. Stream spacing=52 width=4. Particles density=32 spread=12 trail=16 seed=37. "
+                 "Wave amp=15 wavelength=105 width=4. Speed is signed in 1280x720 design units per second. "
+                 "Read flows from status. Use flow pause|resume|reverse|stop ID@revision or flow speed ID@revision -90. "
+                 "Use flow edit ID@revision STYLE ... without ms to keep the deadline. A retry needs the same ID.",
+            route_cursor="Desktop handles default off. A person can enable Grab on screen or Virtual cursor "
+                         "for up to 60 seconds with Route shown. Virtual keeps click-through. "
+                         "When status includes route_cursor, use {cursor:{token,target,x,y}} with a fresh "
+                         "token to edit p1..p8, or a1/b1 etc. in Bézier. Coordinates are percentages. "
+                         "Each edit is preview only. No cursor request arms a mode or sends a flight.",
+            gesture="Choose Teach → Example → Show → New practice ring → Play once. Or teach from selected Record cues rows or a verified numbered entry. "
+                    "Review first. Send gesture TAG on ID@revision or gesture TAG on creator.part. "
+                    "The current gesture tag comes from status. Stop with stop_scene PLAY_ID. "
+                    "Changing target requires a fresh ID. Keep retries identical.",
             motion3d="Use motion3d.parts for exact creation IDs, axes, speeds, pivots and parents. "
                      "Use motor PART axis degrees/s or turn PART axis degrees, then optional local or parent. "
                      "Signed rates and turns are limited to 720 in either direction. Pivot takes center, "

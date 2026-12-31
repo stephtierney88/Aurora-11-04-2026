@@ -10,6 +10,7 @@ from aurora_avatar_cast import ROSTER, draw_cast
 from aurora_avatar_ink import _face
 from aurora_avatar_markup import CHARACTERS
 from aurora_buddy import Companion
+from aurora_buddy_support import Support
 from aurora_buddy_bubble import SpeechWindow, button, rounded, INK, BLUE, NIGHT
 from aurora_buddy_feed import DisplayLease, read_feed
 from aurora_buddy_speech import EMOTES, MODES, SHORTCUTS, Reading
@@ -432,6 +433,7 @@ class BuddyWindow(tk.Toplevel):
         self.say_button.pack(side="left")
         button(row, "Clip only", lambda: self.say(clip_only=True)).pack(side="left", padx=6)
         button(row, "Apply & close", self.done_edit).pack(side="right")
+        self.support = Support(row,p)
         w.protocol("WM_DELETE_WINDOW", self.done_edit)
         w.bind("<Control-Return>", lambda e: self.say())
         w.bind("<Escape>", lambda e: self.done_edit())

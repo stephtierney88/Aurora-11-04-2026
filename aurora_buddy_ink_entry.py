@@ -30,7 +30,7 @@ class Draft:
 
     def location(self, area, viewport, *, window=None):
         """Projected pixel centers for the bar only. Preview never sends or paints a cue."""
-        if not self.cmd.coords or self.cmd.tool not in TOOLS | {"region", "move", "edit", "slide", "cue", "window"}:
+        if not self.cmd.coords or self.cmd.tool not in TOOLS | {"region", "move", "edit", "slide", "cue", "window", "route", "path_flow"}:
             return ""
         region = SCREEN if self.cmd.tool == "region" else area
         if self.cmd.tool == "window":
@@ -65,7 +65,7 @@ def prepare_entry(raw, used, *, automatic):
     if not first or first[0].lower() not in (
         TOOLS | COMMANDS | LAYER_OPS | EDIT_TOOLS | LINK_TOOLS
         | {"region", "clear", "screen", "undo", "redo", "say", "face", "remove", "cue", "cancel",
-           "recall", "add_scene", "stop_scene", "window"}
+           "recall", "add_scene", "stop_scene", "window", "dial", "gesture", "hover", "route"}
     ):
         return Draft(raw, read_line(raw), False)
 

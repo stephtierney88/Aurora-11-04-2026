@@ -4,6 +4,23 @@
 
 [Windows Live Ink](aurora_buddy_live_ink.md) · 22-second replay (development reference omitted from this snapshot) · [Clockwork cue sheet](../../assets/little_buddy/clockwork.jsonl) · [Operator field guide](../../for_skydiver.md)
 
+Use a [temporary speed dial](aurora_buddy_speed_dial.md#try-a-rotor) for a single rotating mesh layer. Its rate is in RPM. The ordinary motor still takes degrees per second.
+
+## Two shafts on different axes
+
+An older sketch with `drive blade y` turns only the named blade assembly. A separately drawn tail needs its own joint. For a fresh sketch with two independent bars, try the following. The thin gold bar turns about Y while the pink bar turns about Z. Each defaults to its own center.
+
+```text
+s sketch 50 49 78
+view1 view -22 19
+m block main -15 25 0 96 2 7 @gold
+t block tail 62 0 10 4 34 2 @pink
+a motor m.main y 90
+b motor t.tail z -210
+```
+
+Send `h motor t.tail stop` to hold only the tail, then `j motor t.tail z -210` to restart it. Use a fresh ID because the first start already has a receipt. If the tail is two separate bars sharing a hub, parent the second to the first. Use an explicit hub pivot if the driving bar is off-center. The [gear ratio example](aurora_buddy_gears.md) works on a different 2D pair and does not wire 3D shaft speeds together. [Teach](aurora_buddy_gestures.md) can address an already visible projected part.
+
 ## Try it on a fresh bar
 
 Open [Cinder](../../launch_cinder.cmd), select **Show** and expand the bar.

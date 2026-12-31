@@ -19,4 +19,11 @@ Open workspace and Legacy stacked layout share underlying controls. The panel ca
 
 [Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)
 
-Use **Show → 2D demo** for a local flight. **Drag to object** waits for a verified Windows item. **Draft arrow** prepares the center point. Send confirms it. [Picker and loss](workflow-map.md#window-picker).
+Use **Show → 2D demo** for a local flight. **Drag to object** waits for a verified Windows item. **Draft arrow** prepares the center point. Send confirms it. [Picker and loss](workflow-map.md#object-picker) · [Guided correction](workflow-map.md#guided-drag).
+
+[Orbit and rotor sliders](workflow-map.md#dial-panel) stay in the owning bar. The projected diagram is click-through.
+[Gear controls](workflow-map.md#gear-controls) share the slider. Press and release must refer to the same revision.
+[Teach](workflow-map.md#teach) selects gestures, timings and current targets. Stop stays available in Compact.
+[Flow](workflow-map.md#flow-editor) edits streams, particles and waves. Support links live in Guide and Say & tune.
+
+[Route](workflow-map.md#route-editor) edits waypoints on a small map. Preview and Draft line spend no IDs.

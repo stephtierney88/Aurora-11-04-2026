@@ -181,6 +181,8 @@ def main(argv=None):
                         help="With --live-ink, print the data-only tool guide and quit.")
     parser.add_argument("--ink-stdio", action="store_true",
                         help="With --live-ink, accept attached JSON lines after the operator selects Show.")
+    parser.add_argument("--ink-gesture", type=Path, metavar="GESTURE.json",
+                        help="Stage a checked gesture. Each play still needs a fresh target.")
     parser.add_argument("--ink-scene", type=Path, metavar="SCENE.json",
                         help="Review a reusable scene, or replay it with --live-ink --headless.")
     parser.add_argument("--ink-save-scene", type=Path, metavar="NEW.json",
@@ -219,6 +221,8 @@ def main(argv=None):
                       help="Open the local Windows accessibility practice window.")
     card.add_argument("--track-object", action="store_true",
                       help="Practice one object pick and foreground change on two local Windows cards.")
+    card.add_argument("--track-lesson", action="store_true",
+                      help="Drag from Live Ink, correct a target across two owned Windows cards and dismiss it.")
     card.add_argument("--track-dom", nargs="?", const="chromium", choices=ENGINES,
                       help="Test the two buttons on an isolated headless browser card and print a JSON receipt.")
     parser.add_argument("--dom-target", choices=BUTTONS,
@@ -232,6 +236,8 @@ def main(argv=None):
     parser.add_argument("--voice-track", action="store_true",
                         help="Include or require the three packaged emotes in a card recording.")
     args = parser.parse_args(argv)
+    if args.ink_gesture and (not args.live_ink or args.ink_scene or args.ink_save_scene):
+        parser.error("Use --ink-gesture with --live-ink, separately from scene files.")
     if args.live_ink:
         if (args.codex or args.continuous or args.character or args.demo or args.voice_track
                 or args.dom_target or args.tour_receipt or args.frame and not args.headless
@@ -267,15 +273,20 @@ def main(argv=None):
                 if args.ink_image:
                     load_png(args.ink_image).close()
                 mesh = read_mesh(args.ink_mesh)[1] if args.ink_mesh else ()
-                print(json.dumps(guide(image=bool(args.ink_image), mesh=mesh)))
+                info = guide(image=bool(args.ink_image), mesh=mesh)
+                if args.ink_gesture:
+                    from aurora_buddy_gesture import load
+                    info["gesture"] = load(args.ink_gesture).describe()
+                print(json.dumps(info))
                 return 0
             except Exception:
-                parser.error("Check the chosen image or mesh before requesting the guide.")
+                parser.error("Check the chosen image, mesh or gesture before requesting the guide.")
         from aurora_buddy_ink_bar import launch
         return launch(
             seconds, args.headless, args.frame, args.ink_image, args.ink_stdio, args.ink_mesh,
             extendible=args.seconds is None and not args.headless and not args.ink_stdio,
             **({"scene_path": args.ink_scene} if args.ink_scene else {}),
+            **({"gesture_path": args.ink_gesture} if args.ink_gesture else {}),
         )
     if args.ink_image or args.ink_stdio or args.ink_mesh or args.ink_guide or args.ink_scene or args.ink_save_scene:
         parser.error("Drawing options require --live-ink.")
@@ -356,11 +367,15 @@ def main(argv=None):
             return execute(args.frame)
         from aurora_buddy_visual_panel import launch
         return launch()
-    if args.track_object:
+    if args.track_object or args.track_lesson:
         if (args.codex or args.continuous or args.seconds is not None or args.character
                 or args.headless or args.demo or args.frame or args.voice_track or args.dom_target):
-            parser.error("Use --track-object by itself for supervised Windows practice.")
-        from aurora_buddy_object_practice import launch
+            mode = "--track-lesson" if args.track_lesson else "--track-object"
+            parser.error(f"Use {mode} by itself for supervised Windows practice.")
+        if args.track_lesson:
+            from aurora_buddy_window_lesson import launch
+        else:
+            from aurora_buddy_object_practice import launch
         return launch()
     if args.track_uia:
         if (args.codex or args.continuous or args.seconds is not None or args.character

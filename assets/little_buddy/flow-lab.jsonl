@@ -1,0 +1,5 @@
+{"at":0,"line":"r flow stream 34 33 48 28 64 38 80 29 94 33 speed=112 width=5 spacing=58 @mint"}
+{"at":0.1,"line":"r flow stream 34 33 48 28 64 38 80 29 94 33 speed=112 width=5 spacing=58 @mint"}
+{"at":0.3,"line":"p flow particles 34 55 50 49 69 61 82 50 94 55 speed=160 density=46 spread=15 trail=34 seed=7 @gold"}
+{"at":0.5,"line":"w flow wave 34 77 94 77 speed=125 wavelength=150 amp=34 width=4 @sky"}
+{"at":2.4}

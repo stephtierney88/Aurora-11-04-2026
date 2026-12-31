@@ -137,7 +137,7 @@ class ArchivePreviewTests(unittest.TestCase):
 
     def test_release_identity_is_detached_and_matches_preview(self):
         info=release_info()
-        self.assertEqual(info['release_id'],'preview-2026.12.30-r442')
+        self.assertEqual(info['release_id'],'preview-2026.12.30-r448')
         self.assertEqual(info['recovery_archive'],'opt_in_verified_activation')
         info['recovery_schemas'].clear()
         self.assertEqual(release_info()['recovery_schemas'], ['aurora_input_recovery_v1', 'aurora_input_recovery_v2', 'aurora_input_recovery_v3'])

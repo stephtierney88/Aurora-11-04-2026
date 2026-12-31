@@ -1,8 +1,7 @@
 # Cinder on the desktop
 
-Little Buddy, Little Buddyz, LB and Cinder all refer to the owl here.
-Use this guide when the person asks for Cinder. Their current goal and limits come first.
-Opening this file starts nothing. No automatic loading by Skydive is assumed.
+Little Buddy, Little Buddyz, LB and Cinder refer to the owl here.
+Respect the person's goal and limits. This file starts nothing. Ask Skydive to read it.
 
 [Windows setup and connection routes](README_LITTLE_BUDDY.md) · [Portable Riverlight](assets/little_buddy/Riverlight.html)
 
@@ -18,9 +17,8 @@ between live segments, even during a quiet pause.
 
 ## Choose the visible surface
 
-**Windows desktop** • The person opens `launch_cinder.cmd` in Aurora, then
-selects **Show**. Use the bar below. Cinder floats across ordinary windows
-on the primary display. Clicks pass through the art. No browser tab is needed.
+**Windows desktop** • Open `launch_cinder.cmd` or the starter’s `Cinder.cmd`.
+The person chooses **Show**. Click-through art floats on the primary display.
 
 **Mac desktop** • The first Mac port has its own local bar. In Finder open
 `launch_cinder.command` in the Aurora-mac checkout. The person selects **Show**.
@@ -32,9 +30,8 @@ bar cannot load external images, Blender meshes, the orrery, audio or a live
 pipe yet. Use its own Guide to check availability. The full Aurora runtime
 and Control Panel remain Windows features.
 
-**Mac or Windows browser** • Open the portable `Riverlight.html` lesson.
-In the extracted Windows package, look under `assets/little_buddy`. A separate Mac installation can keep its own guide. The lesson works inside its page. The commands
-below belong to the separate desktop bar. Do not type them into the browser.
+**Mac or Windows browser** • Open `Riverlight.html` in `assets/little_buddy`.
+Mac can keep its own guide. Use desktop commands only in the separate bar.
 
 In Riverlight use **Build it** to assemble the turbine, **One blade** to follow
 a blade, and **Water flow** to slow the example. **Separate parts** opens the
@@ -168,6 +165,38 @@ scope refers to the whole client. In the pipe, inspect `window.scope` and
 `object_px` first. Never guess which object replaced a lost guide. Ask for
 a fresh pick. The operator's switch to a third window ends the binding.
 
+The optional Windows [correction lesson](docs/notes/aurora_buddy_window_tracking.md#rehearse-a-correction)
+uses `--track-lesson` on builds that list it in help. It is a local exercise
+for the person. Leave the mouse and foreground changes to them. Only that
+lesson emits the two preset guides after successful drags. Ordinary object
+selection still needs a separate drawing command.
+
+### Temporary speed dial
+
+Check the installed guide for `dial` first. On a fresh Windows Screen layer,
+send `a dial orbit 24` once. Let the person try the slider. It previews the
+prediction, then commits one change on release. Read the current reference
+from the bar or `dial.ref` after every edit. Example only, if it reads
+`a@2`, send `b dial a@2 pause`. Other actions are `play`, `rate -24`,
+`reset` and `dismiss`. Use the same command ID to retry a delivery.
+Never use a stale revision for a new decision.
+
+Use `dial rotor -72` only when the operator preloaded a suitable single-layer
+mesh. Rates use signed whole RPM from −120 to 120. Ordinary `motor` uses
+degrees per second. The gold prediction assumes constant speed. Keep the
+[local control](docs/notes/aurora_buddy_speed_dial.md) out of saved scenes.
+
+### Two gears
+
+If the Windows guide lists `entry.gears`, start on a free Screen layer
+with `g dial gears 20 40 24`. A turns at +24 RPM, B at −12. Let the person
+change the speed or counts. Check `dial.ref` again before sending an edit.
+For a fresh pair only, `s dial g@1 teeth 40 20` makes B turn at −48 RPM.
+With no other input, `u dial g@2 unlink` parks B. Use **Control B** to
+adjust B independently, then **Link B → A** to drive A from B. Recheck
+the reference after each step. Missing gears need an explicit restore
+and a new link. [Examples and limits](docs/notes/aurora_buddy_gears.md).
+
 ### Rotation and measurement on Windows 441
 
 Try **Guide → Spin** or [Orbit Lab](docs/notes/aurora_buddy_rotation_lab.md).
@@ -181,6 +210,43 @@ on the station, whose tip is parented to spar. `trace tip 10` collects
 ten seconds of rendered poses. `project tip yz` switches to one plane.
 `project tip all` shows three. `trace tip off` clears the sample history.
 A still image only has a single point. Use the running lesson to see the path.
+
+### Plan a flight on Windows
+
+Check `entry.route`. **Show → Route** opens a map. Drag a number there,
+then **Fly once**. **Load entry** previews. **Draft line** leaves it unsent.
+`r route 25 35 48 59 76 28 curve=smooth pace=even ms=4300` flies from Cinder
+via 1–8 points in local percentages. `path` draws ink. Interrupt with
+`s stop_motion` or **Stop flight**. Retry the original ID if uncertain.
+Use `curve=bezier a2=30,24 b2=65,57` for leg 2. Only solid **Grab on screen**
+handles catch clicks. For click-through [edits](docs/notes/aurora_buddy_routes.md)
+use **Virtual cursor** and a fresh `route_cursor.token` in the live pipe.
+
+Check `entry.flow` for [path effects](docs/notes/aurora_buddy_flow.md).
+Try `f flow wave 12 48 82 48 @sky` or replace `wave` with `stream` or
+`particles`. Check status before `q flow reverse f@1` or `z flow stop f@2`.
+Use the current revision. Pause keeps the deadline. Numeric `flow 60` drives the turbine.
+
+### Teach a gesture
+
+Check the installed guide for `entry.gesture`. **Teach** is beside **Scenes**.
+For practice choose **Teach → Example → Show → New practice ring → Play once**.
+The ring is already selected. If it expires, create another. Use **Stop gesture**
+for the pending sequence. **Play take** in Scenes runs the entire source.
+
+A person can select accepted **Record cues** rows and click **Teach gesture**
+or enter a previously accepted numbered line in the main box and click **Add sent line**.
+**Review** checks edited times, flight and text. **Save as** writes to a new file.
+For a reviewed gesture, check `gesture.tag` and a current drawing revision or part handle.
+Send `go gesture TAG on drawing@1` or `go gesture TAG on model.hub` once, replacing the
+examples with real references. `halt stop_scene go` cancels the remaining steps.
+An uncertain retry uses the same ID. Never choose a replacement target on loss.
+
+For a curved flight try `fly 68 42 ms=1250 bend=-80 drift=6 seed=37`.
+`hover height=7 rate=8 drift=2 seed=37 ms=3000` bobs at 0.8 Hz.
+`cue flight=figure8 radius=105 ms=2850 -> point 58 46 size=29 angle=auto`
+or `flight=triangle` uses a centered drawing. See [limits and examples](docs/notes/aurora_buddy_gestures.md).
+For independent rotors use one [motor per shaft](docs/notes/aurora_buddy_part_motion.md#two-shafts-on-different-axes).
 
 ### Reuse a scene on Windows 440
 

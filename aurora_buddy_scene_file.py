@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from aurora_buddy_ink_cues import Cue
+from aurora_buddy_ink_cues import Cue, Flight
 from aurora_buddy_ink_edits import Edit
 from aurora_buddy_ink_links import LinkRequest
 from aurora_buddy_live_ink import read_line, motion3d, COMMANDS, TOOLS
@@ -147,11 +147,17 @@ def remap(line, key, known):
         words[index] = known[source] + value[len(source):]
 
     value = cmd.value
+    if cmd.tool == "dial":
+        raise ValueError("A temporary dial cannot be saved in a scene.")
     if cmd.tool == "window":
         raise ValueError("A reusable scene cannot select a live window.")
-    if cmd.tool in ("recall", "add_scene", "stop_scene"):
+    if cmd.tool in ("recall", "add_scene", "stop_scene", "gesture"):
         raise ValueError("Scenes cannot start or control another scene.")
-    if isinstance(value, Cue):
+    if cmd.tool == "path_flow" and value.key:
+        link(3)
+    elif isinstance(value, Flight) and value.target:
+        link(3)
+    elif isinstance(value, Cue):
         for i in range(2, words.index("->")):
             if words[i].lower() in ("on", "look_at"):
                 link(i + 1)
@@ -284,12 +290,17 @@ def load(path):
 
 def save(scene, path):
     """Create only. Refuse existing files, including earlier versions of this same scene."""
-    path = Path(path)
-    if path.suffix.lower() != ".json" or not path.parent.is_dir():
-        raise ValueError("Choose a new .json name in an existing folder.")
     raw = scene.encode()
     if decode(raw) != scene:
         raise ValueError("Scene integrity check failed.")
+    publish(raw, path)
+
+
+def publish(raw, path):
+    """Create a checked scene or gesture without replacing another file."""
+    path = Path(path)
+    if path.suffix.lower() != ".json" or not path.parent.is_dir():
+        raise ValueError("Choose a new .json name in an existing folder.")
     # Complete the write beside the destination. Publication must fail even
     # when a second writer creates the requested name after Save was clicked.
     path = path.absolute()

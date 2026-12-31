@@ -34,6 +34,7 @@ class AlphaLayer:
         self.bits = ct.c_void_p()
         ptr = ct.c_void_p
         for dll, name, args, result in [
+            (u, "GetForegroundWindow", [], w.HWND),
             (
                 u,
                 "CreateWindowExW",

@@ -4,6 +4,8 @@
 
 [Live Ink](aurora_buddy_live_ink.md) · [Command examples](../../for_skydiver.md#reuse-a-scene-on-windows-440) · [Runtime map](../../aurora_reference_maps/runtime/workflow-map.md#reusable-scenes) · [Control map](../../aurora_reference_maps/ui/workflow-map.md#scenes-drawer) · [Tests](../../tests/test_buddy_live_ink_scenes.py) · Review (development reference omitted from this snapshot)
 
+A recorded [path flow](aurora_buddy_flow.md) gets a new ID when the scene runs. Pause, speed, reverse, edit and stop can refer only to an earlier effect in that recording and must match its current revision. A preview never enters a scene. Interrupting a scene clears the effects it owns.
+
 ## Try the clock
 
 Open [Cinder](../../launch_cinder.cmd) and select **Scenes → Examples**.
@@ -61,6 +63,10 @@ A path consumes a mark slot for each segment. If there is no room, nothing
 is added.
 
 ### Record cues
+
+A committed [route](aurora_buddy_routes.md) counts as one recorded line, even with eight stops. The starting position is sampled at play time. Edits, the dotted preview, and a duplicate Send add no rows. Leave room for the flight before sending a replacement movement.
+
+To keep a short motion and apply it elsewhere, select one to six steps from the completed recording and click [Teach gesture](aurora_buddy_gestures.md). **Play take** plays the full original sequence. Show preserves your selected rows for the same recording. A different recording clears the selection. A new **Teach** shortcut also opens the gesture drawer. It has its own Review, Save as and Discard controls. The two documents share one playback slot and one ID ledger.
 
 Start with a blank, shown canvas. Record cues collects accepted local
 commands in memory. It omits drafts, refused commands and matching

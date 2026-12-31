@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 import re
 
 from aurora_avatar_markup import FACES
-from aurora_avatar_motion import ANCHORS
+from aurora_avatar_motion import ANCHORS, PATHS
 from aurora_buddy_ink_links import LinkRequest, parse_link
 
 
@@ -24,6 +24,60 @@ class Cue:
     duration: int
     radius: int
     immediate: bool
+
+
+@dataclass(frozen=True)
+class SwoopCue(Cue):
+    """Leave existing Cue receipt signatures unchanged unless a path override is supplied."""
+
+    bend: int | None
+    drift: int | None
+    seed: int | None
+
+
+@dataclass(frozen=True)
+class Flight:
+    """A swoop to an explicitly chosen target or a fixed point in the current region."""
+
+    target: LinkRequest | None = None
+    duration: int = 1830
+    bend: int | None = None
+    drift: int = 7
+    seed: int = 29
+
+
+def knob(name, value, low, high):
+    if not re.fullmatch(r"[+-]?[0-9]{1,4}", value) or not low <= int(value) <= high:
+        raise ValueError(f"Use {name}={low} through {high}.")
+    return int(value)
+
+
+def parse_flight(tool, args, percent):
+    fields = {}
+    coords, target = (), None
+    if tool == "hover":
+        bounds = dict(height=(0, 24), rate=(1, 20), drift=(0, 12), seed=(0, 9999), ms=(500, 4000))
+    else:
+        bounds = dict(bend=(-180, 180), drift=(0, 24), seed=(0, 9999), ms=(350, 3500))
+        if len(args) < 2:
+            raise ValueError("Use fly x y or fly on ID@revision.")
+        if args[0].lower() == "on":
+            end = 3 if len(args) > 2 and args[2].lower() in ANCHORS else 2
+            _, target, _ = parse_link("look_at", args[1:end], percent)
+            args = args[end:]
+        else:
+            coords = tuple(map(percent, args[:2]))
+            args = args[2:]
+    for arg in args:
+        name, _, value = arg.partition("=")
+        if name not in bounds or name in fields:
+            raise ValueError("Check the movement options. Use each named setting once.")
+        fields[name] = knob(name, value, *bounds[name])
+    if tool == "hover":
+        return (), tuple(fields.get(k, v) for k, v in zip(bounds, (7, 8, 2, 0, 3000)))
+    flight = Flight(target, fields.get("ms", 1830), fields.get("bend"), fields.get("drift", 7),
+                    fields.get("seed", 29))
+    return coords, "" if flight == Flight() else flight
 
 
 def parse_cue(args, text, *, parse, percent, tools, centered):
@@ -52,7 +106,10 @@ def parse_cue(args, text, *, parse, percent, tools, centered):
             value, *rest = rest
         elif eq and name in ("ms", "radius") and re.fullmatch("[0-9]{1,4}", value):
             value = int(value)
-        elif eq and name == "flight" and value in ("glide", "swoop", "orbit"):
+        elif eq and name in ("bend", "drift", "seed"):
+            lower, upper = {"bend": (-180, 180), "drift": (0, 24), "seed": (0, 9999)}[name]
+            value = knob(name, value, lower, upper)
+        elif eq and name == "flight" and value in ("glide", "swoop", *PATHS):
             pass
         elif eq and name == "say" and value in ("now", "arrival"):
             pass
@@ -62,11 +119,14 @@ def parse_cue(args, text, *, parse, percent, tools, centered):
         options = rest
     if "look" in fields and "look_at" in fields:
         raise ValueError("Choose a point with look or one target with look_at.")
-    orbit = fields.get("flight") == "orbit"
+    orbit = fields.get("flight") in PATHS
+    tuned = bool({"bend", "drift", "seed"}.intersection(fields))
+    if tuned and fields.get("flight", "swoop") != "swoop":
+        raise ValueError("Use bend, drift and seed with flight=swoop.")
     if orbit and ("fly" in fields or mark not in centered):
-        raise ValueError("Orbit centers on a point or box drawing. Omit fly.")
+        raise ValueError("Orbit, triangle and figure8 need a centered drawing. Omit fly.")
     if "radius" in fields and not orbit:
-        raise ValueError("Only flight=orbit uses radius=24 through 240.")
+        raise ValueError("Use radius=24 through 240 with orbit, triangle or figure8.")
     radius = fields.get("radius", 140)
     if not 24 <= radius <= 240:
         raise ValueError("Use an orbit radius from 24 to 240.")
@@ -89,11 +149,13 @@ def parse_cue(args, text, *, parse, percent, tools, centered):
     if "say" in fields and not text:
         raise ValueError("Include a caption after | to use say=now or say=arrival.")
     drawing = parse(line)
-    return Cue(
+    cue = SwoopCue if tuned else Cue
+    overrides = tuple(fields.get(k) for k in ("bend", "drift", "seed")) if tuned else ()
+    return cue(
         drawing, fields.get("flight", "swoop"), fields.get("fly", ()), fields.get("look", ()),
         fields.get("look_at"), fields.get("on"),
         fields.get("face", "love" if mark == "heart" else "curious"),
-        ms, radius, fields.get("say") == "now",
+        ms, radius, fields.get("say") == "now", *overrides,
     ), text
 
 
@@ -128,14 +190,18 @@ def actions_for(ink, command, defaults, project):
         resolve_target(ink, spec.watch)
         steps, binding = ink.links.motion_actions(replace(command, tool="look_at", value=spec.watch))
         watch = steps[0]
-    if spec.flight == "orbit":
-        motion = ("move", "orbit", f"ink_{command.key}_0", spec.radius, spec.duration)
+    if spec.flight in PATHS:
+        motion = ("move", spec.flight, f"ink_{command.key}_0", spec.radius, spec.duration)
     else:
         x, y = project(spec.destination, ink.region) if spec.destination else motion[2:4]
         if spec.flight == "glide":
             motion = ("move", "glide", x, y, spec.duration)
         else:
-            motion = ("move", "swoop", x, y, spec.duration, *motion[5:])
+            flight = motion[5:]
+            if isinstance(spec, SwoopCue):
+                flight = tuple(default if v is None else v
+                               for default, v in zip(flight, (spec.bend, spec.drift, spec.seed)))
+            motion = ("move", "swoop", x, y, spec.duration, *flight)
     return [watch, motion, ("face_set", spec.face)], binding
 
 

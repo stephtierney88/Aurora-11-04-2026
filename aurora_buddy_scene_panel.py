@@ -6,6 +6,7 @@ from contextlib import ExitStack
 from tkinter import filedialog
 import tkinter as tk
 
+from aurora_buddy_gesture_panel import GesturePanel
 from aurora_buddy_ink_entry import prepare_entry
 from aurora_buddy_ink_guide import next_id
 from aurora_buddy_ink_edits import drawings
@@ -62,6 +63,7 @@ class ScenesPanel:
         self.take = None
         self.dirty = False
         self.picking = False
+        self.row_scene = None
         self.choices = []
         self.model = None
         self.displayed = None
@@ -72,12 +74,14 @@ class ScenesPanel:
         self.small = small
         dark = "#0a182b"
         self.frame = tk.Frame(bar.root, bg=dark)
-        action = tk.Frame(self.frame, bg=dark)
+        self.scene_view = tk.Frame(self.frame, bg=dark)
+        self.scene_view.pack(fill="x")
+        action = tk.Frame(self.scene_view, bg=dark)
         action.pack(fill="x", padx=bar.pad, pady=(0, 5))
-        self.status = tk.Label(self.frame, font=small, fg="#bbe2ff", bg=dark, anchor="w", justify="left",
+        self.status = tk.Label(self.scene_view, font=small, fg="#bbe2ff", bg=dark, anchor="w", justify="left",
                                wraplength=bar.wrap, width=1)
         self.status.pack(fill="x", padx=bar.pad)
-        body = tk.Frame(self.frame, bg=dark)
+        body = tk.Frame(self.scene_view, bg=dark)
         body.pack(fill="x", padx=bar.pad, pady=5)
         self.rows = tk.Listbox(body, font=("Consolas", -round(13 * bar.factor)), height=5, width=1,
                                bd=0, exportselection=False, selectmode="multiple", activestyle="none",
@@ -89,7 +93,7 @@ class ScenesPanel:
         across.pack(side="bottom", fill="x")
         scroll.pack(side="right", fill="y")
         self.rows.pack(side="left", expand=True, fill="x")
-        bottom = tk.Frame(self.frame, bg=dark)
+        bottom = tk.Frame(self.scene_view, bg=dark)
         bottom.pack(fill="x", padx=bar.pad, pady=(0, bar.pad))
         self.hint = tk.Label(bottom, text="", bg=dark, fg="#ffda8a", anchor="w", font=small,
                              width=1, wraplength=int(bar.wrap * .46), justify="left")
@@ -113,6 +117,10 @@ class ScenesPanel:
             control.configure(font=small, padx=bar.pad, pady=4, disabledforeground="#8fa5ba")
             control.pack(side="left" if first else "right", padx=(0, 5) if first else (5, 0))
             self.buttons[key] = control
+        self.gestures = GesturePanel(self)
+        self.teach_button = button(action, "Teach gesture", self.open_gestures, accent=True)
+        self.teach_button.configure(font=small, padx=bar.pad, pady=4, disabledforeground="#8fa5ba")
+        self.teach_button.pack(side="left", before=self.buttons["open"], padx=(0, 5))
         self.hint.pack(side="left", fill="x", expand=True)
         self.banner = tk.Frame(bar.root, bg="#113852")
         self.banner_label = tk.Label(self.banner, width=1, font=small, fg="#8bfae4", anchor="w", bg="#113852")
@@ -124,6 +132,7 @@ class ScenesPanel:
         bar = self.bar
         if bar.compact or bar.done:
             return
+        bar.routes.close()
         bar.examples.pack_forget()
         bar.editor.close()
         bar.parts.close()
@@ -132,7 +141,25 @@ class ScenesPanel:
         self.render()
         bar.position()
 
+    def shortcut(self):
+        """Keep selected take rows when entering Teach directly from the toolbar."""
+        if not self.available() or self.picking:
+            self.bar.feedback("Finish the current recording, selection or playback before teaching.", True)
+            return
+        if self.gestures.frame.winfo_manager():
+            return
+        if not self.frame.winfo_manager():
+            self.open()
+        self.open_gestures()
+
+    def open_gestures(self):
+        if self.available() and not self.picking:
+            self.guarded(lambda: self.gestures.open(self.rows.curselection()))
+
     def close(self):
+        self.gestures.chosen = None
+        self.gestures.frame.pack_forget()
+        self.scene_view.pack(fill="x")
         self.frame.pack_forget()
         self.bar.scenes_button.configure(bg="#234361")
         self.picking = False
@@ -149,6 +176,11 @@ class ScenesPanel:
     def render(self):
         scene = self.player.scene
         busy = bool(self.player.current or self.take)
+        if self.gestures.frame.winfo_manager():
+            self.gestures.refresh()
+            return
+        available = not (busy or self.bar.pipe or self.picking)
+        self.teach_button.configure(state="normal" if available else "disabled")
         for key, control in self.buttons.items():
             enabled = not busy and not self.bar.pipe
             if key in ("play", "add", "pick", "record"):
@@ -165,7 +197,12 @@ class ScenesPanel:
                 enabled &= self.picking or scene is not None
             control.configure(state="normal" if enabled else "disabled")
             if key == "play":
-                control.configure(bg=self.bar.mint if enabled else "#234361")
+                control.configure(bg=self.bar.mint if enabled else "#234361", fg="#0a182b" if enabled else "white")
+        # Showing or resizing the display redraws this list. Keep a selection
+        # only for the same recording, never for an unrelated take or pick.
+        recording = scene if scene and scene.source == "recording" and not (self.take or self.picking) else None
+        selected = self.rows.curselection() if recording and recording is self.row_scene else ()
+        self.row_scene = recording
         self.rows.delete(0, "end")
         if self.picking:
             self.buttons["play"].configure(text="Review selection")
@@ -198,6 +235,16 @@ class ScenesPanel:
             if self.bar.layer:
                 self.hint.configure(text="Add layers keeps the existing marks." if scene.can_add else
                                     "Play needs a blank canvas. Stop scene ends the sequence.")
+            if recording:
+                for i in selected:
+                    self.rows.selection_set(i)
+                if selected:
+                    self.rows.see(selected[0])
+                if not busy:
+                    self.buttons["play"].configure(bg="#234361", fg="white")
+                    if not again:
+                        self.buttons["play"].configure(text="Play take")
+                    self.hint.configure(text="Select steps, then Teach gesture. Play take runs the original.")
             if not self.player.bound:
                 self.hint.configure(text="Linked asset changed. Load the original to play.")
             if self.bar.pipe:
@@ -420,6 +467,8 @@ class ScenesPanel:
             self.bar.pipe.reply("scene_stopped", **self.bar.ink.cue_status())
 
     def sync(self):
+        if self.gestures.chosen:
+            self.gestures.time_left()
         run = self.player.current
         identity = self.take or (run.key if run else None)
         if self.displayed != identity:
@@ -429,7 +478,8 @@ class ScenesPanel:
                 self.banner_stop = None
             if identity:
                 stop = (lambda: self.end_take(identity)) if self.take else (lambda: self.cancel(identity))
-                self.banner_stop = self.button(self.banner, "End take" if self.take else "Stop scene", stop)
+                title = "End take" if self.take else "Stop gesture" if run.target else "Stop scene"
+                self.banner_stop = self.button(self.banner, title, stop)
                 self.banner_stop.configure(font=self.small, bg="#603448", padx=self.bar.pad, pady=3)
                 self.banner_stop.pack(side="right")
                 self.banner.pack(after=self.bar.head, fill="x", padx=self.bar.pad, pady=(0, 3))
@@ -440,9 +490,15 @@ class ScenesPanel:
         if self.take:
             label = f"●   Recording cues + text   ·   {len(self.take.rows)}/{MAX_STEPS}"
         elif run:
-            state = "Loading" if run.preparing else "Waiting" if run.waiting else "Scene"
+            state = ("Gesture" if run.target else "Loading" if run.preparing
+                     else "Waiting" if run.waiting else "Scene")
             label = f"{state}   {run.key}   ·   {run.sent} / {len(run.entries)}"
         else:
+            if self.player.last_gesture is not self.gestures.last:
+                self.gestures.last = last = self.player.last_gesture
+                if last and last["phase"] in ("target_lost", "late", "interrupted", "finished"):
+                    phase = last["phase"].replace("_", " ")
+                    self.bar.feedback(f"Gesture {phase}   ·   {last['sent']} steps sent.", phase != "finished")
             if self.player.last is not self.play_state:
                 self.play_state = self.player.last
                 if self.frame.winfo_manager():

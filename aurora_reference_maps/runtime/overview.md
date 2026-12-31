@@ -53,4 +53,11 @@ Use the adjacent generated map, call tree, symbol index and function skeletons t
 
 [Local entry](../../docs/notes/aurora_buddy_live_ink.md) · [Window pins](../../docs/notes/aurora_buddy_window_tracking.md) · [Orbit Lab](../../docs/notes/aurora_buddy_rotation_lab.md) · [Workflows](workflow-map.md)
 
-`PickedObject` → `ObjectReader` → `WindowTrack` binds one Windows item inside its client. The display layer uses the original decision ID across new positions. [Object motion](workflow-map.md#window-tracking).
+`PickedObject` → `ObjectReader` → `WindowTrack` binds one Windows item inside its client. The display layer uses the original decision ID across new positions. [Object motion](workflow-map.md#object-tracking) · [Two-card lesson](workflow-map.md#window-lesson).
+
+[Temporary speed dial](workflow-map.md#speed-dial) → signed rate, recent path and constant-speed forecast.
+[Two gears](workflow-map.md#property-links) → exact signed RPM ratio, unlink, identity loss and explicit reconnect.
+[Gestures](workflow-map.md#gestures) → accepted steps, target-free copy, new live reference and one play.
+[Flows](workflow-map.md#flows) → shared routes, distinct effect revisions, one ID ledger, bounded lifetime.
+
+[Routes](workflow-map.md#routes) → preview the physical path, then fly with one decision and one clock.

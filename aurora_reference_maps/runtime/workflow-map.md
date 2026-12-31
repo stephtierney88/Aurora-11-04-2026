@@ -47,3 +47,27 @@ The local renderer accepts only bounded data and bundled code. It checks model i
 ## Object tracking
 
 An operator drop opens one UI Automation reader. `PickedObject.advance` verifies the original host, runtime identity, visibility and age. `WindowTrack._observe` publishes a client-local `Element` to the shared registry. An updated physical location does not renew a delayed accessibility sample. A foreground detour retires the reference, guide, worker and pending caption. The same receipt cannot revive it. [Checks](../../tests/test_buddy_live_ink_objects.py) · [Practice](../../docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching).
+
+## Window lesson
+
+`--track-lesson` → `WindowLesson` → two explicit drops on owned buttons. Each pick checks the host and child before starting the reader. A focus switch retires the first guide and rejects its stale tag. Two frames and one dismissal use ordinary receipts. [Tests](../../tests/test_buddy_live_ink_lesson.py) · [UI](../ui/workflow-map.md#guided-drag).
+
+## Speed dial
+
+`parse_dial` → `LiveInk.submit` → `decide` → `Dial.update` → `paint_dial`. The existing ledger protects openings and edits. The rotor uses the exported origin and one Z joint. The trail is simulated and scoped to the current session. [Controls](../ui/workflow-map.md#dial-panel) · [Tests](../../tests/test_buddy_live_ink_dial.py).
+
+## Property links
+
+[Two gears](../../docs/notes/aurora_buddy_gears.md) → [dial admission](#speed-dial) → `GearDial.update` → `PropertyLinks.resolve` → `paint_gears`. Only matching RPM properties on this live pair connect. No cycles, second driver or inherited link on restore. [Controls](../ui/workflow-map.md#gear-controls) · [Tests](../../tests/test_buddy_live_ink_gears.py).
+
+## Gestures
+
+[Teach](../../docs/notes/aurora_buddy_gestures.md) → `template` → `make` → `Pick.select` → `ScenePlayer.control`. Check direct receipts or choose recorded rows. No saved window binding. Missing targets stop remaining work and preserve spent IDs. [Drawer](../ui/workflow-map.md#teach) · [Tests](../../tests/test_buddy_live_ink_gestures.py).
+
+## Flows
+
+[Guide](../../docs/notes/aurora_buddy_flow.md) → [parse and prepare](../../aurora_buddy_flow.py) → LiveInk admission → commit once → [bounded painting](../../aurora_buddy_flow_render.py). Preserve numeric turbine flow. Check surface, layer, capacity and revision. Pause freezes phase only. Stop never releases spent IDs. [Editor](../ui/workflow-map.md#flow-editor) · [Tests](../../tests/test_buddy_live_ink_flows.py).
+
+## Routes
+
+[Guide](../../docs/notes/aurora_buddy_routes.md) → `LiveInk.route_points` → `aurora_avatar_routes.build` → `RoutePlan.position`. Preview and motion share physical distances for straight, smooth and cubic Bézier legs. A local opt-in admits versioned virtual cursor edits to the draft only. Check the current region, generation, movement owner and duplicate ID. [Editor](../ui/workflow-map.md#route-editor) · [Tests](../../tests/test_buddy_live_ink_routes.py).

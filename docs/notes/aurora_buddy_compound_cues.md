@@ -4,6 +4,8 @@
 
 ## Try it
 
+To reuse the style and timing on a different mark or projected part, see [Teach a gesture](aurora_buddy_gestures.md).
+
 Open **Cinder → Show → Guide → Cues**. Pick an example and check the
 entry before pressing Enter once. With Auto ID on you can omit the first word
 `tour` in this example.
@@ -42,8 +44,10 @@ drawing, editing and layer commands still work.
   loops, general action lists or free-form code.
 - `fly X Y` sets the destination. The default flight is `flight=swoop`.
   `flight=glide` takes the direct path. Either takes `ms=350` to `ms=3500`,
-  default 1,640 ms. `flight=orbit` circles a point or box mark and takes
-  900–3,500 ms, default 3,100 ms. Omit `fly` for an orbit. Its optional
+  default 1,640 ms. Swoop also accepts `bend=-80 drift=6 seed=37`.
+  See [motion ranges](aurora_buddy_gestures.md#motion-controls) for limits and hover.
+  `flight=orbit`, `flight=triangle` and `flight=figure8` use a point or box mark
+  as their center. They take 900–3,500 ms, default 3,100 ms. Omit `fly`. The optional
   `radius=24` to `radius=240` defaults to 140 in the motion system's
   normalized units.
 - The default gaze follows the drawing. Use `look X Y` or `look_at REF`

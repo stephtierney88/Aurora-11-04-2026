@@ -40,7 +40,7 @@ def _integer(n):
 class PickedObject:
     """A UI-thread owner. A failed pick never becomes a client or coordinate pick."""
 
-    def __init__(self, layer, x, y, *, clock):
+    def __init__(self, layer, x, y, *, clock, expected=None):
         self.clock = clock
         self.point = x, y
         self.reader = self.sample = self.identity = None
@@ -50,6 +50,8 @@ class PickedObject:
         self.host = PickedClient(layer, x, y)
         try:
             self.host.watch_object(x, y)
+            if expected is not None and (self.host.top, self.host.leaf) != expected:
+                raise TargetLost("The practice button changed before selection.")
             self.original = self._client()
             self.frame = self.host.frame()
             self.leaf = self.host.frame(leaf=True)

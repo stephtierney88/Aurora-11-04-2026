@@ -122,7 +122,8 @@ COPY_FILES = (
     "aurora_chat_project_views.py",
     "aurora_chat_context_sharing_panel.py",
     "aurora_chat_context_preview_panel.py",
-    "aurora_support.py", "aurora_support_panel.py", "aurora_support.json",
+    "aurora_support.py", "aurora_support_profiles.py", "aurora_support_panel.py", "aurora_support.json",
+    "aurora_avatar_routes.py", "aurora_buddy_support.py",
     "aurora_chat_responses.py",
     "aurora_chat_workspace_panel.py",
     "aurora_chat_composer_panel.py",
@@ -1004,7 +1005,7 @@ def _check_panel(work, interactive, hidden, watchdog, ledger):
     assert app.open_workspace.enabled==(initial_layout=='open'), 'Saved/default layout should be restored'
     if initial_layout=='legacy':assert app.settings_mode=='docked','Saved legacy settings should be restored'
     app.open_workspace.set_layout('legacy')
-    assert app.title() == 'Aurora 2 Control Panel · Preview 442 (2026-12-30)'
+    assert app.title() == 'Aurora 2 Control Panel · Preview 448 (2026-12-30)'
     import aurora_chatgpt_panel as connection_panel
     # Both native and programmatic QA can click sign-in without opening a real
     # authentication page, reading credentials or changing a saved account.

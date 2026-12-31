@@ -1,8 +1,15 @@
-# Aurora 2 · Preview 442 · December 30, 2026
+# Aurora 2 · Preview 448 · December 30, 2026
 
-This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.30-r442`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
+This Windows developer preview brings independent Chats, context inspection, and reviewed file edits into the Control Panel. The release tag is `preview-2026.12.30-r448`. See the [upgrade steps](UPGRADING.md) before opening an existing recovery store.
 
 [Try Riverlight offline](assets/little_buddy/Riverlight.html) or start with the [Windows companion guide](README_LITTLE_BUDDY.md). It explains the small install, optional renderer, sample mesh and AI connections.
+
+## New since Preview 442
+
+- [Little Buddy for Windows](https://github.com/stephtierney88/Little-Buddy) has its own public repository, an isolated setup, a local check, an offline start page and instructions for Codex and other assistants. Aurora still includes the companion and the [flat engine ZIP](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r448/Little-Buddy-Windows-448.zip).
+- [Track and switch](docs/notes/aurora_buddy_window_tracking.md#rehearse-a-correction), [adjust a speed dial](docs/notes/aurora_buddy_speed_dial.md) and [link two gears](docs/notes/aurora_buddy_gears.md). [Teach](docs/notes/aurora_buddy_gestures.md) can retarget reviewed commands.
+- [Route](docs/notes/aurora_buddy_routes.md) edits waypoints and Bézier handles, with optional on-screen and virtual edits. [Flow](docs/notes/aurora_buddy_flow.md) animates up to three independent streams, particle paths or traveling waves. Signed speed, pause, edit and Stop preserve spent IDs. The original numeric turbine flow command still works.
+- Optional **Support** appears in **Guide** and **Say & tune**. The local companion never opens a profile automatically.
 
 ## New since Preview 441
 

@@ -155,6 +155,8 @@ def _drawing(ink, item, add):
 
 def snapshot(ink, refs, *, model=False, image=None, mesh=None, atlas=None):
     """A selection is exact. Reject stale revisions and missing leaders instead of widening it."""
+    if ink.dial and model:
+        raise ValueError("A temporary dial model cannot be saved in a reusable scene.")
     wanted = set(refs)
     if len(wanted) != len(refs) or not (wanted or model):
         raise ValueError("Select one or more current marks or the model.")

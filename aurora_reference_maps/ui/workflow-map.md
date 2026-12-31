@@ -39,3 +39,29 @@ In [Live Ink](../../docs/notes/aurora_buddy_live_ink.md), `InkBar.pick_window` b
 ## Object picker
 
 `InkBar.pick_object` starts a pending local check. `poll_object` binds the verified result or offers another deliberate pick. Only the operator can pick. **Draft arrow** fills the entry, **Send** submits and **Release** retires the selection. The [practice shortcut](../../docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching) can select only the exercise's own button. `demo(flat=True)` runs without Chrome. **Repeat · Fresh ID** prepares a new decision. Clear never empties the ID ledger.
+
+## Guided drag
+
+In the [guided correction](../../docs/notes/aurora_buddy_window_tracking.md#rehearse-a-correction), hold the strip picker and drop on Review in A. Move A, switch to B and drag again onto Preview in B. Dismiss the guide, Hide, then Stop. Only this exercise automatically sends the preset cues. [Runtime](../runtime/workflow-map.md#window-lesson).
+
+## Dial panel
+
+[Speed dial](../../docs/notes/aurora_buddy_speed_dial.md) → `DialPanel` in the Live Ink bar. A drag previews RPM locally. Release once to commit against the current revision. Moving off the rail vertically or losing focus cancels. Dismiss removes the diagram. [Runtime](../runtime/workflow-map.md#speed-dial).
+
+## Gear controls
+
+**Show → Gears** → `DialPanel.sync_gears` → current speed, teeth, Swap teeth or Unlink. Choose the other driver when disconnected. `hold` and `invoke` reject stale releases. Use the [operator guide](../../docs/notes/aurora_buddy_gears.md) or [runtime path](../runtime/workflow-map.md#property-links).
+
+## Teach
+
+**Teach → Example → Show → New practice ring → Play once** or review selected recorded steps. Changed text and timing require fresh review. **Stop gesture** cancels future steps. [Guide](../../docs/notes/aurora_buddy_gestures.md) · [Runtime](../runtime/workflow-map.md#gestures).
+
+## Flow editor
+
+**Show → Route** offers Flight, Stream, Particles and Wave. [FlowPanel](../../aurora_buddy_flow_panel.py) previews without spending IDs. Start and Update submit one decision through the same bar. Check the current revision before changing the selected path. Compact retains Pause, Reverse and Stop. [Runtime](../runtime/workflow-map.md#flows) · [Guide](../../docs/notes/aurora_buddy_flow.md).
+
+**Guide → Support** or **Say & tune → Support** reveals optional creator links. [Support](../../aurora_buddy_support.py) rechecks the [profiles](../../aurora_support_profiles.py) before passing a chosen URL to the browser. No startup prompt.
+
+## Route editor
+
+**Show → Route**. Drag a numbered waypoint in the small map. Bézier adds two controls. [Handle input](../../aurora_buddy_route_grips.py) is opt-in. Choose Grab on screen for solid handles or Virtual cursor to stay click-through. **Draft line** prepares a command. **Fly once** starts a single trip. **Stop flight** remains in Compact. [Guide](../../docs/notes/aurora_buddy_routes.md) · [Runtime](../runtime/workflow-map.md#routes).

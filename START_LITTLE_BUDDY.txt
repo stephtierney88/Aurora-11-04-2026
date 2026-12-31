@@ -11,7 +11,9 @@ Extract the whole ZIP before opening anything.
    The Windows overlay works without running the Aurora application.
    Run launch_cinder.cmd after setup. Choose Show, then 2D demo.
    Hide disarms the layer. Press Esc in the bar to exit.
-   The layer passes clicks through to the window underneath.
+   Artwork passes clicks through by default. Only solid handles catch clicks
+   during Grab on screen. Try Show, Route, Stream and Start flow.
+   In the starter package, run Setup.cmd and Cinder.cmd one level up.
 
 3. Try it with Codex
    Open the extracted folder in Codex and ask it to read README_LITTLE_BUDDY.md

@@ -13,10 +13,12 @@ import tkinter as tk
 
 from aurora_buddy_alpha import AlphaLayer
 from aurora_buddy_feed import DisplayLease
+from aurora_buddy_dial_panel import DialPanel
+from aurora_buddy_route_panel import RoutePanel
 from aurora_buddy_ink_edits import Edit
 from aurora_buddy_ink_links import LinkRequest
 from aurora_buddy_ink_entry import prepare_entry
-from aurora_buddy_ink_cues import Cue, resolve_target
+from aurora_buddy_ink_cues import Cue, Flight, resolve_target
 from aurora_buddy_ink_panel import MarkEditor
 from aurora_buddy_ink_parts import PartsPanel
 from aurora_buddy_scene_panel import ScenesPanel
@@ -24,12 +26,13 @@ from aurora_buddy_ink_render import InkPainter
 from aurora_buddy_link import Stdio
 from aurora_buddy_live_ink import LiveInk, SCREEN, read_line
 from aurora_buddy_speech import read_object
-from aurora_buddy_water import ASSETS, ModelWorker, RiverRenderer, mesh_centers, read_mesh
+from aurora_buddy_water import ASSETS, ModelWorker, RiverRenderer, mesh_layout, read_mesh
 
 from aurora_buddy_ink_guide import BRIEF, TOPICS, guide, next_id
+from aurora_buddy_support import Support
 
 
-def rehearse(stream, seconds=180, frame=None, image=None, mesh=None, *, scene=None):
+def rehearse(stream, seconds=180, frame=None, image=None, mesh=None, *, scene=None, gesture=None):
     """Deterministic timed input. Never attach to an interactive session."""
     if frame and (frame.suffix.lower() != ".png" or frame.exists() or not frame.parent.is_dir()):
         raise ValueError("Choose a new .png in an existing directory.")
@@ -39,11 +42,16 @@ def rehearse(stream, seconds=180, frame=None, image=None, mesh=None, *, scene=No
         session = LiveInk(clock=lambda: clock[0])
         owned.callback(session.close)
         mesh_data, session.mesh_parts = read_mesh(mesh) if mesh else (None, ())
-        session.mesh_centers = mesh_centers(mesh_data, session.mesh_parts)
+        session.mesh_centers, session.mesh_origin = mesh_layout(mesh_data, session.mesh_parts)
         size = 1280, 720
         paint = InkPainter(size, image)
         session.image_ready = paint.asset is not None
         session.show(*size)
+        if gesture is not None:
+            if scene is not None:
+                raise ValueError("Rehearse a scene or a gesture separately.")
+            session.scenes.stage_gesture(gesture)
+            session.scenes.deadline = 2. + seconds
         accepted = duplicates = 0
         renderer = sample = None
 
@@ -78,6 +86,9 @@ def rehearse(stream, seconds=180, frame=None, image=None, mesh=None, *, scene=No
                 raise ValueError("Use nondecreasing times inside the session.")
             # Distinguish a new event from a simultaneous operator fence, even at time zero.
             stamp = max(2.0 + at, math.nextafter(clock[0], math.inf))
+            if gesture is not None:
+                from aurora_buddy_gesture import advance_until
+                advance_until(session, clock, stamp, model_frame)
             # Sparse cue sheets omit intermediate display ticks. Visit an earlier
             # narration deadline once. A cancellation at the same instant wins.
             active = session.playback.current
@@ -95,12 +106,16 @@ def rehearse(stream, seconds=180, frame=None, image=None, mesh=None, *, scene=No
             if frame and session.model:
                 spec = read_line(data["line"]).value if "line" in data else None
                 if (active and (active.parent or session.links.tracks)
-                        or isinstance(spec, Cue) and (spec.follow or spec.watch)):
+                        or isinstance(spec, Cue) and (spec.follow or spec.watch)
+                        or isinstance(spec, Flight) and spec.target or gesture is not None):
                     model_frame()
             if "line" in data:
                 decision = session.submit(data["line"])
                 accepted += decision == "accepted"
                 duplicates += decision == "duplicate"
+            if gesture is not None:
+                # An explicit Stop at a scheduled boundary wins the tie.
+                session.scenes.advance(session)
             session.tick()
         model = session.model
         report = dict(
@@ -154,7 +169,7 @@ class InkBar:
         self.quick_tick = False
         self.loading = False
         self.mesh, self.ink.mesh_parts = read_mesh(mesh) if mesh else (None, ())
-        self.ink.mesh_centers = mesh_centers(self.mesh, self.ink.mesh_parts)
+        self.ink.mesh_centers, self.ink.mesh_origin = mesh_layout(self.mesh, self.ink.mesh_parts)
         self.last_frame = 0.0
         self.lag = 0
         self.compact = False
@@ -276,7 +291,13 @@ class InkBar:
         self.parts_button = button(controls, "Parts", self.toggle_parts)
         self.scenes_button = button(controls, "Scenes", lambda: self.scenes.toggle())
         self.secondary = [self.marks_button, self.parts_button, self.scenes_button, button(controls, "Clear", self.clear)]
+        self.route_button = button(controls, "Route", lambda: self.routes.toggle())
+        if streams:
+            self.secondary.insert(3,self.route_button)
         if not streams:
+            self.teach_button = button(controls, "Teach", lambda: self.scenes.shortcut())
+            self.secondary.insert(3, self.teach_button)
+            self.secondary.insert(4, self.route_button)
             self.first_flight = button(controls, "2D demo", lambda: self.demo(flat=True))
             self.turbine_demo = button(controls, "3D demo", self.demo)
             self.secondary.extend((self.first_flight, self.turbine_demo))
@@ -338,9 +359,11 @@ class InkBar:
         self.status.pack(fill="x", padx=pad, pady=(1, pad))
         self.status.bind("<Configure>", self.wrap_feedback)
         self.pad = pad
+        self.dial_panel = DialPanel(self, small, button)
         self.editor = MarkEditor(self, small, button)
         self.parts = PartsPanel(self, small, button)
         self.scenes = ScenesPanel(self, small, button)
+        self.routes = RoutePanel(self, small, button)
         self.examples = tk.Frame(root, bg=dark)
         self.topic_buttons = {}
         tabs = tk.Frame(self.examples, bg=dark)
@@ -395,6 +418,7 @@ class InkBar:
         footer = tk.Frame(self.examples, bg=dark)
         footer.pack(fill="x", padx=pad, pady=pad)
         button(footer, "for_skydiver.md", self.read_manual).pack(side="left")
+        self.support = Support(footer, self.examples, font=small, changed=self.position)
         button(footer, "Copy brief", self.copy_brief).pack(side="right")
         tk.Checkbutton(
             footer, text="Reuse still frames", variable=self.reuse, font=small,
@@ -408,6 +432,9 @@ class InkBar:
         self.entry.insert(
             0, "1 model 50 48 58" if mesh else "1 fly 18 35 | Hi! I'm Cinder."
         )
+        # Distinguish the untouched example from a person's unsent command.
+        self.routes.pristine = True
+        self.line.trace_add("write", self.routes.edited)
         root.protocol("WM_DELETE_WINDOW", self.exit)
         root.bind("<Escape>", self.exit)
         root.bind("<Unmap>", self.unmap, add="+")
@@ -447,6 +474,8 @@ class InkBar:
             raise ValueError("Choose Show and Screen coordinates before dragging.")
         if self.scenes.take or self.ink.scenes.current or self.playlist is not None:
             raise ValueError("End the demo or scene first.")
+        if self.ink.dial:
+            raise ValueError("Dismiss the temporary dial before picking a window.")
         if self.ink.window.tag or self.pending_object:
             raise ValueError("Release the current window before picking another.")
 
@@ -482,14 +511,15 @@ class InkBar:
         except (ValueError, RuntimeError, OSError) as exc:
             self.feedback(str(exc) if isinstance(exc, ValueError) else "Could not measure that window.", True)
 
-    def pick_object(self, event):
+    def pick_object(self, event, *, expected=None):
         """Start one scoped accessibility read only on release of the object picker."""
         if self.expired():
             return
         try:
             self.check_picker()
             from aurora_buddy_object import PickedObject
-            source = PickedObject(self.layer, event.x_root, event.y_root, clock=self.ink.clock)
+            source = PickedObject(self.layer, event.x_root, event.y_root, clock=self.ink.clock,
+                                  expected=expected)
         except (ValueError, OSError, RuntimeError) as exc:
             self.feedback(str(exc) if isinstance(exc, ValueError) else "Object reader unavailable.", True)
             return
@@ -689,6 +719,7 @@ class InkBar:
         self.quick = False
         if self.compact:
             self.scenes.close()
+            self.routes.close()
             self.editor.close()
             self.parts.close()
             self.examples.pack_forget()
@@ -815,6 +846,7 @@ class InkBar:
                 return
 
     def help(self):
+        self.routes.close()
         self.scenes.close()
         if self.examples.winfo_manager():
             self.examples.pack_forget()
@@ -827,6 +859,7 @@ class InkBar:
     def toggle_marks(self):
         if self.done or self.compact:
             return
+        self.routes.close()
         self.scenes.close()
         if self.editor.frame.winfo_manager():
             self.editor.close()
@@ -840,6 +873,7 @@ class InkBar:
     def toggle_parts(self):
         if self.done or self.compact:
             return
+        self.routes.close()
         self.scenes.close()
         if self.parts.frame.winfo_manager():
             self.parts.close()
@@ -976,6 +1010,9 @@ class InkBar:
             if self.expired():
                 return
             self.ink.show(*self.layer.size)
+            if self.routes.visible():
+                self.routes.owner = self.routes.surface()
+                self.routes.refresh()
             if self.scenes.frame.winfo_manager():
                 self.scenes.render()
             if self.end is None:
@@ -1017,6 +1054,10 @@ class InkBar:
         finally:
             self.lease.close()
             self.ink.hide()
+            self.routes.close(reset=True)
+            self.routes.sync()
+            self.scenes.gestures.chosen = None
+            self.dial_panel.sync()
             self.sync_window()
             if self.scenes.take:
                 if self.done:
@@ -1053,6 +1094,10 @@ class InkBar:
             if self.scenes.take:
                 self.scenes.end_take(self.scenes.take)
             self.ink.hide()
+            self.routes.close(reset=True)
+            self.routes.sync()
+            self.scenes.gestures.chosen = None
+            self.dial_panel.sync()
             self.sync_window()
             self.scenes.sync()
             self.sync_cue()
@@ -1115,6 +1160,16 @@ class InkBar:
                     if cmd.speech:
                         delay = 0 if spec.immediate or self.steady.get() else spec.duration
                         hint += f" · text +{delay/1000:g}s"
+                if cmd.tool == "route":
+                    curve, pace, ms = cmd.value
+                    hint += f"   ·   {len(cmd.coords)//2} stops   ·   {ms/1000:g}s   ·   {curve}, {pace}"
+                    if self.layer:
+                        self.ink.route_points(cmd)
+                if cmd.tool == "gesture":
+                    gesture = self.ink.scenes.gesture
+                    if not gesture or gesture.tag != cmd.value[0] or not self.scenes.gestures.matches():
+                        raise ValueError("Review a current gesture in Scenes → Teach first.")
+                    hint += f"   ·   {len(gesture.steps)} steps on {cmd.value[1].source}"
                 if cmd.tool in ("recall", "add_scene"):
                     scene = self.ink.scenes.scene
                     if not scene or not self.ink.scenes.bound or scene.tag != cmd.value:
@@ -1178,8 +1233,16 @@ class InkBar:
             parsed = read_line(line)
             if parsed.key not in self.ink.used and self.ink.window.tag:
                 self.ink.window.refresh()
+            if (parsed.tool == "dial" and parsed.key not in self.ink.used
+                    and (self.scenes.take or self.playlist is not None or self.pending_object)):
+                raise ValueError("End the recording, demo or pending pick before using a dial.")
             if parsed.tool == "window" and self.scenes.take and parsed.key not in self.ink.used:
                 raise ValueError("End the cue recording before using a window tag.")
+            if parsed.tool == "gesture" and parsed.key not in self.ink.used:
+                if self.scenes.take or self.playlist is not None or self.pending_object:
+                    raise ValueError("End recording, demo or the pending pick before using a gesture.")
+                if not self.scenes.gestures.matches():
+                    raise ValueError("Review the current gesture in Scenes → Teach first.")
             if parsed.tool in ("recall", "add_scene") and self.scenes.take:
                 raise ValueError("End the cue recording before playing a scene.")
             self.ink.scenes.deadline = self.end
@@ -1189,10 +1252,16 @@ class InkBar:
             key = parsed.key
             if manual:
                 if decision == "accepted":
+                    self.routes.submitted(parsed)
                     self.entry.delete(0, "end")
                 else:
                     self.select_entry()
                 self.entry.focus_set()
+            if decision=="accepted":
+                if parsed.tool=="path_flow":
+                    self.routes.flow.accepted(parsed)
+                elif parsed.tool in ("screen","clear","region") and self.routes.flow.kind:
+                    self.routes.close(reset=True)
             active = self.ink.board.layers.active
             run = self.ink.scenes.current
             if (self.ink.model or run and run.preparing) and self.worker is None:
@@ -1236,7 +1305,9 @@ class InkBar:
             self.parts.sync(True)
             self.sync_cue()
             self.sync_window()
+            self.dial_panel.sync()
             self.scenes.sync()
+            self.routes.sync()
             if self.pipe:
                 self.pipe.reply("cue", id=key, decision=decision, layer=active, **self.ink.cue_status())
             return decision
@@ -1266,9 +1337,15 @@ class InkBar:
                 not self.layer
                 or generation != self.ink.link.generation
                 or not 0 <= self.ink.clock() - stamp < 1.0
-                or set(request) not in ({"line"}, {"status"}, {"tools"})
+                or set(request) not in ({"line"}, {"status"}, {"tools"}, {"cursor"})
             ):
                 self.pipe.reply("cue", decision="refused", reason="stale, hidden or invalid")
+            elif "cursor" in request:
+                try:
+                    self.routes.grips.offer(request["cursor"])
+                    self.pipe.reply("cursor",decision="edited", **self.routes.grips.status())
+                except ValueError:
+                    self.pipe.reply("cursor",decision="refused",reason="cursor inactive, invalid or stale")
             elif "tools" in request:
                 if request["tools"] is True:
                     self.pipe.reply("tools", **self.catalog())
@@ -1286,6 +1363,7 @@ class InkBar:
                     motion3d=self.ink.part_status(),
                     model=self.ink.model.kind if self.ink.model else None,
                     loading=self.loading,
+                    **self.routes.grips.status(),
                     **self.ink.cue_status(),
                 )
             elif "status" in request:
@@ -1315,6 +1393,10 @@ class InkBar:
             self.worker.request(self.ink.model, now, self.painter.size, self.steady.get())
             if self.reuse.get() and not self.pipe:
                 self.view_until = now + .096
+
+    def keep_clear(self, controller):
+        """In painter pixels. A guided exercise can reserve its other owned controls too."""
+        return (controller,)
 
     def draw(self):
         window = self.ink.window
@@ -1367,8 +1449,10 @@ class InkBar:
         rect = self.layer.api.client_rect(self.layer.controller)
         a, b, c, d = tuple(int(k / self.scale) for k in rect)
         keep = (a - 8, b - round(36 * self.factor / self.scale), c + 8, d + 8)
+        self.routes.sync(rect)
+        avoid = self.keep_clear(keep)
         rendered = self.painter.paint(
-            self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=(keep,),
+            self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=avoid,
             changes_only=self.reuse.get(),
         )
         if self.stopping():
@@ -1378,16 +1462,16 @@ class InkBar:
         ):
             # A slow composition can outlive the sample's lease. Also drop
             # dependent labels and gaze before presenting the surviving marks.
-            rendered = self.painter.paint(self.ink, grid=self.grid.get(), avoid=(keep,))
+            rendered = self.painter.paint(self.ink, grid=self.grid.get(), avoid=avoid)
             if self.stopping():
                 return
         if window.pins and not window.matches():
             # A move during composition must not leave the old position on the display.
             window.refresh()
-            rendered = self.painter.paint(self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=(keep,))
+            rendered = self.painter.paint(self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=avoid)
             if window.pins and not window.matches():
                 window.release("lost")
-                rendered = self.painter.paint(self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=(keep,))
+                rendered = self.painter.paint(self.ink, model_frame=model_frame, grid=self.grid.get(), avoid=avoid)
             if self.stopping():
                 return
         if rendered is None:
@@ -1399,6 +1483,7 @@ class InkBar:
         self.parts.sync()
         self.sync_cue()
         self.sync_window()
+        self.dial_panel.sync()
         self.scenes.sync()
 
     def refresh(self):
@@ -1455,16 +1540,19 @@ class InkBar:
 
 
 def launch(seconds=180, headless=False, frame=None, image=None, stdio=False, mesh=None, *,
-           extendible=False, scene_path=None):
+           extendible=False, scene_path=None, gesture_path=None):
     try:
-        scene = None
+        scene = gesture = None
+        if gesture_path:
+            from aurora_buddy_gesture import load as load_gesture
+            gesture = load_gesture(gesture_path)
         if scene_path:
             from aurora_buddy_scene_file import load
             scene = load(scene_path)
         if headless:
             print(
                 json.dumps(rehearse(None if scene else sys.stdin.buffer, seconds, frame, image, mesh,
-                                    scene=scene), allow_nan=False)
+                                    scene=scene, gesture=gesture), allow_nan=False)
             )
             return 0
         from aurora_buddy_overlay_check import setup
@@ -1482,6 +1570,11 @@ def launch(seconds=180, headless=False, frame=None, image=None, stdio=False, mes
                 streams = tuple(getattr(x.buffer, "raw", x.buffer) for x in (sys.stdin, sys.stdout))
             bar = InkBar(root, seconds, image, streams, mesh, extendible=extendible)
             owned.callback(bar.exit)
+            if gesture:
+                bar.scenes.gestures.stage(gesture)
+                if not stdio:
+                    bar.scenes.open()
+                    bar.scenes.gestures.open()
             if scene:
                 bar.scenes.review(scene)
                 bar.scenes.open()

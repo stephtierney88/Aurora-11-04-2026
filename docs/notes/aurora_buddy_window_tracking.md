@@ -1,6 +1,6 @@
 # Pick a window in Cinder Live Ink
 
-Windows Preview 442 · [Start Live Ink](aurora_buddy_live_ink.md) · [Operator guide](../../for_skydiver.md#window-coordinates-on-windows-441) · [Linked drawings](aurora_buddy_attachments.md)
+Windows · [Start Live Ink](aurora_buddy_live_ink.md) · [Operator guide](../../for_skydiver.md#window-coordinates-on-windows-441) · [Linked drawings](aurora_buddy_attachments.md)
 
 ## Follow an object
 
@@ -17,6 +17,26 @@ Use **Show** in Screen mode. Pick one scope at a time on the primary display.
 3. Try scrolling the selected window. The original object must stay visible and retain its identity. The drawing follows measured bounds as the item moves, resizes or reflows. A separate unrelated window coming forward ends the selection. Going back does not bring the guide back. **Marks → Detach** freezes a visible mark before release.
 
 The controller and selected window are the two allowed foreground windows. A popup or helper can interrupt the pick. Cinder does not select a different item by text, an old point or a nearby label. The attached pipe can read the current tag and issue a numbered drawing. Only a local operator can select an object. Read `window.scope`, `role`, `client_px`, `object_px` and `object_revision` for a verified object. The last two rectangles use primary-display pixels. The tag and object identity cannot be saved in a reusable scene.
+
+## Rehearse a correction
+
+For a Windows checkout with `--track-lesson` in `.\launch_little_buddy.cmd --help`, run the command below on a clean primary display of at least 1152 × 700. Preview 442 includes the [earlier exercise](#practice-moving-and-switching). Close other Buddy controllers first.
+
+```powershell
+.\launch_little_buddy.cmd --track-lesson
+```
+
+Two local cards and a guided Live Ink strip open for up to 90 seconds. The strip starts its own timed layer. The person supplies every drag and focus change. Keep the cards visible. **Stop** or **Esc** in the strip exits early. Leave Skydive off.
+
+1. Press **1 Drag to object** in the bottom strip, hold the left button, move onto the outlined white **Review** in A, then release. A click alone or a drop on the other card draws nothing. Wait for Cinder to finish the caption.
+2. Click **Move A**. Watch the corners follow Review as both the card and the button inside it move.
+3. Click **Switch to B**. The first guide should vanish. B's other Review must stay unmarked.
+4. From **4 Drag to object**, hold and drag again, now onto **Preview** in B. Only Preview should have gold corners. Each guide lasts up to 24 seconds, with a warning in the last ten.
+5. Click **Dismiss guide** in B. The drawing and explanation clear. Choose **Hide** in the strip to end tracking and remove Cinder, then **Stop** to finish.
+
+The lesson alone sends preset frames after verification. Normal Live Ink keeps selection, draft and Send separate. A pass checks the Windows hit target beneath painted ink, rejects a stale tag, ignores retries and keeps all three decision IDs reserved through Hide. The report contains stages, counts and time. It cannot judge readability. There is no desktop capture, automated input, recorder or provider call.
+
+[Lesson source](../../aurora_buddy_window_lesson.py) · [Offline cases](../../tests/test_buddy_live_ink_lesson.py)
 
 ## Practice moving and switching
 

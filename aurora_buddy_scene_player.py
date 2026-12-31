@@ -7,7 +7,8 @@ from dataclasses import dataclass
 import math
 import secrets
 
-from aurora_buddy_ink_cues import Cue
+from aurora_buddy_ink_cues import Cue, Flight
+from aurora_buddy_gesture import Gesture, Pick, decode as decode_gesture, plan as plan_gesture
 from aurora_buddy_ink_layers import Layers
 from aurora_buddy_ink_links import LinkRequest
 from aurora_buddy_live_ink import LiveInk, SCREEN, read_line, rectangle
@@ -17,7 +18,7 @@ from aurora_buddy_scene_snapshot import apply_pose
 
 def blank(ink):
     """Timed files can use Clear, Undo, region changes and part names. Never touch unrelated work."""
-    return (not ink.groups and not ink.board.suggestions and ink.model is None and ink.region == SCREEN
+    return (not ink.dial and not ink.flows.live and not ink.groups and not ink.board.suggestions and ink.model is None and ink.region == SCREEN
             and ink.board.layers == Layers() and not ink.playback.current and not ink.link.pending
             and not ink.buddy.bubble and not ink.buddy.waiting and not ink.board.motion.move
             and not ink.board.motion.watch and not ink.board.dragging)
@@ -113,6 +114,8 @@ def needs_sample(ink, cmd):
     """Only commands requiring a current projected location wait for an actual model frame."""
     def projected(link):
         return link and ("." in link.source or ink.links.on_model(link.source.partition("@")[0]))
+    if isinstance(cmd.value, Flight):
+        return bool(projected(cmd.value.target))
     if isinstance(cmd.value, Cue):
         return bool(projected(cmd.value.follow) or projected(cmd.value.watch))
     if isinstance(cmd.value, LinkRequest):
@@ -178,7 +181,7 @@ def inspect_or_save(scene_path, output, stream, image=None, mesh=None):
 
 @dataclass
 class Run:
-    scene: Scene
+    scene: Scene | Gesture
     key: str
     entries: tuple
     start: float
@@ -190,6 +193,7 @@ class Run:
     face: object = None
     waiting: bool = False
     preparing: bool = False
+    target: Pick | None = None
 
     def info(self, phase):
         return dict(id=self.key, tag=self.scene.tag, phase=phase, sent=self.sent,
@@ -204,6 +208,7 @@ class ScenePlayer:
         self.deadline = None
         self.prepare_3d = False
         self.simulated_clock = None
+        self.gesture = self.last_gesture = None
 
     def clear(self):
         self.scene = None
@@ -229,28 +234,51 @@ class ScenePlayer:
             bind_assets(self.scene, **assets)
             self.bound = True
 
-    def status(self):
-        if not self.scene:
-            return {}
-        info = self.scene.describe()
-        info["bound"] = self.bound
+    def stage_gesture(self, gesture):
+        """Keep the reviewed recording intact when deriving or discarding a gesture."""
         if self.current:
-            info["play"] = self.current.info("waiting" if self.current.waiting else "playing")
-        elif self.last:
-            info["play"] = dict(self.last)
-        return {"scene": info}
+            raise ValueError("Stop playback before replacing a gesture.")
+        if gesture is not None and decode_gesture(gesture.encode()) != gesture:
+            raise ValueError("Review an unchanged gesture.")
+        self.gesture, self.last_gesture = gesture, None
+
+    def status(self):
+        status = {}
+        for name, item, last in (("scene", self.scene, self.last),
+                                 ("gesture", self.gesture, self.last_gesture)):
+            if item is None:
+                continue
+            info = item.describe()
+            if name == "scene":
+                info["bound"] = self.bound
+            if self.current and self.current.scene is item:
+                info["play"] = self.current.info("waiting" if self.current.waiting else "playing")
+            elif last:
+                info["play"] = dict(last)
+            status[name] = info
+        return status
 
     def control(self, ink, cmd, signature):
         if cmd.tool == "stop_scene":
             self.stop(ink, cmd.value)
             ink.used[cmd.key] = signature
             return "accepted"
-        scene = self.scene
-        if not scene or not self.bound or scene.tag != cmd.value:
-            raise ValueError("Use the current scene tag with all original assets present.")
         adding = cmd.tool == "add_scene"
-        if self.current or not adding and not blank(ink):
-            raise ValueError("Scenes need a blank canvas. Save work first. Only the operator can clear the bar.")
+        target = None
+        if cmd.tool == "gesture":
+            tag, request = cmd.value
+            scene = self.gesture
+            if not scene or scene.tag != tag:
+                raise ValueError("Review the gesture and use its current tag.")
+            if ink.dial or self.current:
+                raise ValueError("Dismiss the dial or stop the current play first.")
+            target = Pick.select(ink, request)
+        else:
+            scene = self.scene
+            if not scene or not self.bound or scene.tag != cmd.value:
+                raise ValueError("Use the current scene tag with all original assets present.")
+            if ink.dial or self.current or not adding and not blank(ink):
+                raise ValueError("Scenes need a blank canvas. Save work first. Only the operator can clear the bar.")
         if not ink.board.visible or ink.clock() <= max(ink.board._cutoff, ink.buddy.cutoff):
             raise ValueError("Release local control before playing.")
         # Keep room for the longest ref in a bounded line and never reuse old session identities.
@@ -260,12 +288,16 @@ class ScenePlayer:
                 break
         else:
             raise ValueError("Could not reserve fresh scene IDs.")
-        entries = _plan(scene, prefix)
-        if adding:
-            entries = _add_layers(ink, scene, entries, prefix)
+        if target:
+            entries, counts = plan_gesture(ink, scene, target, prefix)
+        else:
+            entries = _plan(scene, prefix)
+            if adding:
+                entries = _add_layers(ink, scene, entries, prefix)
         if len(ink.used) + len(entries) + 1 > 320:
             raise ValueError("Too few command IDs left. Use a new session for this scene.")
-        counts = check_plan(ink, scene, entries, adding=adding)
+        if not target:
+            counts = check_plan(ink, scene, entries, adding=adding)
         if any(len(ink.link._reserved[name]) + count > 2048 for name, count in counts.items()):
             raise ValueError("Too few channel reservations left for the complete scene.")
         now = ink.clock()
@@ -278,8 +310,11 @@ class ScenePlayer:
         cold = self.prepare_3d and any(step.tool in ("sketch", "model", "turbine", "build", "stage")
                                         for _, step, _ in entries)
         self.current = Run(scene, cmd.key, entries, now, ink.link.generation, ink.link.viewport,
-                           preparing=cold, waiting=cold)
-        self.last = None
+                           preparing=cold, waiting=cold, target=target)
+        if target:
+            self.last_gesture = None
+        else:
+            self.last = None
         if not cold:
             self.advance(ink)
         return "accepted"
@@ -294,10 +329,14 @@ class ScenePlayer:
         if not run:
             return
         self.current = None
-        self.last = run.info(phase)
+        if run.target:
+            self.last_gesture = run.info(phase)
+        else:
+            self.last = run.info(phase)
         if phase == "finished":
             return
         keys = {cmd.key for _, cmd, _ in run.entries[:run.sent]}
+        ink.flows.interrupt(keys)
         if ink.playback.current and ink.playback.current.key in keys:
             ink.playback.finish(ink, "interrupted")
         if ink.buddy.key.startswith("cap_") and ink.buddy.key[4:] in keys:
@@ -315,11 +354,17 @@ class ScenePlayer:
             return
         if (not ink.board.listening or not ink.board.visible or ink.board.dragging or ink.link.closed
                 or ink.link.generation != run.generation or ink.link.viewport != run.viewport
-                or not self.bound or self.scene is not run.scene
+                or (self.gesture is not run.scene if run.target else not self.bound or self.scene is not run.scene)
                 or ink.board._cutoff >= run.start or ink.clock() >= (self.deadline or math.inf)
                 or ink.caption_allowed and not ink.caption_allowed()):
             self.interrupt(ink, "interrupted")
             return
+        if run.target:
+            try:
+                run.target.check(ink)
+            except ValueError:
+                self.interrupt(ink, "target_lost")
+                return
         try:
             if run.preparing:
                 run.preparing = run.waiting = False
@@ -351,11 +396,27 @@ class ScenePlayer:
                     # millisecond follows any cutoff set by the previous line.
                     self.simulated_clock[0] = math.nextafter(now, math.inf)
                 ink.tick(dispatch=False)
-                ink._deliver(cmd, signature, geometry=run.scene.source == "selection")
+                motion = ink.board.motion
+                old_move, old_watch, old_face = motion.move, motion.watch, ink.board._suggested_face
+                if run.target:
+                    # A later step may reach an edge while the target is moving.
+                    # Decline that step without disarming independent marks.
+                    try:
+                        run.target.check(ink)
+                        ink._deliver(cmd, signature)
+                    except ValueError:
+                        self.interrupt(ink, "target_lost")
+                        return
+                else:
+                    ink._deliver(cmd, signature, geometry=run.scene.source == "selection")
                 run.sent += 1
-                run.move, run.watch = ink.board.motion.move, ink.board.motion.watch
-                run.face = ink.board._suggested_face
-                if run.sent == len(run.entries):
+                if not run.target or motion.move is not old_move:
+                    run.move = motion.move
+                if not run.target or motion.watch is not old_watch:
+                    run.watch = motion.watch
+                if not run.target or ink.board._suggested_face is not old_face:
+                    run.face = ink.board._suggested_face
+                if not run.target and run.sent == len(run.entries):
                     apply_pose(ink, run.scene.pose)
             if ink.clock() + 1e-9 >= run.start + run.scene.duration / 1000:
                 self.interrupt(ink, "finished")

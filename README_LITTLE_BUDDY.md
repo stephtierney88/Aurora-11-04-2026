@@ -1,10 +1,12 @@
 # Little Buddy for Windows
 
-[**Download standalone Little Buddy · Windows ZIP**](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r442/Little-Buddy-Windows-442.zip) · [Full Aurora release](https://github.com/stephtierney88/Aurora-11-04-2026/releases/tag/preview-2026.12.30-r442) · [Ask Codex to set it up](#ask-your-assistant-to-set-it-up)
+[**Little Buddy repository**](https://github.com/stephtierney88/Little-Buddy) · [Windows starter ZIP](https://github.com/stephtierney88/Little-Buddy/releases/download/preview-2026.12.30-r448/Little-Buddy-448.zip) · [Small engine ZIP](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r448/Little-Buddy-Windows-448.zip) · [Full Aurora release](https://github.com/stephtierney88/Aurora-11-04-2026/releases/tag/preview-2026.12.30-r448) · [Ask Codex](#ask-your-assistant-to-set-it-up)
 
 Little Buddy (LB) comes with Aurora and can also run on its own. **Cinder** is the owl. **Live Ink** is the command bar for drawing over other windows and moving 3D objects. The regular Buddy controller is where you pick a character, practice cues or listen for offers from Aurora.
 
-**First time?** The standalone ZIP includes the owl, tools, lessons and launchers. Extract the whole folder and open **START_HERE.txt**. Try the browser lesson immediately, or open that folder in Codex and use the [copyable prompt](#ask-your-assistant-to-set-it-up) for the desktop overlay. The desktop version needs Python. Get the full Aurora release if you also want the Control Panel and its subscription or API connections.
+**First time?** Extract the **Windows starter ZIP** and open **START_HERE.html**. The browser lesson works immediately. For the desktop owl, open that folder in Codex and use the prompt on the start page. With Python 3.11 or 3.12 and Tk installed, **Setup.cmd** creates a private environment and tests it. **Cinder.cmd** then opens the Live Ink bar. The guide below uses paths relative to the starter’s **buddy** folder.
+
+The **small engine ZIP** keeps the original flat layout and **START_HERE.txt** for existing users. Extract the whole ZIP. Both downloads use the same engine. Get full Aurora for the Control Panel and its subscription or API connections.
 
 ## Try it before installing anything
 
@@ -87,6 +89,30 @@ face wink
 The origin is the top left. X grows to the right and Y grows down. **Marks** lets you edit one drawing. Use **Drag to window** for a whole client or hold Shift at release for a native child. To follow a button inside a scrolling window, use **Drag to object**. Wait for its role and dimensions, then **Draft arrow → Send**. A verified object uses its own percentages, so 50, 50 stays in its center. [Practice with two local cards](docs/notes/aurora_buddy_window_tracking.md#practice-moving-and-switching).
 
 **Clicks pass through the artwork.** A blank Notepad page is useful for contrast. It can receive keystrokes and clicks. **Hide** disarms the layer. **Esc** in the controller or **Exit** closes it. Stop a separate AI session or recorder with its own controls. The bar's timer only limits the local session.
+
+**Practice without an AI.** Try the [guided correction](docs/notes/aurora_buddy_window_tracking.md#rehearse-a-correction). Drag from the strip to Review in A, then switch cards and point out Preview in B. The strip supplies the captions.
+
+### Change speed while Cinder explains
+
+On a checkout with the [temporary speed dial](docs/notes/aurora_buddy_speed_dial.md), choose **Show → Orbit dial**. Drag the slider across zero to reverse the bead. The solid teal path shows its recent motion. The gold marker predicts the next quarter-second at the proposed rate. Release once to apply, or move off the rail and release to cancel. Try **Pause → Reset → Dismiss**. The small 2D install is enough.
+
+If you see **Gears**, try [two linked speeds](docs/notes/aurora_buddy_gears.md) on the same 2D install. Dismiss any open dial first. Choose **Show → Gears** and follow the white dots. A turns twice for each turn of B. **Swap teeth** flips the ratio. Choose **Unlink → Control B**, set a new speed, then **Link B → A** to make B the driver. The projected gears stay click-through.
+
+### Teach Cinder a gesture
+
+On a Windows checkout with **Teach** beside **Scenes**, choose **Teach → Example → Show → New practice ring → Play once**. The ring is selected for you. The highlighted button and the countdown guide the next step. Use **Stop gesture** to interrupt. [Learn from accepted commands](docs/notes/aurora_buddy_gestures.md) to change the timing, caption or flight and apply it to another drawing or visible 3D part. The example uses the standard 2D install.
+
+### Plan a flight
+
+On an updated Windows checkout, choose **Show → Route** beside **Teach**. Drag the amber number on the small map. The dotted desktop preview changes with it. **Bézier** adds two handles per leg. To drag the handles directly over your desktop, tick **Grab on screen**. Grab only the solid shapes. Untick the box or choose **Virtual cursor** for click-through. **Fly once** commits the trip. **Stop flight** works in Compact. Try switching **Smooth** to **Straight** or change **Time ms** to 5000. The [Route guide](docs/notes/aurora_buddy_routes.md) includes keyboard controls, the difference between `path` and `route`, and a [headless rehearsal](assets/little_buddy/route-lab.jsonl). This uses only the small 2D install.
+
+### Animate the path
+
+Choose **Show → Route → Stream**. Drag a numbered point, set a speed and choose **Start flow**. Try **Reverse** and **Edit**. **Particles** carries material along a path. **Wave** shows a crest passing markers that move across the path. See the [command examples](docs/notes/aurora_buddy_flow.md) or paste `flow wave 16 42 83 42 amp=28 wavelength=135 speed=120 @sky` with **Auto ID** checked.
+
+![Cinder compares a stream, particles and a wave](assets/little_buddy/flow-demo.gif)
+
+**Optional support.** Choose **Guide → Support** in Live Ink or **Say & tune → Support** in Little Buddy to see the creator’s public profile links. Opening a profile is a separate choice. There are no startup reminders, counters or payment requirements in Little Buddy. Set `AURORA_SUPPORT_DISABLED=1` before launching to hide the button.
 
 ## Add 3D to the desktop
 

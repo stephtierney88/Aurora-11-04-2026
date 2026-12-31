@@ -6,6 +6,7 @@ import math
 import re
 
 from aurora_avatar_effects import location
+import aurora_avatar_routes as routes
 
 
 ACTIONS = ('look_at','point_at','release_gaze','move','stop_motion')
@@ -45,6 +46,8 @@ def motion_args(action, values, integer):
         raise ValueError('Use a mark ID with optional anchor, or two coordinates.')
     if action=='move' and values and type(values[0]) is str:
         kind,*args=values
+        if kind=='route':
+            return routes.wire(args, integer)
         if kind in REACTIONS and len(args)<=1:
             return kind,integer(args[0] if args else REACTIONS[kind],200,1600)
         if kind=='glide' and len(args) in (2,3):
@@ -172,7 +175,10 @@ class Move:
         center=self.target.position(marks,now,reduced) if self.target else None
         if self.target and center is None:return home
         a,b=self.origin
-        if self.kind=='glide':
+        if self.kind=='route':
+            route=self.flight[0]
+            x,y=route.plan(self.origin,viewport).position(t,route.pace)
+        elif self.kind=='glide':
             x,y=mix(self.origin,center,smooth(t))
         elif self.kind=='swoop':
             start=(a/dx,b/dy)
@@ -277,7 +283,10 @@ class CharacterMotion:
             if action=='move':
                 name,*values,ms=args
                 flight=()
-                if name=='swoop':
+                if name=='route':
+                    flight=(routes.Flight(*values),)
+                    values=[]
+                elif name=='swoop':
                     values=list(args[1:3])
                     ms=args[3]
                     flight=args[4:]

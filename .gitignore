@@ -38,6 +38,8 @@ __pycache__/
 *.wav
 !/assets/little_buddy/done.wav
 !/assets/little_buddy/earth-moon-dscovr.png
+!/assets/little_buddy/flow-demo.gif
+!/assets/little_buddy/flow-demo.png
 !/assets/little_buddy/got_it.wav
 !/assets/little_buddy/here.wav
 !/assets/little_buddy/hey.wav

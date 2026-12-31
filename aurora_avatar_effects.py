@@ -287,9 +287,9 @@ def _cloud(p, kind, beat, power, budget):
     p.dot(0,0,.064,LIGHT,p.color,.035)
 
 
-def particle_share(marks):
+def particle_share(marks, extra=0):
     """Bound the total number of moving specks without evicting any pointer."""
-    return PARTICLES // max(1,sum(m.tool=="cloud" or (m.effect is not None and m.effect.style in TRACES)
+    return PARTICLES // max(1,extra+sum(m.tool=="cloud" or (m.effect is not None and m.effect.style in TRACES)
                                 for m in marks))
 
 

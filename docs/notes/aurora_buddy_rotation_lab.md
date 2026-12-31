@@ -1,6 +1,6 @@
 # Orbit Lab · one moving point, three views
 
-Windows Preview 441 · [Live Ink](aurora_buddy_live_ink.md) · [Rig basics](aurora_buddy_part_motion.md) · [Saved scenes](aurora_buddy_reusable_scenes.md)
+Windows Preview 441 · [Live Ink](aurora_buddy_live_ink.md) · [Rig basics](aurora_buddy_part_motion.md) · [Saved scenes](aurora_buddy_reusable_scenes.md) · [Temporary speed controls](aurora_buddy_speed_dial.md)
 
 ## Try the station
 

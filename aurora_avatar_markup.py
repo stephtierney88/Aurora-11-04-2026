@@ -189,6 +189,10 @@ def validate_hold(action,args,hold_ms):
     """Optional playback on an explicitly extended board. Never renew an existing ID."""
     if type(hold_ms) is not int or not 6000<=hold_ms<=30000:
         raise ValueError("Use a visual hold of 6000 to 30000 ms.")
+    if action == "move" and args[0] == "route":
+        if hold_ms < args[-1] + 500:
+            raise ValueError("Leave half a second after the last waypoint.")
+        return
     if not (action in SAFE_TOOLS or action in ("shape","look_at","point_at")
             or action=="move" and args[0] in PATHS):
         raise ValueError("Only new marks, target locks and geometric paths support a hold.")

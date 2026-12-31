@@ -51,6 +51,8 @@ def parse_offer(row, *, continuous=False, surface="practice"):
             if not continuous:
                 raise ValueError("Long playback requires --continuous at launch.")
             validate_hold(action,values,row["hold_ms"])
+        elif action == "move" and values[0] == "route" and values[-1] > 4200:
+            raise ValueError("Use a longer visual hold for a route over 4200 ms.")
         return delay, "visual", (key, action, *values), row.get("hold_ms")
     if "id" in keys and keys <= {"id", "text", "emote"}:
         body = {k: row[k] for k in ("text", "emote") if k in row}

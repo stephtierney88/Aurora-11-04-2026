@@ -1,20 +1,20 @@
-# Aurora 2 · Preview 442
+# Aurora 2 · Preview 448
 
 Aurora is a Windows workspace for running and reviewing AI tasks. Keep independent Chats, inspect what a request will include, read selected files and review a proposed edit before applying it.
 
-**December 30, 2026** · `preview-2026.12.30-r442`
+**December 30, 2026** · `preview-2026.12.30-r448`
 
 ## New to Little Buddy?
 
-[**Standalone Little Buddy · Windows ZIP**](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r442/Little-Buddy-Windows-442.zip) · [Setup and Codex prompt](README_LITTLE_BUDDY.md)
+[**Little Buddy repository**](https://github.com/stephtierney88/Little-Buddy) · [Windows starter ZIP](https://github.com/stephtierney88/Little-Buddy/releases/download/preview-2026.12.30-r448/Little-Buddy-448.zip) · [Setup and Codex prompt](README_LITTLE_BUDDY.md)
 
-Extract the ZIP and open [Riverlight.html](assets/little_buddy/Riverlight.html) for a no-install turbine lesson. For the desktop owl, open the extracted folder in Codex and give it the [starter prompt](README_LITTLE_BUDDY.md#ask-your-assistant-to-set-it-up). The standalone version needs Python. Use the full package for the Aurora Control Panel.
+Extract the starter ZIP. Open **START_HERE.html** for the offline [Riverlight](assets/little_buddy/Riverlight.html) lesson or open the folder in Codex and use the included prompt. For a Windows desktop overlay, set up Python, run **Setup.cmd** and then **Cinder.cmd**. The companion has its own [repository and control guide](https://github.com/stephtierney88/Little-Buddy). No Aurora installation or model account is needed.
 
 ## Try a local lesson
 
 For live teaching, try Medium reasoning, brief captions and fresh images on request. See [pacing, screenshot defaults and Skydive usage](docs/notes/aurora_buddy_live_settings.md) before choosing a route.
 
-[Little Buddy](docs/notes/aurora_buddy_live_ink.md) ships with Aurora. After [setup](README_LITTLE_BUDDY.md), open [Cinder](launch_cinder.cmd). Choose **Show → 2D demo** to see the owl follow moving sparks. Choose **Drag to object** to point at a supported Windows control. The transparent layer passes clicks through. Choose **Hide** or press **Esc** in the bar to disarm it.
+[Little Buddy](docs/notes/aurora_buddy_live_ink.md) ships with Aurora. After [setup](README_LITTLE_BUDDY.md), open [Cinder](launch_cinder.cmd). Choose **Show → 2D demo** to see the owl follow moving sparks. Choose **Drag to object** to point at a supported Windows control. For [flow along a path](docs/notes/aurora_buddy_flow.md), try **Route → Stream → Start flow**. Artwork passes clicks through by default. Choose **Hide** or press **Esc** in the bar to disarm it.
 
 Try [window-relative pointers](docs/notes/aurora_buddy_window_tracking.md) or open [Orbit Lab](assets/little_buddy/orbit-lab.scene.json) in **Scenes**. In the [20-second lesson](docs/notes/aurora_buddy_rotation_lab.md), Cinder follows a pink station light while three graphs plot the same point. The optional local 3D renderer needs Playwright, Chrome and WebGL2. Cinder can run these commands offline without a model account.
 

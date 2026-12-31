@@ -17,7 +17,11 @@ from aurora_avatar_markup import COLORS
 from aurora_avatar_pixel_owl import HEIGHT, WIDTH, draw_owl, sprite
 from aurora_avatar_raster import Raster
 from aurora_buddy_lesson import BOLD, font
+from aurora_buddy_dial_render import paint_dial
+from aurora_buddy_gear_render import paint_gears
 from aurora_buddy_projection import Trail
+from aurora_buddy_route_preview import paint as paint_route
+from aurora_buddy_flow_render import paint as paint_flow
 
 ASSETS = Path(__file__).resolve().parent / "assets" / "little_buddy"
 
@@ -482,7 +486,16 @@ class InkPainter:
         # Evaluate expiry, actual projected geometry and movement even when
         # no pixels need uploading. Never remember a caption or a permission.
         state = None
-        if changes_only and ink.buddy.bubble is None and (reduced or not any(
+        route = ink.route_preview
+        if route is not None and not route.current(ink):
+            route = None
+        dial = ink.dial
+        moving_dial = dial and not (dial.paused or reduced)
+        flows = ink.flows.visible(ink, now)
+        # Share the original particle ceiling with clouds and trails.
+        budget = particle_share(marks, sum(f.style.kind == "particles" for f in flows))
+        motion_frame = int(now * 24) if not reduced and any(not f.paused for f in flows) else None
+        if changes_only and not moving_dial and ink.buddy.bubble is None and (reduced or not any(
             m.cue_id not in board.labels
             and (animated(m) or m.cue_id in board.halos or m.tool == "blink_line")
             for m in marks
@@ -490,7 +503,7 @@ class InkPainter:
             state = (
                 ref(ink), ink.link.generation, len(ink.used), ink.region, grid, tuple(avoid),
                 reduced, viewport, marks, board.visible, px, py, pose, phase,
-                ink.links.focus_gaze, bool(board.motion.watch),
+                ink.links.focus_gaze, bool(board.motion.watch), dial, ink.dial_preview, route, flows, motion_frame,
             )
             if model_frame is self._model_key and state == self._last_paint:
                 return None
@@ -534,6 +547,22 @@ class InkPainter:
                 avoid.append(self._focus(d, target, ink.model))
         else:
             self._model_key = self._model_bitmap = None
+        for current_flow in flows:
+            paint_flow(self.frame, current_flow, now, reduced, budget)
+        if dial:
+            # A rotor's diagram refers to the displayed model sample, including a slow render.
+            waiting = dial.kind == "rotor" and model_frame is None
+            sample = dial.at if waiting else now
+            if model_frame is not None and dial.rpm:
+                sample = model_frame.sampled
+            reserved = list(avoid)
+            if board.visible:
+                pad = round(55 * self.scale)
+                reserved.append((px-pad, py-pad, px+pad, py+pad))
+            if dial.kind == "gears":
+                avoid.append(paint_gears(self.frame, dial, sample, reduced, reserved, ink.dial_preview))
+            else:
+                avoid.append(paint_dial(d, self.size, dial, sample, reduced, reserved, ink.dial_preview, waiting))
         if self.trail.observe(ink.model, model_frame):
             keep = list(avoid)
             if board.visible:
@@ -573,7 +602,6 @@ class InkPainter:
                                   model_rect if model_rect and ink.links.on_model(group) else None)
                 avoid.append(box)
                 label_avoid.append(box)
-        budget = particle_share(marks)
         blink = reduced or int(now * 2) % 2 == 0
         for m in marks:
             pos = tuple(round(v * (h if i % 2 else w) / 1000) for i, v in enumerate(m.points))
@@ -619,6 +647,8 @@ class InkPainter:
             pose = replace(
                 pose, gaze=round(math.degrees(math.atan2(py - target[1], target[0] - px))) % 360
             )
+        if route is not None:
+            paint_route(self.frame, route)
         if board.visible:
             self._owl(px, py, pose, phase)
         else:

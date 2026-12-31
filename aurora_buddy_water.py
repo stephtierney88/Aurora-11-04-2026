@@ -164,9 +164,14 @@ def read_mesh(path):
 
 
 def mesh_centers(data, names):
-    """One bounds pass at load time. Match Riverlight's centered, diagonal-two mesh at 100 units per axis unit."""
+    """Preserve the layer-only lookup for existing scenes and callers."""
+    return mesh_layout(data, names)[0]
+
+
+def mesh_layout(data, names):
+    """Compute both layer centers and the original zero in Riverlight's normalized coordinates."""
     if not data:
-        return ()
+        return (), None
     bounds = {name: [[math.inf, -math.inf] for _ in range(3)] for name in names}
     for part in data["meshes"]:
         for i, pair in enumerate(bounds[part["layer"]]):
@@ -175,7 +180,9 @@ def mesh_centers(data, names):
             pair[1] = max(pair[1], max(coords))
     overall = [(min(a for a, b in axis), max(b for a, b in axis)) for axis in zip(*bounds.values())]
     unit = 100 / math.hypot(*(b - a for a, b in overall))
-    return tuple(tuple((a + b - u - v) * unit for (a, b), (u, v) in zip(bounds[name], overall)) for name in names)
+    centers = tuple(tuple((a + b - u - v) * unit for (a, b), (u, v) in zip(bounds[name], overall))
+                    for name in names)
+    return centers, tuple(-(u + v) * unit for u, v in overall)
 
 
 class RiverRenderer:
