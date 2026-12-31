@@ -58,11 +58,19 @@ An operator drop opens one UI Automation reader. `PickedObject.advance` verifies
 
 ## Property links
 
+[Typed links](../../docs/notes/aurora_buddy_property_links.md) · [Links drawer](../ui/workflow-map.md#link-editor) · [Bindings](../../aurora_buddy_bindings.py) · [Tests](../../tests/test_buddy_live_ink_bindings.py)
+
+`LiveInk.submit` checks identity before `prepare` validates the live endpoints. `PropertyLinks` rejects cycles, unit errors and second writers. `mounted` samples the previous pose before changing rates. `begin` binds finite flight signals once. `expire` releases them on landing or loss. Direct links persist through a completed scene. Unlink holds, restore resumes the prior motor. The painter can bridge a linked rate change with only the matching color tile for 160 ms from sampling. No old label or gaze projection is reused.
+
 [Two gears](../../docs/notes/aurora_buddy_gears.md) → [dial admission](#speed-dial) → `GearDial.update` → `PropertyLinks.resolve` → `paint_gears`. Only matching RPM properties on this live pair connect. No cycles, second driver or inherited link on restore. [Controls](../ui/workflow-map.md#gear-controls) · [Tests](../../tests/test_buddy_live_ink_gears.py).
 
 ## Gestures
 
 [Teach](../../docs/notes/aurora_buddy_gestures.md) → `template` → `make` → `Pick.select` → `ScenePlayer.control`. Check direct receipts or choose recorded rows. No saved window binding. Missing targets stop remaining work and preserve spent IDs. [Drawer](../ui/workflow-map.md#teach) · [Tests](../../tests/test_buddy_live_ink_gestures.py).
+
+## Motion
+
+[Guide](../../docs/notes/aurora_buddy_motion.md) → [validated signals](../../aurora_avatar_dynamics.py) → [physical route](../../aurora_avatar_routes.py). The original Live Ink ledger governs delivery. Sample a finite clock and damped response without changing receipts during playback. On [redirect](../../docs/notes/aurora_buddy_motion.md#receipts-and-interruption), use the physical viewport and current projected targets. [Gaze sets](../../aurora_buddy_ink_links.py) require all targets. [Editor](../ui/workflow-map.md#motion-editor) · [Motion checks](../../tests/test_buddy_live_ink_dynamics.py) · [Gaze checks](../../tests/test_buddy_live_ink_watch_sets.py).
 
 ## Flows
 

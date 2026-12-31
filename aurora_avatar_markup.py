@@ -586,7 +586,7 @@ class MarkupBoard:
                                   self.suggestions,self.clock(),self.reduced,viewport)
 
     def expression_now(self):
-        return self.character_frame()[1]
+        return self.character_frame(self.motion.viewport)[1]
 
     def arrow_layouts(self, viewport=(1280,720)):
         """Describe suggestion geometry for a supplied viewport without claiming display."""
@@ -738,11 +738,12 @@ class MarkupBoard:
         self.suggestions=tuple(changed if m is mark else m for m in self.suggestions)
         return True
 
-    def _motion(self, action, args, until, *, local, repeat=False):
+    def _motion(self, action, args, until, *, local, repeat=False, frame_at=None):
         self.prune()
         pose=self._suggested_face or self.expression
         if not self.motion.offer(action,args,self.avatar_at,pose,self.suggestions,
-                                 self.clock(),until,self.reduced,local=local,repeat=repeat):
+                                 self.clock(),until,self.reduced,local=local,repeat=repeat,
+                                 frame_at=frame_at):
             self.target_notice="Skipped. Check the current mark, revision and operator control."
             return False
         self.target_notice=""

@@ -24,7 +24,7 @@ MAX_BYTES = 384 * 1024
 MAX_STEPS = 256
 MAX_MS = 1_800_000
 GEOMETRY = ((TOOLS - {"fly", "look", "orbit"}) | (COMMANDS - {"off", "drop", "play", "glide", "build"})
-            | {"region", "layer", "front", "lock", "attach", "edit"})
+            | {"region", "layer", "front", "lock", "attach", "edit", "link"})
 
 
 def _encode(value):
@@ -71,7 +71,7 @@ class Scene:
     @property
     def can_add(self):
         return (self.source == "selection" and self.pose == b"null"
-                and all(s.line.split()[1].lower() not in COMMANDS for s in self.steps))
+                and all(s.line.split()[1].lower() not in COMMANDS | {"link"} for s in self.steps))
 
     def encode(self):
         data = _document(self.source, self.steps, self.duration, self.assets, json.loads(self.pose))
@@ -153,7 +153,13 @@ def remap(line, key, known):
         raise ValueError("A reusable scene cannot select a live window.")
     if cmd.tool in ("recall", "add_scene", "stop_scene", "gesture"):
         raise ValueError("Scenes cannot start or control another scene.")
-    if cmd.tool == "path_flow" and value.key:
+    if cmd.tool == "link":
+        if value.source.count(".") == 2:
+            link(2)
+        link(3)
+    elif cmd.tool == "unlink":
+        link(2)
+    elif cmd.tool == "path_flow" and value.key:
         link(3)
     elif isinstance(value, Flight) and value.target:
         link(3)
@@ -161,6 +167,9 @@ def remap(line, key, known):
         for i in range(2, words.index("->")):
             if words[i].lower() in ("on", "look_at"):
                 link(i + 1)
+    elif cmd.tool == "look_set":
+        for i in range(2, 2 + len(value.members)):
+            link(i)
     elif isinstance(value, LinkRequest):
         if value.ref:
             link(2)
@@ -207,7 +216,8 @@ def _make(source, steps, duration, assets, pose):
         raise ValueError("Choose a selection, a cue sheet or a recorded sequence.")
     _time(duration, steps[-1].ms)
     if source == "selection":
-        if duration or any((c := read_line(s.line)).tool not in GEOMETRY or c.speech for s in steps):
+        if duration or any((c := read_line(s.line)).tool not in GEOMETRY or c.speech
+                           or (c.tool == "link" and c.value.source.count(".") != 2) for s in steps):
             raise ValueError("A geometry selection cannot contain timed actions or narration.")
     elif pose is not None:
         raise ValueError("Only a selected model can carry a pose.")

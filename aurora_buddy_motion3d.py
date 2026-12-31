@@ -186,12 +186,19 @@ class Joint:
     at: float = 0.
     phase: float = 0.
     pose: Pose = IDENTITY
+    signal: object | None = None
+
+    def rate(self, age):
+        if self.signal:
+            return 0. if self.signal.lean else self.signal.value(age)
+        return self.speed
 
     def sampled(self, age, center, reduced=False):
         """Accumulate degrees from model time, never from the number of painted frames."""
-        if reduced or not self.speed or age <= self.at:
+        if reduced or age <= self.at or not (self.speed or self.signal):
             return self
-        delta = self.speed * (age - self.at)
+        delta = (self.signal.angle(age) - self.signal.angle(self.at) if self.signal
+                 else self.speed * (age - self.at))
         pose = self.pose.around(self.axis, delta, self.space, self.pivot or center)
         return replace(self, at=age, phase=(self.phase + delta) % 360, pose=pose)
 
@@ -373,7 +380,7 @@ def describe(scene, refs, now, reduced=False):
         parts[name] = dict(
             ref=refs[name], visible=name not in scene.hidden, center=center,
             parent=joint.parent or "none", pivot=joint.pivot or "center",
-            axis=joint.axis, space=joint.space, speed=joint.speed,
+            axis=joint.axis, space=joint.space, speed=joint.rate(sample.age),
             phase=round(joint.phase, 6) % 360, configured=name in sample.joints,
         )
         if name in sample.joints:

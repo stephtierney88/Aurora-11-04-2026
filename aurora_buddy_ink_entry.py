@@ -65,7 +65,7 @@ def prepare_entry(raw, used, *, automatic):
     if not first or first[0].lower() not in (
         TOOLS | COMMANDS | LAYER_OPS | EDIT_TOOLS | LINK_TOOLS
         | {"region", "clear", "screen", "undo", "redo", "say", "face", "remove", "cue", "cancel",
-           "recall", "add_scene", "stop_scene", "window", "dial", "gesture", "hover", "route"}
+           "recall", "add_scene", "stop_scene", "window", "dial", "gesture", "hover", "route", "link", "unlink"}
     ):
         return Draft(raw, read_line(raw), False)
 

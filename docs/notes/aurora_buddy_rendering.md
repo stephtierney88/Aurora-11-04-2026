@@ -32,7 +32,7 @@ qualification.
   ID is refused. Clear, Hide and Off cancel the pending callback.
 - With reuse enabled, a local mark can bring the existing timer forward once.
   While a new warm view is pending, the controller can check again after 7 ms
-  for up to 96 ms. The normal active target stays 24 ms. These local shortcuts
+  for up to 96 ms. The usual active target is 24 ms. These local shortcuts
   do not accelerate attached input or change the worker's 33 ms frame budget.
 - The 3D worker holds one pending request and one result. It drops obsolete
   work on a scene change, mode change, viewport change, Clear or Off.
@@ -43,6 +43,12 @@ qualification.
   A slow composition gets a final freshness check. If the model sample is
   stale, its labels and gaze lose that projection. Stop and expiry still take
   precedence over upload. Do not resend a cue just because the model is warming.
+
+## Linked rotors
+
+Local, moving [linked parts](aurora_buddy_property_links.md) with a ready worker and **Reuse still frames** can check for a new frame every 16 ms. This leaves two chances per 33 ms worker interval. Heavy draws, Steady, paused or idle models and attached input keep their existing timing. Results depend on the machine.
+
+A speed change can arrive before its new WebGL frame. During that gap the painter can keep just the last visible color tile for at most 160 ms from its sample. The previous and new models must match that exact rate change in the same session. This also covers starting a linked flight and landing normally. No old projection can place a label, trail, pointer or gaze. All other ink is recomputed. A camera edit, replacement, Clear, Hide, cancellation or lost display invalidates the handoff. Turn off frame reuse to compare without it. A cold renderer may take time to deliver the first frame.
 
 ## Repeat the offline comparison
 

@@ -31,6 +31,8 @@ The browser lab has a separate headless fixture and explicit observation ownersh
 [Temporary speed dial](workflow-map.md#speed-dial) → signed rate, recent path and constant-speed forecast.
 [Two gears](workflow-map.md#property-links) → exact signed RPM ratio, unlink, identity loss and explicit reconnect.
 [Gestures](workflow-map.md#gestures) → accepted steps, target-free copy, new live reference and one play.
+[Typed links](workflow-map.md#property-links) · [Motion](workflow-map.md#motion) → timing, numbered bands and springs. Named gaze sets track projected centers independently.
+
 [Flows](workflow-map.md#flows) → shared routes, distinct effect revisions, one ID ledger, bounded lifetime.
 
 [Routes](workflow-map.md#routes) → preview the physical path, then fly with one decision and one clock.

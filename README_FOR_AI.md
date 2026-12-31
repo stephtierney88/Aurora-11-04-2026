@@ -1,6 +1,6 @@
 # AI operator and setup guide
 
-[Little Buddy for Windows](README_LITTLE_BUDDY.md) covers fresh setup, offline checks and the distinct attached and Aurora delivery routes. For a standalone install use the [Little Buddy repository](https://github.com/stephtierney88/Little-Buddy) and follow its AGENTS.md. Preview 448 adds [path effects](docs/notes/aurora_buddy_flow.md) to Live Ink.
+[Little Buddy for Windows](README_LITTLE_BUDDY.md) covers fresh setup, offline checks and the distinct attached and Aurora delivery routes. For a standalone install use the [Little Buddy repository](https://github.com/stephtierney88/Little-Buddy) and follow its AGENTS.md. Check `entry.property_links` for [motor and flight connections](docs/notes/aurora_buddy_property_links.md), `entry.flow` for [path effects](docs/notes/aurora_buddy_flow.md), `entry.motion` for [timing and springs](docs/notes/aurora_buddy_motion.md) and read [gaze targets](docs/notes/aurora_buddy_attachments.md#watch-a-set) before locking the eyes.
 
 Read README.md, README_FOR_HUMANS.md, AGENTS.md, UPGRADING.md and RELEASE_NOTES.md first. This Windows preview intentionally retains a broad command/settings arsenal. Preserve aliases, legacy modes, saved configurations and Advanced access. Introduce behavior through explicit profiles/toggles rather than silently replacing it.
 

@@ -34,6 +34,78 @@ class MotionTests(unittest.TestCase):
         return self.b.character_frame((w,h))
 
 
+    def test_identical_instant_redirect_keeps_position_on_wide_square_and_portrait(self):
+        from aurora_avatar_motion import CharacterMotion
+
+        for size in [(1280,720),(1600,900),(1000,1000),(900,1600),(2048,640)]:
+            with self.subTest(size=size):
+                motion=CharacterMotion()
+                common=(200,500),self.b.expression,()
+                self.assertTrue(motion.offer('move',('swoop',800,500,1000,-54,0,7),
+                                              *common,0,10,False,local=True))
+                before=motion.sample(*common,.5,False,list(size))[0]
+                original=motion.move
+                self.assertFalse(motion.offer('move',('glide',875,350,900),*common,.5,10,False,
+                                               local=False,frame_at=lambda _:self.fail('Local owns this flight')))
+                self.assertIs(motion.move,original)
+                self.assertTrue(motion.offer('move',('glide',875,350,900),*common,.5,10,False,local=True))
+                after=motion.sample(*common,.5,False,size)[0]
+                self.assertEqual(after,before)
+                self.assertEqual(motion.move.origin,before)
+                self.assertEqual(motion.sample(*common,1.5,False,size)[0],(875.,350.))
+
+    def test_redirect_resamples_at_offer_time_and_ignores_invalid_viewports(self):
+        self.b.place(200,500)
+        self.b.local_command('move','swoop',800,500,1000,-54,0,7)
+        size=(900,1600)
+        self.t+=.2
+        first=self.frame(*size)[0]
+        for invalid in [(0,720),(900,float('nan')),(float('inf'),900)]:
+            with self.assertRaises(ValueError):self.frame(*invalid)
+        self.assertEqual(self.b.motion.viewport,size)
+        self.t+=.3
+        move=self.b.motion.move
+        expected=move.position((),self.b.avatar_at,size,self.t,False)
+        self.assertGreater(math.dist(expected,first),10)
+        self.b.local_command('move','glide',875,350,900)
+        self.assertEqual(self.frame(*size)[0],expected)
+        self.assertEqual(self.b.avatar_at,(200,500))
+
+    def test_link_resize_before_repaint_supplies_the_redirect_viewport(self):
+        from aurora_buddy_link import DirectLink
+
+        # Exercise the size handoff only. No listener or companion session.
+        link=DirectLink(None,self.b,clock=lambda:self.t,wall=lambda:self.t)
+        self.b.place(200,500)
+        self.b.local_command('move','swoop',800,500,1000,-54,0,7)
+        self.t+=.5
+        self.assertEqual(self.frame(1280,720)[0],(500.,425.))
+        link.viewport=(900,1600)
+        self.b.local_command('move','glide',875,350,900)
+        self.assertEqual(self.frame(900,1600)[0],(500.,476.26953125))
+
+    def test_portrait_watch_retarget_starts_at_rendered_bearing_and_keeps_other_owner(self):
+        self.b.place(250,750)
+        self.t+=.05
+        self.assertTrue(self.offer('first','look_at',750,250))
+        self.t+=.2
+        _,before=self.frame(900,1600)
+        self.assertEqual(before.gaze,61)
+        self.assertEqual(self.b.expression_now().gaze,before.gaze)
+        self.b.local_command('move','glide',750,450,900)
+        original=self.b.motion.move
+        self.t+=.02
+        pos,pose=self.frame(900,1600)
+        self.assertTrue(self.offer('second','point_at',100,300))
+        self.assertEqual(self.b.motion.watch.initial,pose.gaze)
+        self.assertEqual(self.frame(900,1600)[1].gaze,pose.gaze)
+        self.assertEqual(self.frame(900,1600)[0],pos)
+        self.assertIs(self.b.motion.move,original)
+        self.assertEqual(self.offer('take','move','glide',300,300,900),0)
+        self.assertIs(self.b.motion.move,original)
+        self.t+=.2
+        self.assertTrue(self.frame(900,1600)[1].pointing)
+
     def test_seeded_flight_is_bounded_frame_rate_independent_and_repeat_safe(self):
         from aurora_avatar_motion import swoop_position
         args=['flight','move','swoop',710,450]

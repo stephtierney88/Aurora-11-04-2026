@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import dist, hypot
 import re
+
+import aurora_avatar_dynamics as dynamics
 
 
 MAX_POINTS = 8
 CURVES = ("smooth", "straight", "bezier")
-PACES = ("even", "ease")
+PACES = ("even", "ease", "bezier")
 MIN_MS, MAX_MS = 500, 9000
 
 
@@ -40,9 +42,10 @@ def pack(points):
     return "/".join(f"{x},{y}" for x, y in points)
 
 
-def settings(curve, pace, ms):
+def settings(curve, pace, ms, profile=None):
     if curve not in CURVES or pace not in PACES:
-        raise ValueError("Use smooth, straight or bezier with even or ease.")
+        raise ValueError("Use smooth, straight or bezier with even, ease or custom timing.")
+    dynamics.timing(pace, profile)
     if type(ms) is not int or not MIN_MS <= ms <= MAX_MS:
         raise ValueError("Choose a flight time of 500 to 9000 ms.")
     return curve, pace, ms
@@ -89,13 +92,20 @@ def decode_handles(raw, curve, count):
 
 
 def wire(values, integer):
-    if len(values) not in (4, 5):
-        raise ValueError("Use move, route, smooth or straight, even or ease, x,y/x,y, ms.")
+    if len(values) not in (4, 5, 6):
+        raise ValueError("Use move, route, curve, pace, x,y/x,y, optional controls and motion, ms.")
     curve, pace, encoded, *extras, ms = values
-    curve, pace, ms = settings(curve, pace, integer(ms, MIN_MS, MAX_MS))
+    profile = None
+    if extras and type(extras[-1]) is str and extras[-1].startswith(dynamics.WIRE):
+        profile = dynamics.decode(extras.pop())
+    if len(extras) > 1:
+        raise ValueError("Use one handle list before the motion payload.")
+    curve, pace, ms = settings(curve, pace, integer(ms, MIN_MS, MAX_MS), profile)
     points = unpack(encoded)
     if extras:
         extras = [encode_handles(decode_handles(extras[0], curve, len(points)))]
+    if profile:
+        extras.append(profile.wire())
     return "route", curve, pace, pack(points), *extras, ms
 
 
@@ -106,7 +116,9 @@ def parse(args, percent):
         key, eq, value = arg.partition("=")
         if not eq:
             coords.append(percent(arg))
-        elif key in ("ms", "curve", "pace") and key not in options:
+        elif key in ("ms", "curve", "pace", *dynamics.FIELDS):
+            if key in options:
+                raise ValueError(f"Give {key} only once.")
             options[key] = value
         elif re.fullmatch(r"[ab][1-8]", key):
             _handle(key, value.split(","), percent, controls)
@@ -118,9 +130,17 @@ def parse(args, percent):
     ms = options.get("ms", "3200")
     if not re.fullmatch(r"[0-9]{1,4}", ms):
         raise ValueError("Use whole milliseconds for a route.")
-    config = settings(options.get("curve", "smooth"), options.get("pace", "even"), int(ms))
+    profile = dynamics.parse({k: v for k, v in options.items() if k in dynamics.FIELDS})
+    pace = options.get("pace", "bezier" if profile and profile.timing else "even")
+    config = settings(options.get("curve", "smooth"), pace, int(ms), profile)
     handles = _checked(controls, config[0], len(coords) // 2)
+    if profile:
+        return tuple(coords), config + (handles, profile)
     return tuple(coords), config + ((handles,) if handles else ())
+
+
+def profile_of(options):
+    return options[4] if len(options) == 5 else None
 
 
 def envelope(size):
@@ -188,6 +208,24 @@ class RoutePlan:
     arrivals: tuple
     clearance: float
     controls: tuple = ()
+    motion: dynamics.Track | None = None
+    trace: RoutePlan | None = None
+
+    @property
+    def guide(self):
+        return self.trace or self
+
+    def timed(self, profile, pace, ms, area):
+        """Keep the physical centerline distinct from the animated guide."""
+        if profile is None:
+            return self
+        track = dynamics.build(self, profile, pace, ms, area)
+        trace = None
+        if track.offsets:
+            samples, lengths, arrivals = track.samples(self)
+            trace = replace(self, samples=samples, lengths=lengths, arrivals=arrivals,
+                            clearance=min(clearance(p, self.size) for p in samples))
+        return replace(self, motion=track, trace=trace)
 
     @property
     def length(self):
@@ -209,7 +247,10 @@ class RoutePlan:
 
     def position(self, t, pace):
         u = max(0.0, min(1.0, t))
-        x, y = self.at(u * u * (3 - 2 * u) if pace == "ease" else u)
+        if self.motion:
+            x, y = self.motion.point(self, u)
+        else:
+            x, y = self.at(u * u * (3 - 2 * u) if pace == "ease" else u)
         return x * 1000 / self.size[0], y * 1000 / self.size[1]
 
     def dots(self, spacing):
@@ -269,7 +310,16 @@ def build(origin, stops, size, curve, controls=()):
 class Flight:
     """Keep the last geometry with the active motion only. No global position history."""
 
-    def __init__(self, curve, pace, encoded, handles=None):
+    def __init__(self, curve, pace, encoded, handles=None, motion=None, *, duration_ms=3200):
+        if isinstance(handles, str) and handles.startswith(dynamics.WIRE):
+            if motion is not None:
+                raise ValueError("Use only one motion payload.")
+            motion, handles = handles, None
+        self.profile = dynamics.decode(motion) if motion is not None else None
+        self.duration_ms = duration_ms
+        self.area = (0, 0, 1000, 1000)
+        self.viewport = None
+        settings(curve, pace, duration_ms, self.profile)
         self.curve = curve
         self.pace = pace
         self.points = unpack(encoded)
@@ -277,8 +327,9 @@ class Flight:
         self._key = self._plan = None
 
     def plan(self, origin, size):
-        key = origin, tuple(size)
+        key = origin, tuple(size), self.area
         if key != self._key:
-            self._plan = build(origin, self.points, size, self.curve, self.controls)
+            base = build(origin, self.points, size, self.curve, self.controls)
+            self._plan = base.timed(self.profile, self.pace, self.duration_ms, self.area)
             self._key = key
         return self._plan

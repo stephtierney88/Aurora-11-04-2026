@@ -20,6 +20,8 @@ EXAMPLES = {
     "Moon lesson": "compound.jsonl",
     "Three hands · selected clock": "three-hands.scene.json",
     "Three hands · guided tour": "three-hands-tour.scene.json",
+    "Rotor links": "rotor-links.jsonl",
+    "Flight instruments": "flight-links.jsonl",
 }
 
 

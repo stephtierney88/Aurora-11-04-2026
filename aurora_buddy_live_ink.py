@@ -9,6 +9,7 @@ import re
 import time
 
 import aurora_buddy_motion3d as motion3d
+import aurora_buddy_bindings as bindings
 import aurora_avatar_routes as routes
 import aurora_buddy_flow as flow
 from aurora_avatar_markup import COLORS, FACES, MarkupBoard
@@ -91,7 +92,7 @@ class Instruction:
     key: str
     tool: str
     coords: tuple = ()
-    value: str | Edit | LinkRequest | Cue | Flight | WindowRequest | tuple = ""
+    value: str | Edit | LinkRequest | Cue | Flight | WindowRequest | bindings.Spec | tuple = ""
     color: str = ""
     speech: str = ""
     glove: Glove | None = None
@@ -116,6 +117,8 @@ def read_line(raw):
     if tool == "flow" and args and args[0].lower() in (*flow.STYLES,*flow.CONTROL,"edit"):
         coords, request = flow.parse(args,text,percent)
         return Instruction(key, "path_flow", coords, value=request, speech=text)
+    if tool in ("link","unlink"):
+        return Instruction(key,tool,value=bindings.parse(tool,args,text))
     if tool == "dial":
         return Instruction(key, tool, value=parse_dial(args, text))
     if tool == "window":
@@ -156,7 +159,7 @@ def read_line(raw):
         "@" in args[0] or len(args) == 1 or "." in args[0] and
         (len(args) > 2 or args[1].isalpha() or args[1].startswith("radius="))
     ):
-        if text and tool not in ("look_at", "orbit"):
+        if text and tool not in ("look_at", "look_set", "orbit"):
             raise ValueError("Attachment controls do not send captions.")
         tool, request, coords = parse_link(tool, args, percent)
         return Instruction(key, tool, coords, value=request, speech=text)
@@ -346,15 +349,19 @@ class InkBoard(MarkupBoard):
             for k in table.keys() - live:
                 del table[k]
 
+    def _redirect_frame(self, now):
+        """Use the physical surface and the same linked targets as this instant's paint."""
+        return self.links.motion_pose(self, self.links.ink.link.viewport, now, self.links.snapshot(now))
+
     def _motion(self, action, args, until, *, local, repeat=False):
-        # A previous flight or an attached orbit can start anywhere. Sample
-        # its rendered pose in this viewport, not the default 16:9 viewport.
-        route = action == "move" and args[0] == "route" and self.links is not None
-        if route:
-            origin = self.character_frame(self.links.ink.link.viewport)[0]
-        accepted = super()._motion(action, args, until, local=local, repeat=repeat)
-        if route and accepted:
-            self.motion.move = replace(self.motion.move, origin=origin)
+        frame_at = self._redirect_frame if self.links is not None else None
+        accepted = super()._motion(action, args, until, local=local, repeat=repeat, frame_at=frame_at)
+        if accepted and self.links is not None and action == "move" and args[0] == "route":
+            path = self.motion.move.flight[0]
+            path.area = self.links.ink.region
+            if path.profile:
+                # A half-resolution renderer still follows the full physical preview.
+                path.viewport = self.links.ink.link.viewport
         return accepted
 
     def character_frame(self, viewport=(1280, 720), *, projected=None, moment=None):
@@ -503,6 +510,7 @@ class LiveInk:
                 if self.board.motion.move is owned:
                     self.board.motion.move = None
                 self.active_route = self.route_preview = None
+        bindings.expire(self)
 
     def route_points(self, cmd, *, size=None):
         """Map once to the actual screen. Reject points that would silently hit a margin."""
@@ -544,6 +552,8 @@ class LiveInk:
         result = {"compound": status} if status else {}
         result.update(self.scenes.status())
         result.update(self.window.status())
+        if self.model and self.model.bindings:
+            result["property_links"] = bindings.describe(self.model, bindings.moment(self), self.board.reduced)
         flowing = self.flows.describe(self)
         if flowing:
             result["flows"] = flowing
@@ -556,8 +566,11 @@ class LiveInk:
                 plan = path.plan(move.origin, self.link.viewport)
                 result["route"] = dict(id=key, curve=path.curve, pace=path.pace,
                                        ms=round(move.duration*1000), points=len(path.points),
-                                       length_px=round(plan.length, 2), edge_px=round(plan.clearance, 2),
+                                       length_px=round(plan.length, 2), edge_px=round(plan.guide.clearance, 2),
                                        steady=self.board.reduced)
+                if plan.motion:
+                    elapsed = (self.clock()-move.start)/move.duration
+                    result["route"]["motion"] = plan.motion.describe(plan, elapsed)
         if self.dial:
             moment = self.clock() if self.warming is None else self.warming
             result["dial"] = self.dial.status(moment, self.board.reduced)
@@ -662,12 +675,15 @@ class LiveInk:
         drawing = cmd
         attached = None
         spec = cmd.value if isinstance(cmd.value, Cue) else None
-        if cmd.tool == "path_flow":
+        if cmd.tool in ("link","unlink"):
+            next_model = bindings.prepare(self,cmd)
+            marks, actions = [], []
+        elif cmd.tool == "path_flow":
             next_flow = self.flows.prepare(self, cmd, project)
             marks, actions = [], []
         elif isinstance(cmd.value, LinkRequest):
             marks = []
-            if cmd.tool in ("look_at", "orbit"):
+            if cmd.tool in ("look_at", "look_set", "orbit"):
                 actions, tracking = self.links.motion_actions(cmd)
             elif cmd.tool in ("release_gaze", "stop_motion"):
                 actions = [(cmd.tool,)]
@@ -708,13 +724,18 @@ class LiveInk:
                 next_area = rectangle(cmd.coords)
             elif cmd.tool == "screen":
                 next_area = SCREEN
+            if next_model and next_model.bindings:
+                next_model = bindings.retire(next_model,{b.key for b in next_model.bindings},bindings.moment(self))
             marks, actions = [], [("erase",), ("release_gaze",), ("stop_motion",)]
         elif cmd.tool in COMMANDS:
             moment = self.clock() if self.warming is None else self.warming
             args = cmd.coords
             if cmd.tool in motion3d.COMMANDS:
                 args = motion3d.resolve_parts(cmd.tool, args, self.links.parts)
-            next_model = change(self.model, cmd.tool, args, moment, self.mesh_parts, mesh_centers=self.mesh_centers)
+            next_model = bindings.model_edit(
+                self.model, cmd.tool, args, moment,
+                lambda model: change(model, cmd.tool, args, moment, self.mesh_parts, mesh_centers=self.mesh_centers),
+            )
             marks, actions = [], []
             if cmd.tool in ("turbine", "model", "sketch") and "watch" not in self.links.tracks:
                 x, y, _ = next_model.anchor
@@ -731,10 +752,14 @@ class LiveInk:
             if (not self.board.visible or self.board.motion.move and self.board.motion.move.local
                     or self.clock() <= self.board._cutoff):
                 raise ValueError("Release local movement and show Cinder before a flight.")
+            bindings.check_flight(self)
             curve, pace, ms = cmd.value[:3]
             stops = routes.pack(self.route_points(cmd))
             grips = self.route_handles(cmd)
             extra = (routes.encode_handles(grips),) if grips else ()
+            profile = routes.profile_of(cmd.value)
+            if profile:
+                extra += (profile.wire(),)
             marks = []
             actions = [("move", "route", curve, pace, stops, *extra, ms)]
         elif isinstance(cmd.value, Flight) and cmd.value.target:
@@ -846,7 +871,7 @@ class LiveInk:
         elif cmd.tool == "focus" or next_model is not None and self.model is None:
             self.links.focus_gaze = True
         if self.model is not next_model:
-            self.links.model_changed(self.model, next_model, cmd.key)
+            self.links.model_changed(self.model, next_model, cmd.key, tool=cmd.tool)
         self.model = next_model
         if next_model is None:
             self.warming = None
@@ -887,6 +912,13 @@ class LiveInk:
             surface = self.link.generation, self.link.viewport, self.region
             self.active_route = cmd.key, self.board.motion.move, surface
             self.route_preview = None
+            try:
+                bindings.begin(self, cmd.key, self.board.motion.move)
+            except (ValueError, ArithmeticError, RuntimeError, KeyError) as exc:
+                self.hide()
+                raise RuntimeError("Linked flight interrupted. Layer disarmed.") from exc
+        elif cmd.tool == "stop_motion" and self.model and self.model.bindings:
+            bindings.cancel(self,{b.key for b in self.model.bindings if b.spec.source in bindings.ROUTE_INPUTS})
         if pinned:
             move = self.board.motion.move if any(a[0] == "move" for a in actions) else None
             face = self.board._suggested_face if any(a[0] == "face_set" for a in actions) else None

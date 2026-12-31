@@ -71,6 +71,22 @@ Repeating a solid tracks its first instance. Model placement uses the
 screen. A part has one projected anchor. A linked label can sit above or
 below the model with a line to the actual point.
 
+## Watch a set
+
+Use **Marks → Target** to choose one target, press **Add target**, then add the others. **Watch set** locks the eyes on the mean of their projected centers. **Clear list** clears the choices for the next command. **Free gaze** releases the current lock.
+
+```text
+a star 22 28
+b ring 65 42
+eyes look_set a@1 b@1
+shift slide b@1 78 66 2
+free release_gaze
+```
+
+Wait for the slide before the final line. Cinder watches the midpoint as the ring moves. A [flight](aurora_buddy_motion.md) can run while Cinder looks elsewhere. Use `look_at rotor.blade` for one rotating blade, `look_set A.arm C.beacon` for two existing moving parts, or mix a mark and a part. For a particular screen position, `look 40 35` remains available.
+
+A set needs 2–8 distinct, current references. Each member has equal weight. A traveling mark contributes its moving head. An ordinary edit preserves identity. A missing model projection makes the watch temporarily unresolved. Losing, removing or hiding any member retires the whole lock. Restoring a similar part does not revive it. Check `tracking.gaze_set` and `tracking.resolved.watch`. Resending the same ID with the same members in a different order is a duplicate. A failed selection leaves the previous lock and ID history intact.
+
 ## Command reference
 
 Each row omits the command's own fresh ID. Windows **Auto ID** supplies it
@@ -85,6 +101,7 @@ after `attach` names the drawing to move.
 | `move leader@rev x y` | Reposition a group immediately. Existing edits and resizes also update the anchors. |
 | `slide leader@rev x y seconds` | Ease the whole group to a new center over 0.2–8 seconds. Use a leading zero for fractions. **Steady** shows the destination immediately. |
 | `look_at target [anchor]` | Keep watching that identity through flight, expressions and other drawings. `look x y` still uses a fixed point. |
+| `look_set target target [target …]` | Keep 2–8 named marks or parts in a single gaze lock. |
 | `orbit target [anchor] [radius=140]` | Watch and circle the target. Radius accepts 24–240 in Buddy motion units. The original `orbit x y` keeps its original radius. |
 | `release_gaze` / `stop_motion` | Release the eyes or stop Cinder's flight. Neither cancels a drawing's slide. |
 

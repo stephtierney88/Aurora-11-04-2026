@@ -93,4 +93,4 @@ The guide includes `entry.route`. The sample contains straight travel, one dupli
 
 [Runtime](../../aurora_reference_maps/runtime/workflow-map.md#routes) · [Editor](../../aurora_reference_maps/ui/workflow-map.md#route-editor) · [Regression tests](../../tests/test_buddy_live_ink_routes.py)
 
-Timing and geometry are independent. The two Bézier handles on a leg change its shape. The pace switch applies one distance function over the whole path. Separate timing handles and spring motion are proposals.
+Geometry and timing are independent. A leg's Bézier handles shape the path. **Route → Motion** adjusts time against distance for the whole trip. Try **Float → See layers → Play** before Show. Compare a slow wave with a fast one by unticking row 2 under Use. [Flight dynamics](aurora_buddy_motion.md) covers timing handles, playback, derivatives, springs and the sample command file.

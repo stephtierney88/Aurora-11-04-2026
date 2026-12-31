@@ -145,6 +145,7 @@ class FlowPanel:
             return
         if kind == self.kind and config is None:
             return
+        p.motion.show(False, reposition=False)
         self.freeze = True
         p.updating = True
         try:

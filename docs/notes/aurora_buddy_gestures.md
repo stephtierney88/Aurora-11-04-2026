@@ -47,7 +47,7 @@ Arbitrary paths, two-corner boxes, imported pictures, model edits, layer operati
 
 ## Motion controls
 
-A [route](aurora_buddy_routes.md) has fixed stops in an area. Keep it in a recorded scene. Teach takes steps that can be rebound to a fresh target. A route, its preview and the act of dragging a waypoint do not supply such a step.
+A [route](aurora_buddy_routes.md) has fixed stops in an area. Keep it in a recorded scene. Teach takes steps that can be rebound to a fresh target. A route, its preview and the act of dragging a waypoint do not supply such a step. Use [Motion](aurora_buddy_motion.md) for independent timing curves, four layers and a spring.
 
 | Control | Values | Effect |
 | --- | --- | --- |

@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from aurora_buddy_ink_guide import next_id
+from aurora_buddy_connection_panel import ConnectionPanel
 from aurora_buddy_live_ink import read_line
 
 
@@ -97,9 +98,11 @@ class PartsPanel:
         action(line, "parent", "Set parent")
         self.origin = label(right, "", width=1)
         self.origin.pack(fill="x", pady=(5, 0))
+        self.connections = ConnectionPanel(self, box, body, title, small, button)
         self.load(None, {})
 
     def close(self):
+        self.connections.close()
         self.frame.pack_forget()
         self.scene = None
         self.selected = ""
@@ -135,7 +138,10 @@ class PartsPanel:
             for field in self.fields.values():
                 field.configure(state="disabled")
             return
-        self.buttons["stop"].configure(state="normal" if item["speed"] else "disabled")
+        scene = self.bar.ink.model
+        driven = next((b for b in scene.bindings if b.spec.target.rsplit(".", 1)[0] == item["ref"]), None) if scene else None
+        self.buttons["motor"].configure(state="disabled" if driven else "normal")
+        self.buttons["stop"].configure(state="normal" if item["speed"] or driven else "disabled")
         self.buttons["cue"].configure(state="normal" if item["visible"] else "disabled")
         self.buttons["unrig"].configure(state="normal" if item["configured"] else "disabled")
         vector = isinstance(item["axis"], tuple)
@@ -154,7 +160,8 @@ class PartsPanel:
                 self.fields[key].insert(0, f"{val:.1f}")
         self.pivot_mode()
         center = ", ".join(f"{n:.1f}" for n in item["center"])
-        self.origin.configure(text=f"Rest center   ( {center} )    ·    Hold stops this motor only")
+        self.origin.configure(text=(f"Link {driven.key} drives this joint. Hold releases it. See Links for Restore."
+                                    if driven else f"Rest center   ( {center} )    ·    Hold stops this motor only"))
 
     def choose(self, _event=None):
         indices = self.list.curselection()
@@ -177,6 +184,7 @@ class PartsPanel:
             self.summary.configure(text=f"{item['ref']}   ·   {extra}")
 
     def sync(self, force=False):
+        self.connections.sync_shortcut()
         if not self.frame.winfo_manager():
             return
         ink = self.bar.ink
@@ -185,6 +193,7 @@ class PartsPanel:
         if not force and not changed and now - self.last < .12:
             return
         self.last = now
+        self.connections.sync(force)
         status = ink.part_status()
         parts = status["parts"] if status else {}
         refs = tuple(p["ref"] for p in parts.values())

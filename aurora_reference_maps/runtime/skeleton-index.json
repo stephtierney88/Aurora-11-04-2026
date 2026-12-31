@@ -212,6 +212,14 @@
       "source_sha256": "571eb4ae19c41c015c1bed143be271df8cb481925f325d443ee24ef9408c04cb",
       "symbols": 25
     },
+    "aurora_avatar_dynamics.py": {
+      "family": "ui",
+      "pages": [
+        "runtime/symbols-aurora_avatar_dynamics-001.jsonl"
+      ],
+      "source_sha256": "3369eace9e86bee2dee4e9832c37f2020e90e8f412bd1b0fb06ca3e9baf662d0",
+      "symbols": 37
+    },
     "aurora_avatar_effects.py": {
       "family": "ui",
       "pages": [
@@ -258,7 +266,7 @@
         "runtime/symbols-aurora_avatar_markup-001.jsonl",
         "runtime/symbols-aurora_avatar_markup-002.jsonl"
       ],
-      "source_sha256": "70f5f369b2521e3db52442656776ae2a7a40d6f57d63fdc04b141bf30471c8c9",
+      "source_sha256": "9d1f2fe1f4bc614d468fda37f504678de6e3af5631eb4d632a720bab50ced103",
       "symbols": 62
     },
     "aurora_avatar_markup_panel.py": {
@@ -283,7 +291,7 @@
       "pages": [
         "runtime/symbols-aurora_avatar_motion-001.jsonl"
       ],
-      "source_sha256": "ef87a84f04f8b1220e2d73d2425d1f7e442233f4a4a0bc8369221ec0106397a2",
+      "source_sha256": "beef6bd2075b4516fa32e7565feab526f2841a9e737085d7e2ab30d0e41f42ab",
       "symbols": 22
     },
     "aurora_avatar_phantom.py": {
@@ -323,8 +331,8 @@
       "pages": [
         "runtime/symbols-aurora_avatar_routes-001.jsonl"
       ],
-      "source_sha256": "d48c5027e9b864cd82c4df24903e29c68b617c06d199de33fa3b75a6955868c5",
-      "symbols": 27
+      "source_sha256": "4b12d8de58c6de52a08daba95ce12118526c4b701ef8e255595e7ff2dd465f56",
+      "symbols": 30
     },
     "aurora_avatar_scene.py": {
       "family": "ui",
@@ -383,6 +391,14 @@
       "source_sha256": "940e73c21edc98e4600be702e54a9f96c29776c392d47438b165b04f28f8d17b",
       "symbols": 9
     },
+    "aurora_buddy_bindings.py": {
+      "family": "ui",
+      "pages": [
+        "runtime/symbols-aurora_buddy_bindings-001.jsonl"
+      ],
+      "source_sha256": "7a0e380aed8538a2421e6c367cd3e9195f5dc8fd1adfaf87414d625738f8e1d7",
+      "symbols": 32
+    },
     "aurora_buddy_bubble.py": {
       "family": "ui",
       "pages": [
@@ -398,6 +414,14 @@
       ],
       "source_sha256": "52d155119d413f2e40220f8fee8b3bc5eec1c6624583136d5db58ac4770fcafb",
       "symbols": 19
+    },
+    "aurora_buddy_connection_panel.py": {
+      "family": "ui",
+      "pages": [
+        "runtime/symbols-aurora_buddy_connection_panel-001.jsonl"
+      ],
+      "source_sha256": "cc2a777fe2b4b3761def925debd216832cf13840e7eb9443819d32b17d3f796a",
+      "symbols": 21
     },
     "aurora_buddy_correction.py": {
       "family": "ui",
@@ -492,7 +516,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_flow_panel-001.jsonl"
       ],
-      "source_sha256": "2d737ece8d317d9bd1da1b3bd925febbfb56ef22a0228b928c68c2880c0475b2",
+      "source_sha256": "e9e1bb9c5ee5bfaad96da2efc7017cdef8e5e7f8163699facf03a1c814235a27",
       "symbols": 18
     },
     "aurora_buddy_flow_render.py": {
@@ -565,8 +589,8 @@
         "runtime/symbols-aurora_buddy_ink_bar-001.jsonl",
         "runtime/symbols-aurora_buddy_ink_bar-002.jsonl"
       ],
-      "source_sha256": "5a917eb86e083e0b9839039d099e6a0d9bb286dc600600669f398af8ff5b02aa",
-      "symbols": 61
+      "source_sha256": "3d582e0a932f0c1c72984477b07377dc7eafa2fcc0a40c29140291a9b83a6449",
+      "symbols": 62
     },
     "aurora_buddy_ink_cues.py": {
       "family": "ui",
@@ -589,7 +613,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_ink_entry-001.jsonl"
       ],
-      "source_sha256": "c1f75bea66a7ceb4145b3102dc97702971b549d2a65914a542cdf5d600ed28fd",
+      "source_sha256": "fe6d8fd2f27d5d6c7b9f6ea093dd5e104bc6b27782d806a8d1478e0019903196",
       "symbols": 6
     },
     "aurora_buddy_ink_follow.py": {
@@ -597,7 +621,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_ink_follow-001.jsonl"
       ],
-      "source_sha256": "baf42fd47e625c3065d20caed4f77b9f8c0d7fd13af975ea431086e3a9fc84f4",
+      "source_sha256": "e16804fd8e1844210d303c3fbcd16016c5abf5845fd5c5923df75e331e462e96",
       "symbols": 9
     },
     "aurora_buddy_ink_guide.py": {
@@ -605,7 +629,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_ink_guide-001.jsonl"
       ],
-      "source_sha256": "6d760808dcc2be2c5fb0c30347da5a75d16b2fe0000a2faed1a4df50f15dce3d",
+      "source_sha256": "619949e7069cca49f30519f55804cf145ab03c881236da2148fed4e518cf0bfa",
       "symbols": 2
     },
     "aurora_buddy_ink_layers.py": {
@@ -619,10 +643,11 @@
     "aurora_buddy_ink_links.py": {
       "family": "ui",
       "pages": [
-        "runtime/symbols-aurora_buddy_ink_links-001.jsonl"
+        "runtime/symbols-aurora_buddy_ink_links-001.jsonl",
+        "runtime/symbols-aurora_buddy_ink_links-002.jsonl"
       ],
-      "source_sha256": "772d9fa42014c9de60c3fbaf8c0c0822fdd8cd9a3a7bd407f7e161c3f052256f",
-      "symbols": 34
+      "source_sha256": "049156f4fee10314d4ff287e3b9727c160e36cf37621d9e5bea44ebe1eb84551",
+      "symbols": 39
     },
     "aurora_buddy_ink_map.py": {
       "family": "ui",
@@ -645,7 +670,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_ink_parts-001.jsonl"
       ],
-      "source_sha256": "7112f51163b4851715e402fad06f7b1d33143cc3414333997aefa689d66037ee",
+      "source_sha256": "b0ddfa0dcf449eb8b612e06118b6fd93f73e9d2bc2ddebbe55fc290d256bb59f",
       "symbols": 13
     },
     "aurora_buddy_ink_render.py": {
@@ -653,7 +678,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_ink_render-001.jsonl"
       ],
-      "source_sha256": "c8e3e295ad9cb81772ac15baab74ed5e811538bb8a63e237ed96f7478de7acad",
+      "source_sha256": "2cbac75277002e43dc21505c3fb269fb5b468c10f9bc5ec3aad6b31bf9ceb1d7",
       "symbols": 23
     },
     "aurora_buddy_lesson.py": {
@@ -677,16 +702,17 @@
       "pages": [
         "runtime/symbols-aurora_buddy_link-001.jsonl"
       ],
-      "source_sha256": "79319c1ecaf1b87ce7144f9ea98862d303004e4a67fe58bf8cee57885c949cdc",
+      "source_sha256": "ce16c022de6e5cc7c2824b1726adde9b7b40211cc246125fdad8bcdf4886d2da",
       "symbols": 27
     },
     "aurora_buddy_live_ink.py": {
       "family": "ui",
       "pages": [
-        "runtime/symbols-aurora_buddy_live_ink-001.jsonl"
+        "runtime/symbols-aurora_buddy_live_ink-001.jsonl",
+        "runtime/symbols-aurora_buddy_live_ink-002.jsonl"
       ],
-      "source_sha256": "e13622bcb69b04afcd84dd3e5d53d77616e817a384afe6ce168725e5944f5833",
-      "symbols": 38
+      "source_sha256": "1bd8bc188e186cd0124ac2591d5ff57d5aedefaf1f92e22d17b84f1f0ba3342e",
+      "symbols": 39
     },
     "aurora_buddy_live_tour.py": {
       "family": "ui",
@@ -701,8 +727,17 @@
       "pages": [
         "runtime/symbols-aurora_buddy_motion3d-001.jsonl"
       ],
-      "source_sha256": "7f01cf5a44c475c79e6c3151b5380edff8cbdbc1f444ede4cd5d75d10f2d36f1",
-      "symbols": 30
+      "source_sha256": "c4cc552773d85f2e63ed5689b1daf31d7736e531825586cdaccceeb3ec029c8e",
+      "symbols": 31
+    },
+    "aurora_buddy_motion_panel.py": {
+      "family": "ui",
+      "pages": [
+        "runtime/symbols-aurora_buddy_motion_panel-001.jsonl",
+        "runtime/symbols-aurora_buddy_motion_panel-002.jsonl"
+      ],
+      "source_sha256": "d6a5a4dc569ed223242de3a04eb67c1e2d8301b2ee63273466fb5930d52e8932",
+      "symbols": 54
     },
     "aurora_buddy_object.py": {
       "family": "ui",
@@ -798,8 +833,8 @@
       "pages": [
         "runtime/symbols-aurora_buddy_properties-001.jsonl"
       ],
-      "source_sha256": "4a58b90ade680541d802166c338d40db85c2a156e41f8134e231e2098b688a57",
-      "symbols": 8
+      "source_sha256": "6263b3e523672575b70c8b59a343986527f6a8698ea5a53c36eb75ec6433663d",
+      "symbols": 9
     },
     "aurora_buddy_recording.py": {
       "family": "ui",
@@ -814,7 +849,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_route_grips-001.jsonl"
       ],
-      "source_sha256": "5018fe7a4d61420b56d60a6129b241c7d81430a67b5dd89aee9b1274c572931f",
+      "source_sha256": "2bdeff80c97a72aa8a56785c6773f1f821c9f23f274bd5a30fcd7612bdb38343",
       "symbols": 26
     },
     "aurora_buddy_route_panel.py": {
@@ -823,7 +858,7 @@
         "runtime/symbols-aurora_buddy_route_panel-001.jsonl",
         "runtime/symbols-aurora_buddy_route_panel-002.jsonl"
       ],
-      "source_sha256": "a07b1c61af04c353db3f81efd1ac13efe0dfe00abd7a018c2985810bf9f99a74",
+      "source_sha256": "0d7dfe9a5b9435f8e7bc6ec1e2c7563705fc7933439e98686a558a8dc22d53ed",
       "symbols": 64
     },
     "aurora_buddy_route_preview.py": {
@@ -831,7 +866,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_route_preview-001.jsonl"
       ],
-      "source_sha256": "8358332bf8cac9ebbffe4dfea52aad052df29bcb22cd9cd4028759d65141c53d",
+      "source_sha256": "193e84198165a85aa2b63a7ed6e923d55f663e242912f04811be7696a9657a49",
       "symbols": 7
     },
     "aurora_buddy_scene_file.py": {
@@ -839,7 +874,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_scene_file-001.jsonl"
       ],
-      "source_sha256": "a8a22ca1edc7e9536ea927d8dcd8306ae7311e56c183198c8694c1ca6edbf4b3",
+      "source_sha256": "bcfc3ad2ef4b28fa9808abb3f9fc04f26c358ff8574b2f3fc732e59416b809ab",
       "symbols": 24
     },
     "aurora_buddy_scene_panel.py": {
@@ -847,7 +882,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_scene_panel-001.jsonl"
       ],
-      "source_sha256": "e60da6ef29cdce2556f69cfd2641d9340671e0641716080d67effdbc6993b8c3",
+      "source_sha256": "b12cd9f325c3a77456aa96d5912d4147349bcd1aca4b4de5bc5cc442af1ef89b",
       "symbols": 35
     },
     "aurora_buddy_scene_player.py": {
@@ -855,7 +890,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_scene_player-001.jsonl"
       ],
-      "source_sha256": "9af5e001bf4797d073d7e4078f689d8262749c1ceb97ecaec6b15787e06423cb",
+      "source_sha256": "abfef2978bd2d5a8e52fbeff679598dedcffe69c6391c335b29eb94dc0596d17",
       "symbols": 23
     },
     "aurora_buddy_scene_snapshot.py": {
@@ -863,7 +898,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_scene_snapshot-001.jsonl"
       ],
-      "source_sha256": "b5be0be8452012c19230ef9a4002da5d12981ecf2e02e907bca8876a6d7506f0",
+      "source_sha256": "d97718fa49efd8be6b867e8a882ae5b6688fec36896ae59ba272e4f4ef511665",
       "symbols": 9
     },
     "aurora_buddy_show.py": {
@@ -943,7 +978,7 @@
       "pages": [
         "runtime/symbols-aurora_buddy_turbine-001.jsonl"
       ],
-      "source_sha256": "a9b59258f26253457abcc809234f4c17938003e0b4be0eb1ad983d630edab370",
+      "source_sha256": "0ac66fbce52990b24220c6b67f62dd90333a3bbd4d8a5fd37f64f142a6de8f28",
       "symbols": 13
     },
     "aurora_buddy_uia.py": {
@@ -1671,7 +1706,7 @@
         "runtime/symbols-aurora_control_plane-001.jsonl",
         "runtime/symbols-aurora_control_plane-002.jsonl"
       ],
-      "source_sha256": "a10712c3926b1730e0259647ca4a064f3343231b69b24a124e019aa7d11c51d6",
+      "source_sha256": "2885d5346c8f829b54125a72290af842bbcf308876b8930670c6210061579e44",
       "symbols": 41
     },
     "aurora_conversation.py": {
@@ -3408,6 +3443,11 @@
       "records": 25,
       "sha256": "f5cf280797f5ba2901f77561b56856e221ba097e199c068820a5627f68257f01"
     },
+    "runtime/symbols-aurora_avatar_dynamics-001.jsonl": {
+      "bytes": 29578,
+      "records": 37,
+      "sha256": "0f4ddd2f8f3c87545c89cc688e092d5cc7c8b76bd25f780a817bc5173fa9ea06"
+    },
     "runtime/symbols-aurora_avatar_effects-001.jsonl": {
       "bytes": 21805,
       "records": 24,
@@ -3436,12 +3476,12 @@
     "runtime/symbols-aurora_avatar_markup-001.jsonl": {
       "bytes": 31813,
       "records": 39,
-      "sha256": "70530116b454e1da37df8e8fae3888df4a6a4503458d38ddfbc81daa05cd74db"
+      "sha256": "16de57d8bc805eb379c7efe39d3de2f2133709688b05c06586b05cc3a737f2a9"
     },
     "runtime/symbols-aurora_avatar_markup-002.jsonl": {
-      "bytes": 20921,
+      "bytes": 20998,
       "records": 23,
-      "sha256": "d693493c03d6b2a532ebac0645f991972354838e858aa01e6d508267cfcf661f"
+      "sha256": "c19ba51d2bb131f4cc18fa48adc4681022e2aea1c5efd1861a3d2d3bceb9e378"
     },
     "runtime/symbols-aurora_avatar_markup_panel-001.jsonl": {
       "bytes": 32534,
@@ -3459,9 +3499,9 @@
       "sha256": "2013c16efdc74a5ea627c5b639adc67b805caede4fa830c7af140d50613b2112"
     },
     "runtime/symbols-aurora_avatar_motion-001.jsonl": {
-      "bytes": 18608,
+      "bytes": 18789,
       "records": 22,
-      "sha256": "203153d945a7bd947478a56bdbaaf79dd0b994497632c0a459228fbc7b6449dd"
+      "sha256": "b3e7fdf7f20ec14aeaaf72ea41e71148882c4c961f65c4a21af39b0a966bc2ae"
     },
     "runtime/symbols-aurora_avatar_phantom-001.jsonl": {
       "bytes": 5186,
@@ -3484,9 +3524,9 @@
       "sha256": "4f63eb8cad2a5e88bb08a86c74f9f415adaaaee94edba78eb946792b900ff82e"
     },
     "runtime/symbols-aurora_avatar_routes-001.jsonl": {
-      "bytes": 21388,
-      "records": 27,
-      "sha256": "27a8bc62982d5469bdd67ac88b604c93ac033293a824f7e5313c5110ef775777"
+      "bytes": 24214,
+      "records": 30,
+      "sha256": "2a76e03051136c67e528180e175cd402a91942906e85d31242ee7618e44a5636"
     },
     "runtime/symbols-aurora_avatar_scene-001.jsonl": {
       "bytes": 32628,
@@ -3528,6 +3568,11 @@
       "records": 9,
       "sha256": "fe91986fff707d2d558240ffb0765a864834de9744949aeda01bc3489503b8fb"
     },
+    "runtime/symbols-aurora_buddy_bindings-001.jsonl": {
+      "bytes": 25246,
+      "records": 32,
+      "sha256": "21e77217c2c8420b572225c021e2a7409a5eb2dbecae6c94ec5b1ded9a5e587e"
+    },
     "runtime/symbols-aurora_buddy_bubble-001.jsonl": {
       "bytes": 11815,
       "records": 13,
@@ -3537,6 +3582,11 @@
       "bytes": 16768,
       "records": 19,
       "sha256": "b748b0ab86f6d3ea44c653f70b72425c89612e4c8e975fb6943001927977a839"
+    },
+    "runtime/symbols-aurora_buddy_connection_panel-001.jsonl": {
+      "bytes": 19100,
+      "records": 21,
+      "sha256": "8869f26ed0360a483ea6d8471851c2137bac505f1dacd6f0c4b257e5bf3d474b"
     },
     "runtime/symbols-aurora_buddy_correction-001.jsonl": {
       "bytes": 17635,
@@ -3594,9 +3644,9 @@
       "sha256": "995c4252226fd283a348a5eb87819ab66303e4d524448f69ebf07632f5f70502"
     },
     "runtime/symbols-aurora_buddy_flow_panel-001.jsonl": {
-      "bytes": 15973,
+      "bytes": 15990,
       "records": 18,
-      "sha256": "d0ca9265f1c21f3df454bf479932be2ce6d3568b08fe54fe49784d8dfd7cd49e"
+      "sha256": "a89be21269aa832ab974849e7c826b9102f048252fa0e7cbd51280afa4cafde8"
     },
     "runtime/symbols-aurora_buddy_flow_render-001.jsonl": {
       "bytes": 13891,
@@ -3641,12 +3691,12 @@
     "runtime/symbols-aurora_buddy_ink_bar-001.jsonl": {
       "bytes": 32670,
       "records": 34,
-      "sha256": "754546ceee93810f33fd0a4678518d151ca25d9c8ca1bf85c462037cf04f7d21"
+      "sha256": "d0658ad708a4db896f0c0cbe08bc19403812f9e42acc751bff0e37544c7eb25f"
     },
     "runtime/symbols-aurora_buddy_ink_bar-002.jsonl": {
-      "bytes": 25632,
-      "records": 27,
-      "sha256": "09236275334492e9b5af22cf44c949373e47054c60bd368417e4c4e021e3021c"
+      "bytes": 26615,
+      "records": 28,
+      "sha256": "9707a91116cc0eba9d88d7c08938b506bef0a18cc6142c895cb957d12e362d72"
     },
     "runtime/symbols-aurora_buddy_ink_cues-001.jsonl": {
       "bytes": 13344,
@@ -3664,14 +3714,14 @@
       "sha256": "20cc50ca340664cc298daeb418766fe69e35cd1c0e82836e8558cac86390779e"
     },
     "runtime/symbols-aurora_buddy_ink_follow-001.jsonl": {
-      "bytes": 8068,
+      "bytes": 8495,
       "records": 9,
-      "sha256": "d642b7e5166f5ae69473b7a2f7afebee7dc87197cbff56bb9685d02fc9694b2d"
+      "sha256": "9cda578d933be9c99cdc3f950ad84b3fbeaf5aed4ef08b45db03395363876c37"
     },
     "runtime/symbols-aurora_buddy_ink_guide-001.jsonl": {
       "bytes": 1702,
       "records": 2,
-      "sha256": "1341fb96ff0fb720576af9236f31c01234516a4c80215f8bb07ee380ae5f8386"
+      "sha256": "e5d220773dd207e011f80efc64a2bfd537f2b243c2547ed3813236fed02ba767"
     },
     "runtime/symbols-aurora_buddy_ink_layers-001.jsonl": {
       "bytes": 7652,
@@ -3679,9 +3729,14 @@
       "sha256": "86ce035de795b2e4f3ea44fb51dd2459d1cde7980ffe685244a09e58d1054452"
     },
     "runtime/symbols-aurora_buddy_ink_links-001.jsonl": {
-      "bytes": 29342,
-      "records": 34,
-      "sha256": "b12408c035fd6570b624598ca7ef67313787adfd72d2bb73a16d98636806a27c"
+      "bytes": 32745,
+      "records": 38,
+      "sha256": "d520e34414c84bff6c9c1ade116d799bde36f3a3dd439ff4b9859edfcba46555"
+    },
+    "runtime/symbols-aurora_buddy_ink_links-002.jsonl": {
+      "bytes": 691,
+      "records": 1,
+      "sha256": "7eb0175af2060228708d2b730deedb38767343a86f6eb4fe20fadde92ede2c7f"
     },
     "runtime/symbols-aurora_buddy_ink_map-001.jsonl": {
       "bytes": 7955,
@@ -3694,14 +3749,14 @@
       "sha256": "96f8f43684980a829ffc21e902c67a5d3bb4ea0a03a624d073ba000c6e811447"
     },
     "runtime/symbols-aurora_buddy_ink_parts-001.jsonl": {
-      "bytes": 12390,
+      "bytes": 12561,
       "records": 13,
-      "sha256": "4ccbff6e7fe727e56660f564ca7ce1d61d75e45c9a12c8d4f35f5ea8d65897be"
+      "sha256": "8c6dac071931133555c44e1fa89eb461904ce8fb4e2b72f0060f82d39269236e"
     },
     "runtime/symbols-aurora_buddy_ink_render-001.jsonl": {
-      "bytes": 23210,
+      "bytes": 23232,
       "records": 23,
-      "sha256": "fad691c115e49c67d755c349c35afc6b8ce2bf0d1f917d9d138c719d4ac79dd1"
+      "sha256": "76ec933fcf14edc1ef9a506cc4606845cd5751b9ddc367a97232af9cb8197e0f"
     },
     "runtime/symbols-aurora_buddy_lesson-001.jsonl": {
       "bytes": 26160,
@@ -3714,14 +3769,19 @@
       "sha256": "c03d70cb2f893490b7cecd59168ef167c6a49e1c76a77bcf69f3cc057b69a323"
     },
     "runtime/symbols-aurora_buddy_link-001.jsonl": {
-      "bytes": 21480,
+      "bytes": 21494,
       "records": 27,
-      "sha256": "bce7a7318064d6cbe00b94419e0b471ebb977664ee9404e89a54fad1b5283770"
+      "sha256": "687ee7631964717c0c0adec2cd31aef7c7b8d2623f9e44489944f4c85381f9b5"
     },
     "runtime/symbols-aurora_buddy_live_ink-001.jsonl": {
-      "bytes": 32745,
+      "bytes": 31296,
       "records": 38,
-      "sha256": "6abbdf9c071cee83a0f426b22daab3f1a4170d60192cf7d86d15b945c3412663"
+      "sha256": "98f507030cd83a8557faaa0ca6d72bdfd76763793ef6740f15d9cda5a91a78dd"
+    },
+    "runtime/symbols-aurora_buddy_live_ink-002.jsonl": {
+      "bytes": 2548,
+      "records": 1,
+      "sha256": "7833bcf1f3478770d1c2f02724c521e99c1eee108379f6337de213a25b45953e"
     },
     "runtime/symbols-aurora_buddy_live_tour-001.jsonl": {
       "bytes": 17310,
@@ -3729,9 +3789,19 @@
       "sha256": "1ca0c556acd307912b6ccb94b7cb92ebbaa4ca2b600f10b9d6919a09ca6d628b"
     },
     "runtime/symbols-aurora_buddy_motion3d-001.jsonl": {
-      "bytes": 24091,
-      "records": 30,
-      "sha256": "06269ba17c7bb33c00ece56b243fc7ba13a77acd243bfc2ed0762dd29235915e"
+      "bytes": 24849,
+      "records": 31,
+      "sha256": "97161c3c0ca8aac2645bf44799ff768c2a2bc1ee3dbcb466ddb7bcb701f2947b"
+    },
+    "runtime/symbols-aurora_buddy_motion_panel-001.jsonl": {
+      "bytes": 32295,
+      "records": 38,
+      "sha256": "ed96f96af650a77b3dd17094369466a0a2eba5fad1dd4b70d9775deef4f1f2fb"
+    },
+    "runtime/symbols-aurora_buddy_motion_panel-002.jsonl": {
+      "bytes": 14926,
+      "records": 16,
+      "sha256": "f77e803a29b6675dddfdc01a355c6e718b3804a2ae3fd52e8a9b69f37b91a98c"
     },
     "runtime/symbols-aurora_buddy_object-001.jsonl": {
       "bytes": 10617,
@@ -3794,9 +3864,9 @@
       "sha256": "c94997ae9559bfa27936e0eb2b741f0eab11b09a081097016fd572daa02b67ec"
     },
     "runtime/symbols-aurora_buddy_properties-001.jsonl": {
-      "bytes": 6158,
-      "records": 8,
-      "sha256": "e30a99251a40d5d43668f2e992c1e0771e43dc44ded4b138919ac880400c3657"
+      "bytes": 7248,
+      "records": 9,
+      "sha256": "d0539aaafb69de99e9eb7e4c263262599df59f01657dec316eb6714b75ca1ac6"
     },
     "runtime/symbols-aurora_buddy_recording-001.jsonl": {
       "bytes": 20632,
@@ -3806,42 +3876,42 @@
     "runtime/symbols-aurora_buddy_route_grips-001.jsonl": {
       "bytes": 21857,
       "records": 26,
-      "sha256": "8f7c9b9d108b1f45f0420cc2099ca07f9230622a12e57cb3b240e7000b3ffa58"
+      "sha256": "02cdee17009745c099db8992a2d7947211695031e6669d403217acf6c629e073"
     },
     "runtime/symbols-aurora_buddy_route_panel-001.jsonl": {
-      "bytes": 32147,
+      "bytes": 32349,
       "records": 40,
-      "sha256": "19c8dad7e39e116331b0d07338960512c998e60d5fcf310a18d4277f6006d087"
+      "sha256": "3b6cc2c309a8aae67ea13451bfd473ad24c41293b8e4564a7b7f775b793fc886"
     },
     "runtime/symbols-aurora_buddy_route_panel-002.jsonl": {
-      "bytes": 20841,
+      "bytes": 20952,
       "records": 24,
-      "sha256": "3058b2f0189f0ab29599bc7ac0b638406792ee6fce4320b49adab38bb0320aea"
+      "sha256": "a92814dcb7caff48b30dba1955958a9c84dd8d1512700054374435707e6a4f5e"
     },
     "runtime/symbols-aurora_buddy_route_preview-001.jsonl": {
-      "bytes": 5972,
+      "bytes": 5992,
       "records": 7,
-      "sha256": "0ba3650d6f91fe83500f8c4ea69363ead850b0fb92802a8e1e214680831ad70c"
+      "sha256": "962eabf8b0f22ae243d0d0ac01a3a24122068160ff31baba886302140bef748d"
     },
     "runtime/symbols-aurora_buddy_scene_file-001.jsonl": {
-      "bytes": 19684,
+      "bytes": 19737,
       "records": 24,
-      "sha256": "cdf5a7a0cff1c7e9510d808c88d9dbe6721f02420ad7e9f90f3654f242df8dc9"
+      "sha256": "f7efea485b68bca7328d657b4c43ce2473de4c6367d91627e587046a1739bd97"
     },
     "runtime/symbols-aurora_buddy_scene_panel-001.jsonl": {
       "bytes": 28032,
       "records": 35,
-      "sha256": "3cebf8a71091226ff6f4710fb6bb86961badc82f77b35500ce936b0ad89f764e"
+      "sha256": "04fd134eb6ec90aaf0f1ec0e15495e58658bd6b30f532c9e04804e0ca5207fbd"
     },
     "runtime/symbols-aurora_buddy_scene_player-001.jsonl": {
-      "bytes": 20031,
+      "bytes": 20050,
       "records": 23,
-      "sha256": "26976aabb05d845e5cfa18594dfdd9c48a42db8b00f3568fb998b53c5d55b88e"
+      "sha256": "82ec116986df311f2d8cad5e5d67fb5e9b972effc50d4f83e26f805bbd86012b"
     },
     "runtime/symbols-aurora_buddy_scene_snapshot-001.jsonl": {
-      "bytes": 8174,
+      "bytes": 8231,
       "records": 9,
-      "sha256": "6ee0c5e2079458cc21e70bbc0db31c4cf6d54f1da27a17321fe9e036dfa1c991"
+      "sha256": "d14a41a3e00a7b2df94de5bb7d91636fc3853463125a896c9aedff670c9c533c"
     },
     "runtime/symbols-aurora_buddy_show-001.jsonl": {
       "bytes": 16696,
@@ -3891,7 +3961,7 @@
     "runtime/symbols-aurora_buddy_turbine-001.jsonl": {
       "bytes": 10708,
       "records": 13,
-      "sha256": "e3ede6e7971b3c7b3cdf8493892715c82ad630805c2550d8dd17cb24fee9567a"
+      "sha256": "8e315072d9448f04c269df75c7d0027289ad13b837620b25231e49f3db4e2dd2"
     },
     "runtime/symbols-aurora_buddy_uia-001.jsonl": {
       "bytes": 11145,

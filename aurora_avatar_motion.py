@@ -177,7 +177,7 @@ class Move:
         a,b=self.origin
         if self.kind=='route':
             route=self.flight[0]
-            x,y=route.plan(self.origin,viewport).position(t,route.pace)
+            x,y=route.plan(self.origin,route.viewport or viewport).position(t,route.pace)
         elif self.kind=='glide':
             x,y=mix(self.origin,center,smooth(t))
         elif self.kind=='swoop':
@@ -224,6 +224,8 @@ class CharacterMotion:
     def __init__(self):
         self.watch=None
         self.move=None
+        # Remember geometry only. A redirect resamples at its own clock instant.
+        self.viewport=(1280,720)
 
     def clear(self, *, preserve_local=False):
         if not preserve_local or not self.watch or not self.watch.local:self.watch=None
@@ -253,7 +255,7 @@ class CharacterMotion:
     def sample(self, home, pose, marks, now, reduced, viewport):
         self.prune(marks,now)
         w,h=viewport
-        if w<=0 or h<=0:raise ValueError('Use a positive display size.')
+        if not (0<w<math.inf and 0<h<math.inf):raise ValueError('Use a positive display size.')
         position=self.move.position(marks,home,viewport,now,reduced) if self.move else home
         if self.watch:
             watch=self.watch
@@ -268,9 +270,12 @@ class CharacterMotion:
                     t=1. if reduced else smooth((now-watch.start)/.14)
                     pose=replace(pose,gaze=round(watch.initial+t*delta)%360,pointing=watch.point and t>=1.)
                 else:pose=replace(pose,pointing=False)
+        self.viewport=(w,h)
         return position,pose
 
-    def offer(self, action, args, home, pose, marks, now, until, reduced, *, local, repeat=False):
+    def offer(self, action, args, home, pose, marks, now, until, reduced, *, local, repeat=False,
+              frame_at=None):
+        """Replace one track. Only the renderer can supply a projected handoff frame."""
         self.prune(marks,now)
         prior=self.move if action in ('move','stop_motion') else self.watch
         if prior and prior.local and not local:return False
@@ -279,12 +284,14 @@ class CharacterMotion:
         elif action=='release_gaze':
             self.watch=None
         else:
-            pos,old=self.sample(home,pose,marks,now,reduced,(1280,720))
+            # Check ownership first. Never retain a pose, a projected target or a callback.
+            pos,old=(frame_at(now) if frame_at is not None else
+                     self.sample(home,pose,marks,now,reduced,self.viewport))
             if action=='move':
                 name,*values,ms=args
                 flight=()
                 if name=='route':
-                    flight=(routes.Flight(*values),)
+                    flight=(routes.Flight(*values,duration_ms=ms),)
                     values=[]
                 elif name=='swoop':
                     values=list(args[1:3])

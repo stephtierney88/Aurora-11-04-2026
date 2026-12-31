@@ -48,6 +48,12 @@ In the [guided correction](../../docs/notes/aurora_buddy_window_tracking.md#rehe
 
 [Speed dial](../../docs/notes/aurora_buddy_speed_dial.md) → `DialPanel` in the Live Ink bar. A drag previews RPM locally. Release once to commit against the current revision. Moving off the rail vertically or losing focus cancels. Dismiss removes the diagram. [Runtime](../runtime/workflow-map.md#speed-dial).
 
+## Link editor
+
+[Parts → Links](../../aurora_buddy_connection_panel.py) · [Authority](../runtime/workflow-map.md#property-links) · [Example](../../docs/notes/aurora_buddy_property_links.md)
+
+`ConnectionPanel.sync_shortcut` shows the current link beside Compact. Choose source, destination, gain, bias and clamp. Preview checks the candidate. Draft link, Draft unlink and Draft restore fill the entry only. Send uses the existing ID ledger. Hide releases projection and link state.
+
 ## Gear controls
 
 **Show → Gears** → `DialPanel.sync_gears` → current speed, teeth, Swap teeth or Unlink. Choose the other driver when disconnected. `hold` and `invoke` reject stale releases. Use the [operator guide](../../docs/notes/aurora_buddy_gears.md) or [runtime path](../runtime/workflow-map.md#property-links).
@@ -55,6 +61,10 @@ In the [guided correction](../../docs/notes/aurora_buddy_window_tracking.md#rehe
 ## Teach
 
 **Teach → Example → Show → New practice ring → Play once** or review selected recorded steps. Changed text and timing require fresh review. **Stop gesture** cancels future steps. [Guide](../../docs/notes/aurora_buddy_gestures.md) · [Runtime](../runtime/workflow-map.md#gestures).
+
+## Motion editor
+
+**Route → Motion → Float → See layers → Play** previews locally. [MotionPanel](../../aurora_buddy_motion_panel.py) compares the inputs by time or distance, then shows the result on Path or Offset. Only active rows reach Fly once. **Marks → Target** in [FollowControls](../../aurora_buddy_ink_follow.py) can collect a set for one explicit watch. [Runtime](../runtime/workflow-map.md#motion) · [Guide](../../docs/notes/aurora_buddy_motion.md).
 
 ## Flow editor
 

@@ -233,6 +233,7 @@ class InkPainter:
         self._model_key = None
         self._model_size = None
         self._model_left = 0
+        self.rate_deadline = None
         self._owls = OrderedDict()
         self._last_paint = None
         self._grid = None
@@ -471,7 +472,18 @@ class InkPainter:
         reduced = board.reduced
         if model_frame is not None and not model_frame.matches(ink.model, now, reduced):
             model_frame = None
-        viewport = ink.model.viewport(self.size, now, reduced) if model_frame is not None else None
+        # Repaint all live ink. A just-changed drive can keep its last color tile
+        # briefly, never its observations, focus, trail, captions or gaze targets.
+        self.rate_deadline = None
+        previous = self._model_key
+        holding = (
+            changes_only and model_frame is None and previous is not None
+            and not reduced and not previous.reduced and 0 <= now - previous.sampled < .16
+            and ink.links.same_rig(previous.settings)
+        )
+        if holding:
+            self.rate_deadline = previous.sampled + .16
+        viewport = ink.model.viewport(self.size, now, reduced) if model_frame is not None or holding else None
         ink.links.observe(model_frame, self.size, now)
         if presenting:
             # An arriving caption must see this frame's projection, including
@@ -520,9 +532,9 @@ class InkPainter:
         d = canvas.d
         target = None
         model_rect = None
-        if model_frame is not None:
+        if model_frame is not None or holding:
             a, b, width, height = viewport
-            if self._model_key is not model_frame or self._model_size != (width, height):
+            if not holding and (self._model_key is not model_frame or self._model_size != (width, height)):
                 self._model_bitmap, self._model_left = model_frame.tile((width, height))
                 self._model_size = width, height
                 self._model_key = model_frame
@@ -542,7 +554,7 @@ class InkPainter:
                     model_rect = (a + math.floor(x*width/bw) - 6, b + math.floor(y*height/bh) - 6,
                                   a + math.ceil(u*width/bw) + 6, b + math.ceil(v*height/bh) + 6)
             avoid.append(model_rect)
-            target = model_frame.anchor(self.size, now)
+            target = model_frame.anchor(self.size, now) if not holding else None
             if target:
                 avoid.append(self._focus(d, target, ink.model))
         else:

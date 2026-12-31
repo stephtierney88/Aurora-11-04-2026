@@ -92,6 +92,9 @@ def _model(ink, add, ids):
         add(f"drive {model.drive} {model.axis}")
     if model.spin is not None:
         add(f"spin {_numbers([model.spin])}")
+    if any(b.spec.source.count(".") != 2 for b in model.bindings):
+        raise ValueError("Record the full flight or unlink its inputs before saving the model pose.")
+    prior = {b.spec.dest: b.previous for b in model.bindings}
     sample = Sample(model, now)
     pose = {}
     for joint in sample.joints.values():
@@ -100,13 +103,16 @@ def _model(ink, add, ids):
         add(f"pivot {name} {pivot}")
         if joint.parent:
             add(f"parent {name} {joint.parent}")
-        if isinstance(joint.axis, tuple):
-            add(f"omega {name} {_numbers(joint.axis)} {joint.space}")
-            if not joint.speed and any(joint.axis):
+        axis, space, speed = prior.get(name, (joint.axis, joint.space, joint.speed))
+        if isinstance(axis, tuple):
+            add(f"omega {name} {_numbers(axis)} {space}")
+            if not speed and any(axis):
                 add(f"motor {name} stop")
         else:
-            add(f"motor {name} {joint.axis} {_numbers([joint.speed])} {joint.space}")
+            add(f"motor {name} {axis} {_numbers([speed])} {space}")
         pose[name] = [*joint.pose.matrix(), joint.phase]
+    for binding in model.bindings:
+        add(binding.spec.line(handles))
     if model.trace:
         add(f"trace {model.trace.part} {_numbers([model.trace.seconds])}")
         if model.plane != "all":

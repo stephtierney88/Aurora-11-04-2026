@@ -227,6 +227,7 @@ class Handles:
             and not bar.compact
             and bar.layer is not None
             and panel.visible()
+            and not panel.motion.opened
             and panel.projection.get()
             and panel.owner == panel.surface()
             and bar.ink.board.visible

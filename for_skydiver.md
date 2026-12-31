@@ -222,6 +222,11 @@ Use `curve=bezier a2=30,24 b2=65,57` for leg 2. Only solid **Grab on screen**
 handles catch clicks. For click-through [edits](docs/notes/aurora_buddy_routes.md)
 use **Virtual cursor** and a fresh `route_cursor.token` in the live pipe.
 
+If `entry.motion` exists, try [Motion](docs/notes/aurora_buddy_motion.md)
+→ Float → See layers → Play. Only checked layers fly. With current
+targets, `eyes look_set a@1 b@1` watches their midpoint. One missing
+member can suspend the lock. Loss ends it.
+
 Check `entry.flow` for [path effects](docs/notes/aurora_buddy_flow.md).
 Try `f flow wave 12 48 82 48 @sky` or replace `wave` with `stream` or
 `particles`. Check status before `q flow reverse f@1` or `z flow stop f@2`.
@@ -229,18 +234,15 @@ Use the current revision. Pause keeps the deadline. Numeric `flow 60` drives the
 
 ### Teach a gesture
 
-Check the installed guide for `entry.gesture`. **Teach** is beside **Scenes**.
-For practice choose **Teach → Example → Show → New practice ring → Play once**.
-The ring is already selected. If it expires, create another. Use **Stop gesture**
-for the pending sequence. **Play take** in Scenes runs the entire source.
+Check `entry.gesture`. **Teach** sits beside **Scenes**. Practice with
+**Teach → Example → Show → New practice ring → Play once**. The ring is selected.
+Replace an expired ring. **Stop gesture** stops the sequence. **Play take** runs its source.
 
-A person can select accepted **Record cues** rows and click **Teach gesture**
-or enter a previously accepted numbered line in the main box and click **Add sent line**.
-**Review** checks edited times, flight and text. **Save as** writes to a new file.
-For a reviewed gesture, check `gesture.tag` and a current drawing revision or part handle.
-Send `go gesture TAG on drawing@1` or `go gesture TAG on model.hub` once, replacing the
-examples with real references. `halt stop_scene go` cancels the remaining steps.
-An uncertain retry uses the same ID. Never choose a replacement target on loss.
+Select accepted **Record cues** rows → **Teach gesture**, or enter an accepted
+numbered line → **Add sent line**. **Review** checks timing, flight and text.
+**Save as** writes a new file. Use `gesture.tag` and current targets in
+`go gesture TAG on drawing@1` or `go gesture TAG on model.hub`.
+`halt stop_scene go` cancels pending steps. Retry the same ID. Never retarget on loss.
 
 For a curved flight try `fly 68 42 ms=1250 bend=-80 drift=6 seed=37`.
 `hover height=7 rate=8 drift=2 seed=37 ms=3000` bobs at 0.8 Hz.
@@ -387,10 +389,8 @@ use `model 50 45 60`, then its actual layer names with `part`, `focus` and
 
 ## Independent parts on Windows 437
 
-In the expanded Live Ink bar, **Parts** lists the current solids and mesh
-layers. Select a row to see its exact reference. The buttons fill the entry.
-Check the line, then use **Send** once. **Guide → Rig** has a small example.
-In a fresh sketch with Auto ID on, send these separately.
+**Parts** lists solids, mesh layers and references. Buttons draft. Check, then
+**Send** once. See **Guide → Rig**. In a fresh sketch with Auto ID, send separately.
 
 1. Make a carrier with `rod arm 0 0 0 48 0 0 3 @sky`.
 2. Place a paddle with `block paddle 48 0 0 6 28 8 @gold`.
@@ -406,12 +406,15 @@ Pivot takes `center`, `origin` or original 3D coordinates such as `pivot arm 8 0
 Keep `spin` at zero if you want only these motors. For a built-in turbine
 use the shaft, guide, runner or housing. Its blade target belongs to the runner.
 
-Prefer the exact handle in Parts or `motion3d.parts`, such as `B.paddle` if
-command B created the paddle. `look_at B.paddle` tracks that same part.
-`pause` and `play` affect the scene. `unrig paddle` resets that part's added
-motion and parent. Use `unrig all` only for a deliberate whole-scene reset
-of added controls. The original drive and spin remain available.
-[Full examples and limits](docs/notes/aurora_buddy_part_motion.md)
+Use Parts or `motion3d.parts` IDs. `look_at B.paddle` tracks B’s paddle.
+`pause` and `play` affect the scene. `unrig paddle` resets its motion and parent.
+`unrig all` resets all added controls. Drive and spin remain.
+[Limits](docs/notes/aurora_buddy_part_motion.md)
+
+With `entry.property_links`, use **Parts → Links…** and current part IDs.
+`pair link A.main.speed B.tail.speed gain=-7/3 axis=x` reverses and scales °/s.
+`cut unlink pair restore` resumes the prior motor. Omit `restore` to hold.
+[Flight inputs](docs/notes/aurora_buddy_property_links.md) last one route.
 
 ## If something is missing
 

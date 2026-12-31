@@ -17,7 +17,7 @@ BRIEF = (
     "Watch or orbit one target, then slide the leader. A lost follower stays hidden until recovery. "
     "Parts lists 3D references. Use motor PART z 45 for degrees per second. Parts drafts a cue. Send once. "
     "For temporary controls use dial orbit 12 or dial gears. Let the person drag the speed slider. "
-    "Use Route to preview and edit a multi-stop flight. Fly once starts it. Stop flight cancels it. "
+    "Use Route for multi-stop flight. Motion edits timing, layers and a spring. Fly once starts it. Stop flight cancels it. "
     "For a timed explanation try cue fly 26 44 -> halo 68 42 | Watch this. "
     "The drawing shares the cue ID. Stop cue or cancel ID stops the presentation and leaves the mark. "
     "For an operator-reviewed scene use recall TAG on a blank canvas. Stop scene ends the sequence. "
@@ -43,6 +43,8 @@ TOPICS = {
             "flow particles 15 60 40 45 65 60 85 42 spread=20 density=48 @gold",
             "flow wave 12 37 87 37 amp=22 wavelength=132 speed=-100 @mint",
             "dial gears 20 40 24",
+            "route 34 35 69 44 85 26 timing=24,0,70,100 band1=wave,y,12,1.5 ms=5500",
+            "route 32 62 78 64 pace=ease band1=grain,y,8,48 band2=bump,y,-38,57,7 spring=3,0.4,bands ms=6200",
         ),
     ),
     "Cues": (
@@ -121,6 +123,7 @@ TOPICS = {
             "detach 2@2",
             "attach 2@3 rotor.blade",
             "look_at rotor.blade",
+            "look_set rotor.blade 1@1",
             "release_gaze",
             "stop_motion",
         ),
@@ -176,7 +179,7 @@ TOPICS = {
     ),
     "Rig": (
         "Start with a sketch. Pivot uses original coordinates. Parent carries a child. "
-        "Motor uses signed degrees/s. Turn is one step. Try Parts for exact names.",
+        "Motor uses signed degrees/s. Parts → Links previews a connection. Use current IDs.",
         (
             "sketch 50 48 68",
             "rod arm 0 0 0 48 0 0 3 @sky",
@@ -189,6 +192,10 @@ TOPICS = {
             "motor paddle stop",
             "parent paddle none",
             "pivot arm center",
+            "link A.main.speed B.tail.speed gain=-7/3 axis=x",
+            "unlink pair restore",
+            "link next.speed W.wheel.speed via=roll gain=1/2 axis=z",
+            "link next.accel N.needle.lean via=tilt gain=-1/5 clamp=-38,38",
             "unrig paddle",
             "unrig all",
         ),
@@ -290,6 +297,9 @@ def guide(*, image=False, mesh=(), used=()):
                   "Select changes the slider target only while unlinked. Restore never links automatically.",
             marks="Read marks in status. Use exact ID@revision and a new edit ID. Plain remove ID is permanent.",
             tracking="Use tracking.parts for model handles and tracking.centers for live positions. "
+                     "look_at TARGET watches one identity. look_set A B [C ...] watches the mean of 2–8 visible "
+                     "mark@revision or creator.part targets. Read tracking.gaze_set and resolved.watch. "
+                     "Free with release_gaze. Ordinary comets already watch their moving heads unless locked. "
                      "Attach uses center by default, or top, bottom, left, right or tip. "
                      "Use keep or a signed offset pair. Slide takes 0.2 to 8 seconds.",
             compound="cue [fly x y] [look x y or look_at ref] [face name] [flight=swoop|glide|orbit|triangle|figure8] "
@@ -308,6 +318,15 @@ def guide(*, image=False, mesh=(), used=()):
                   "Manual Bézier uses a1=22,48 b1=36,18 on leg 1, etc. "
                   "Keep the owl inside the screen. Use Route → Load entry for local preview without sending. "
                   "Use stop_motion with a fresh ID to stop. Read route in status during flight.",
+            motion="Route → Motion. Optional route fields only. timing=25,0,70,100 replaces pace with a cubic "
+                   "time-distance graph. Both pairs are percentages. Times 5–95, separated by 5 or more. "
+                   "Keep distance nondecreasing. Up to four layers: band1=wave,y,6,2[,phase] through band4. "
+                   "Axis x, y, normal or along. Signed strength up to 48 reference px. Wave/noise use "
+                   "0.1–10 Hz. Ripple/grain use 8–2200 px. Phase in degrees. Seed 0–9999 for noise/grain. "
+                   "Use band2=bump,y,-35,60,6 for center 60%, half-width 6%. "
+                   "spring=3,0.45,body sets Hz (0.5–8), damping (0.1–2), body or bands. "
+                   "One ID, no live rewrites. All effects taper to each stop. Status route.motion gives nominal "
+                   "path speed and acceleration. Try Route → Motion → Float → See layers → Play locally. Use ticked rows only. By distance changes the plot, never the command.",
             flow="flow stream|particles|wave X0 Y0 X1 Y1 [X2 Y2 ...] speed=110 ms=24000 @mint. "
                  "Explicit start, 1-8 destinations, current region, smooth/straight/bezier as in route. "
                  "Use Route to preview. Stream spacing=52 width=4. Particles density=32 spread=12 trail=16 seed=37. "
@@ -323,6 +342,14 @@ def guide(*, image=False, mesh=(), used=()):
                     "Review first. Send gesture TAG on ID@revision or gesture TAG on creator.part. "
                     "The current gesture tag comes from status. Stop with stop_scene PLAY_ID. "
                     "Changing target requires a fresh ID. Keep retries identical.",
+            property_links="Parts → Links. Read motion3d.parts for visible creation handles and property_links "
+                         "for current IDs and effective values. Use link A.main.speed B.tail.speed gain=-7/3 axis=x "
+                         "for signed deg/s. Or arm one route with link next.speed W.wheel.speed via=roll gain=1/2, "
+                         "next.accel to .lean via=tilt, next.offset_x or next.offset_y to .lean via=deflect. "
+                         "Gain and bias accept signed decimals or ratios. Optional clamp=LOW,HIGH uses output units "
+                         "(±720 deg/s or ±60 deg). Choose a local or parent axis with axis=z space=local. "
+                         "No caption. Unlink LINK_ID holds. Unlink LINK_ID restore resumes the earlier motor. "
+                         "Retry using the same command ID. A new link after Stop needs a fresh ID.",
             motion3d="Use motion3d.parts for exact creation IDs, axes, speeds, pivots and parents. "
                      "Use motor PART axis degrees/s or turn PART axis degrees, then optional local or parent. "
                      "Signed rates and turns are limited to 720 in either direction. Pivot takes center, "

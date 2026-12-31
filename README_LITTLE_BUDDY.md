@@ -1,6 +1,6 @@
 # Little Buddy for Windows
 
-[**Little Buddy repository**](https://github.com/stephtierney88/Little-Buddy) · [Windows starter ZIP](https://github.com/stephtierney88/Little-Buddy/releases/download/preview-2026.12.30-r448/Little-Buddy-448.zip) · [Small engine ZIP](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r448/Little-Buddy-Windows-448.zip) · [Full Aurora release](https://github.com/stephtierney88/Aurora-11-04-2026/releases/tag/preview-2026.12.30-r448) · [Ask Codex](#ask-your-assistant-to-set-it-up)
+[**Little Buddy repository**](https://github.com/stephtierney88/Little-Buddy) · [Windows starter ZIP](https://github.com/stephtierney88/Little-Buddy/releases/download/preview-2026.12.30-r450/Little-Buddy-450.zip) · [Small engine ZIP](https://github.com/stephtierney88/Aurora-11-04-2026/releases/download/preview-2026.12.30-r450/Little-Buddy-Windows-450.zip) · [Full Aurora release](https://github.com/stephtierney88/Aurora-11-04-2026/releases/tag/preview-2026.12.30-r450) · [Ask Codex](#ask-your-assistant-to-set-it-up)
 
 Little Buddy (LB) comes with Aurora and can also run on its own. **Cinder** is the owl. **Live Ink** is the command bar for drawing over other windows and moving 3D objects. The regular Buddy controller is where you pick a character, practice cues or listen for offers from Aurora.
 
@@ -105,6 +105,20 @@ On a Windows checkout with **Teach** beside **Scenes**, choose **Teach → Examp
 ### Plan a flight
 
 On an updated Windows checkout, choose **Show → Route** beside **Teach**. Drag the amber number on the small map. The dotted desktop preview changes with it. **Bézier** adds two handles per leg. To drag the handles directly over your desktop, tick **Grab on screen**. Grab only the solid shapes. Untick the box or choose **Virtual cursor** for click-through. **Fly once** commits the trip. **Stop flight** works in Compact. Try switching **Smooth** to **Straight** or change **Time ms** to 5000. The [Route guide](docs/notes/aurora_buddy_routes.md) includes keyboard controls, the difference between `path` and `route`, and a [headless rehearsal](assets/little_buddy/route-lab.jsonl). This uses only the small 2D install.
+
+### Mix a flight
+
+In **Route → Motion**, choose **Float → See layers → Play**. You can leave the desktop off. Untick row 2 under **Use** to see just the slow sway. Tick it to bring back the faster tremor. **Gravel** puts bumps on a road. Drag A to change the speed and choose **By distance** to see where each bump lives. **Path** shows Cinder. When ready, **Show → Fly once** uses the active rows.
+
+The [Motion guide](docs/notes/aurora_buddy_motion.md) covers a [sample flight](assets/little_buddy/motion-lab.jsonl), custom timing and springs. For the eyes, use `look_at rotor.blade` with a visible blade or **Marks → Target → Add target** for each member and **Watch set** to watch their center. See [gaze examples](docs/notes/aurora_buddy_attachments.md#watch-a-set). Ask an attached assistant to check `entry.motion` before using new commands.
+
+### Connect two rotors
+
+With the optional 3D renderer, choose **Scenes → Examples → Rotor links → Show → Play**. Keep the bar below the model. Follow the pink dot from 7½ to 16½ seconds to see the gold rotor reverse. The other rotor turns on a different axis at −7/3 of its speed.
+
+After the 20-second scene, choose **Links** beside **Compact**, then **Draft restore** on the right. Check the command and press **Send** beside the entry. The mint rotor returns to +18°/s. **Draft unlink** would stop it in place. See [typed links and flight instruments](docs/notes/aurora_buddy_property_links.md).
+
+![Two rotors changing direction, with signed speeds](assets/little_buddy/links-demo.gif)
 
 ### Animate the path
 

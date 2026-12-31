@@ -1,0 +1,5 @@
+{"at":0,"line":"float route 34 28 61 37 82 29 ms=5000 timing=28,0,69,100 band1=wave,y,15,1.2 band2=wave,normal,4,3,45"}
+{"at":1,"line":"float route 34 28 61 37 82 29 ms=5000 timing=28,0,69,100 band1=wave,y,15,1.2 band2=wave,normal,4,3,45"}
+{"at":5.15,"line":"end1 stop_motion"}
+{"at":5.3,"line":"gravel route 30 58 51 47 85 60 ms=6200 timing=25,0,72,100 band1=ripple,y,12,228 band2=grain,y,9,33 band3=bump,y,-42,58,6 seed=37 spring=3.1,0.38,bands"}
+{"at":8.8}

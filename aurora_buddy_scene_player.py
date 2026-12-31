@@ -14,6 +14,7 @@ from aurora_buddy_ink_links import LinkRequest
 from aurora_buddy_live_ink import LiveInk, SCREEN, read_line, rectangle
 from aurora_buddy_scene_file import Scene, bind_assets, decode, remap
 from aurora_buddy_scene_snapshot import apply_pose
+import aurora_buddy_bindings as bindings
 
 
 def blank(ink):
@@ -333,9 +334,16 @@ class ScenePlayer:
             self.last_gesture = run.info(phase)
         else:
             self.last = run.info(phase)
-        if phase == "finished":
-            return
         keys = {cmd.key for _, cmd, _ in run.entries[:run.sent]}
+        if phase == "finished":
+            # Do not leave an unused one-flight input armed for an unrelated cue.
+            if ink.model and ink.model.bindings:
+                consumed = {j.name for j in ink.model.joints if j.signal}
+                bindings.cancel(ink, {b.key for b in ink.model.bindings if b.key in keys
+                                     and b.spec.source in bindings.ROUTE_INPUTS and b.spec.dest not in consumed})
+            return
+        if ink.model and ink.model.bindings:
+            bindings.cancel(ink, {b.key for b in ink.model.bindings if b.key in keys})
         ink.flows.interrupt(keys)
         if ink.playback.current and ink.playback.current.key in keys:
             ink.playback.finish(ink, "interrupted")

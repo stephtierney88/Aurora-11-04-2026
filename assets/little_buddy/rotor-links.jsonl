@@ -1,0 +1,33 @@
+{"at":0,"line":"base sketch 53 34 72 | Two rotors, each with its own axle."}
+{"at":0,"line":"v view 34 15"}
+{"at":0,"line":"frame rod axle -55 0 -34 53 0 -34 4 @ink"}
+{"at":0,"line":"silver rod tube -55 2 -34 52 2 -34 1.5 @sky"}
+{"at":0,"line":"hub rod spindle -55 0 -34 -55 0 8 5 @violet"}
+{"at":0,"line":"panel hoop rim -55 0 -4 44 1.7 @sky"}
+{"at":0,"line":"panel2 hoop inside -55 0 -4 40 0.5 @mint"}
+{"at":0,"line":"A block main -55 0 0 75 8 4 @gold"}
+{"at":0,"line":"a2 block fin -55 0 0 8 75 4 @gold"}
+{"at":0,"line":"a3 parent fin main"}
+{"at":0,"line":"cap ball tip -22 0 3 4.3 @pink"}
+{"at":0,"line":"capaxis parent tip main"}
+{"at":0,"line":"gold ball core -55 0 2 8 @sky"}
+{"at":0,"line":"nut ball nut -55 0 9 3 @white"}
+{"at":0,"line":"rail rod elbow 53 0 -34 53 0 0 4 @ink"}
+{"at":0,"line":"rail2 rod post 26 0 0 60 0 0 4.5 @violet"}
+{"at":0,"line":"wheel hoop guard 57 0 0 36 1.7 @violet"}
+{"at":0,"line":"align turn guard y 90"}
+{"at":0,"line":"B block tail 53 0 0 4 61 7 @mint"}
+{"at":0,"line":"b2 block cross 53 0 0 4 7 61 @mint"}
+{"at":0,"line":"b3 parent cross tail"}
+{"at":0,"line":"spark ball marker 48 26 0 4 @white"}
+{"at":0,"line":"mount parent marker tail"}
+{"at":0,"line":"end ball bearing 51 0 0 7 @gold"}
+{"at":0,"line":"button ball button 44 0 0 3 @pink"}
+{"at":0,"line":"run motor A.main z 90"}
+{"at":0,"line":"idle motor B.tail x 18"}
+{"at":2,"line":"pair link A.main.speed B.tail.speed gain=-7/3 axis=x"}
+{"at":2.05,"line":"teach say | +90°/s drives −210°/s. The minus sign reverses the second rotor."}
+{"at":2.1,"line":"watch look_set cap.tip spark.marker"}
+{"at":7.5,"line":"reverse motor A.main z -60 | Reverse the gold rotor. The green one follows at +140°/s."}
+{"at":16.5,"line":"back motor A.main z 90 | Choose Links beside Compact. Try Draft restore, then Send."}
+{"at":20}

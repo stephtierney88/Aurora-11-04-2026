@@ -107,6 +107,7 @@ class Turbine:
     mesh_centers: tuple = ()
     trace: motion.Trace | None = None
     plane: str = "all"
+    bindings: tuple = ()
 
     @property
     def parts(self):
@@ -126,7 +127,7 @@ class Turbine:
         age = self.elapsed(now)
         return not self.paused and bool(
             self.spin
-            or any(j.speed for j in self.joints)
+            or any(j.speed or (j.signal and age < j.signal.start+j.signal.duration) for j in self.joints)
             or self.kind == "turbine"
             and self.flow
             or (self.duration and self.progress(now) < 1)

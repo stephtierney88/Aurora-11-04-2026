@@ -6,13 +6,14 @@ from copy import copy
 from dataclasses import dataclass, replace
 import math
 import re
+from weakref import ref
 
 from aurora_avatar_effects import location
 from aurora_avatar_motion import ANCHORS, Target, smooth
 from aurora_buddy_ink_edits import Edit, drawings, plan, resolve, visibility_changed
 
 
-LINK_TOOLS = {"attach", "follow", "detach", "slide", "look_at", "release_gaze", "stop_motion"}
+LINK_TOOLS = {"attach", "follow", "detach", "slide", "look_at", "look_set", "release_gaze", "stop_motion"}
 _REF = re.compile(r"([A-Za-z0-9_-]{1,22})@([1-9][0-9]{0,3})")
 _PART = re.compile(r"[A-Za-z0-9_-]{1,22}\.[a-z0-9_-]{1,26}")
 
@@ -25,6 +26,15 @@ class LinkRequest:
     offset: tuple | None = (0, 0)
     duration: int = 0
     radius: int = 0
+
+
+@dataclass(frozen=True)
+class WatchRequest(LinkRequest):
+    """A single gaze decision over an unordered set of stable identities."""
+    members: tuple = ()
+
+
+MAX_WATCH = 8
 
 
 def _reference(value):
@@ -46,6 +56,15 @@ def parse_link(tool, args, percent):
         return tool, LinkRequest(), ()
     if not args:
         raise ValueError("Choose a current target in Marks.")
+    if tool == "look_set":
+        if not 2 <= len(args) <= MAX_WATCH:
+            raise ValueError("Give two to eight current marks or parts for one gaze set.")
+        for member in args:
+            if not _PART.fullmatch(member):
+                _reference(member)
+        if len({m.partition("@")[0] for m in args}) != len(args):
+            raise ValueError("Each gaze target must be distinct.")
+        return tool, WatchRequest(members=tuple(sorted(args))), ()
     if tool == "detach" and len(args) == 1:
         return tool, LinkRequest(_reference(args[0])), ()
     if tool == "slide":
@@ -99,6 +118,15 @@ class Binding:
         item = items.get(self.source)
         return (item is not None and item.state in ("visible", "locked")
                 and item.marks[0].key == self.key)
+
+
+@dataclass(frozen=True)
+class WatchSet:
+    """Keep every original binding, never drop a missing member from the mean."""
+    members: tuple
+
+    def valid(self, items, parts, lost):
+        return all(m.source not in lost and m.valid(items, parts) for m in self.members)
 
 
 @dataclass(frozen=True)
@@ -167,6 +195,7 @@ class LiveLinks:
         self.parts = {}
         self.observation = None
         self.focus_gaze = True
+        self.rate_pair = None
 
     def reset(self):
         self.parents.clear()
@@ -175,10 +204,32 @@ class LiveLinks:
         self.parts.clear()
         self.observation = None
         self.focus_gaze = True
+        self.rate_pair = None
 
-    def model_changed(self, old, new, command_id):
+    def rate_changed(self, old, new):
+        """Permit a brief bitmap handoff only across this exact, rate-only edit."""
+        self.observation = None
+        self.rate_pair = None
+        if (old and new and (old.bindings or new.bindings) and not old.trace
+                and not old.origin and not old.paused and not self.ink.dial
+                and old.solids is new.solids and old.hidden == new.hidden):
+            self.rate_pair = ref(old), ref(new), self.ink.link.generation
+
+    def same_rig(self, previous):
+        if not self.rate_pair:
+            return False
+        old, new, generation = self.rate_pair
+        ink = self.ink
+        return (previous is old() and ink.model is not None and ink.model is new()
+                and generation == ink.link.generation and not ink.link.closed
+                and ink.board.listening and not ink.board.dragging and not ink.window.tag)
+
+    def model_changed(self, old, new, command_id, *, tool=None):
         """Part references include the creating command, even after drop and recreation."""
         self.observation = None
+        self.rate_pair = None
+        if tool in ("link", "unlink", "motor", "omega"):
+            self.rate_changed(old, new)
         if new is None:
             self.parts.clear()
             return
@@ -246,6 +297,12 @@ class LiveLinks:
         for channel, (track, link) in tuple(self.tracks.items()):
             if track is not getattr(board.motion, channel):
                 del self.tracks[channel]
+            elif isinstance(link, WatchSet):
+                if not link.valid(active, parts, invalid):
+                    setattr(board.motion, channel, None)
+                    del self.tracks[channel]
+                    self.focus_gaze = False
+                    board.target_notice = "Gaze set released. A member is no longer visible."
             elif link.source in invalid or not link.valid(active, parts):
                 setattr(board.motion, channel, None)
                 del self.tracks[channel]
@@ -265,6 +322,11 @@ class LiveLinks:
         return Binding(name, item.marks[0].key, request.anchor)
 
     def point(self, link, projected, now):
+        if isinstance(link, WatchSet):
+            points = [self.point(m, projected, now) for m in link.members]
+            if any(p is None for p in points):
+                return None
+            return tuple(sum(axis) / len(points) for axis in zip(*points))
         if not link.key:
             return self.observed(now).get(link.source)
         item = projected.get(link.source)
@@ -349,6 +411,15 @@ class LiveLinks:
     def motion_actions(self, cmd):
         """Use normal DirectLink motion admission, including operator ownership and expiry."""
         items = self.items()
+        if isinstance(cmd.value, WatchRequest):
+            links = WatchSet(tuple(self.acquire(LinkRequest(source=source), items)
+                                   for source in cmd.value.members))
+            # One existing watch slot and one deadline. Its fixed start is never
+            # displayed in place of missing members by motion_pose.
+            now = self.ink.clock()
+            visible = self.point(links, self.project(now, items=items), now)
+            xy = visible if visible is not None else self.ink.board.avatar_at
+            return [("look_at", round(xy[0]), round(xy[1]))], links
         link = self.acquire(cmd.value, items)
         if link.key:
             m = items[link.source].marks[0]
@@ -490,15 +561,22 @@ class LiveLinks:
         motion = self.ink.board.motion
         watch = motion.watch
         gaze = None
+        group = {}
         if "watch" in self.tracks:
-            gaze = current(self.tracks["watch"][1])
+            target = self.tracks["watch"][1]
+            if isinstance(target, WatchSet):
+                refs = sorted(current(m) for m in target.members)
+                group["gaze_set"] = refs
+                gaze = "set of " + str(len(refs))
+            else:
+                gaze = current(target)
         elif watch and watch.target.name:
             gaze = next((it.ref for it in items.values()
                          if any(m.key == watch.target.key for m in it.marks)), None)
         samples = {name: self.point(link, positions, now) is not None
                    for name, (track, link) in self.tracks.items() if track is getattr(motion, name)}
         return dict(
-            parts=list(self.targets()), gaze=gaze,
+            parts=list(self.targets()), gaze=gaze, **group,
             orbit=current(self.tracks["move"][1]) if "move" in self.tracks else None,
             resolved=samples,
             slides=sorted(self.slides), centers=centers,

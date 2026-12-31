@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import math
 import tkinter as tk
 
-from aurora_avatar_routes import MAX_POINTS, envelope, handle_name
+from aurora_avatar_routes import MAX_POINTS, envelope, handle_name, profile_of
+from aurora_buddy_motion_panel import MotionPanel
 from aurora_buddy_flow_panel import FlowPanel
 from aurora_buddy_route_grips import Handles, control_xy
 from aurora_buddy_ink_entry import prepare_entry
@@ -136,7 +137,7 @@ class RoutePanel:
         action(self.top, "undo", "Undo", lambda: self.history(-1))
         action(self.top, "redo", "Redo", lambda: self.history(1))
         action(self.top, "close", "Close", self.toggle)
-        inputs = tk.Frame(f, bg="#102a40")
+        self.inputs = inputs = tk.Frame(f, bg="#102a40")
         inputs.pack(fill="x", padx=bar.pad, pady=(0, 4))
 
         def choice(host, label, variable, callback):
@@ -165,7 +166,7 @@ class RoutePanel:
         self.mode_label = tk.Label(inputs, font=small, fg=bar.mint, bg=inputs["bg"], width=1, anchor="e")
         self.mode_label.pack(side="left", expand=True, fill="x", padx=bar.pad)
         self.flow = FlowPanel(self, small, button)
-        body = tk.Frame(f, bg=NAVY)
+        self.body = body = tk.Frame(f, bg=NAVY)
         body.pack(fill="x", padx=bar.pad, pady=(0, bar.pad))
         self.map = tk.Canvas(
             body,
@@ -215,7 +216,7 @@ class RoutePanel:
         self.ms = entry(line, "Time ms", "3800", 6)
         self.smooth, self.even = tk.BooleanVar(bar.root, True), tk.BooleanVar(bar.root, True)
         action(line, "curve", "Smooth", lambda: self.flip(self.smooth))
-        action(line, "pace", "Even speed", lambda: self.flip(self.even))
+        action(line, "pace", "Even speed", lambda: self.motion.fallback())
         line = row()
         self.bezier_button = choice(line, "Bézier", self.bezier, self.shape)
         for kind, label in (("p", "Point"), ("a", "A"), ("b", "B")):
@@ -252,6 +253,7 @@ class RoutePanel:
         self.past, self.future = [], []
         self.key = self.caption = self.loaded = ""
         self.updating = False
+        self.motion = MotionPanel(self)
         self.map.bind("<Configure>", lambda _: self.refresh())
         self.map.bind("<ButtonPress-1>", self.press)
         self.map.bind("<B1-Motion>", self.move)
@@ -302,6 +304,7 @@ class RoutePanel:
         bar.position()
 
     def close(self, *, reset=False):
+        self.motion.show(False, reposition=False)
         self.grips.disable()
         if reset:
             self.saved_surface = None
@@ -315,6 +318,7 @@ class RoutePanel:
         self.frame.pack_forget()
         if reset:
             self.flow.reset()
+            self.motion.reset()
         self.bar.route_button.configure(bg="#234361")
         if reset:
             self.knob = "p"
@@ -380,7 +384,8 @@ class RoutePanel:
             self.updating = False
         self.refresh()
 
-    def reset(self, draft, curve="smooth", pace="even", ms=3800, key="", caption="", source=""):
+    def reset(self, draft, curve="smooth", pace="even", ms=3800, key="", caption="", source="", profile=None):
+        self.motion.reset(pace, profile)
         self.grips.disable()
         self.flow.reset()
         self.knob = "p"
@@ -420,13 +425,14 @@ class RoutePanel:
             if cmd.tool != "route":
                 raise ValueError("Load a route line or flow. The path command draws ink.")
             points = tuple(zip(cmd.coords[::2], cmd.coords[1::2]))
-            handles = cmd.value[3] if len(cmd.value) == 4 else ()
+            handles = cmd.value[3] if len(cmd.value) >= 4 else ()
             self.reset(
                 Draft(points, 0, handles),
                 *cmd.value[:3],
                 key="" if entry.automatic else cmd.key,
                 caption=cmd.speech,
                 source=source,
+                profile=profile_of(cmd.value),
             )
             bar.feedback("Loaded. The original entry and its ID stay intact until you choose Draft line.")
         except ValueError as exc:
@@ -446,6 +452,9 @@ class RoutePanel:
         self.fill()
 
     def history(self, direction):
+        if self.motion.opened:
+            self.motion.history(direction)
+            return
         src, dst = (self.past, self.future) if direction < 0 else (self.future, self.past)
         if src:
             dst.append(self.draft)
@@ -477,14 +486,13 @@ class RoutePanel:
         curve = "smooth" if self.smooth.get() else "straight"
         if self.bezier.get():
             curve = "bezier"
-        pace = "even" if self.even.get() else "ease"
         ms = self.ms.get()
         if self.flow.kind:
             body=self.flow.command(coords,curve,ms)
         elif not ms.isascii() or not ms.isdigit() or len(ms) > 4:
             raise ValueError("Enter a duration in whole milliseconds.")
         else:
-            body = f"route {coords} curve={curve} pace={pace} ms={ms}"
+            body = f"route {coords} curve={curve} {self.motion.settings()} ms={ms}"
         if self.bezier.get():
             for slot, x, y in draft.handles:
                 body += f" {handle_name(slot)}={decimal(x)},{decimal(y)}"
@@ -547,6 +555,7 @@ class RoutePanel:
             self.knob,
             self.bezier.get(),
             self.flow.identity(),
+            self.motion.values(), self.motion.opened,
         )
 
     def submitted(self, cmd):
@@ -575,6 +584,7 @@ class RoutePanel:
             bar.expired()
             or not bar.layer
             or self.drag
+            or self.motion.drag
             or not self.visible()
             or self.owner != self.surface()
             or held is not None
@@ -728,7 +738,7 @@ class RoutePanel:
             )
         if preview:
             plan = preview.plan
-            points = [local_pixel(p) for p in plan.samples]
+            points = [local_pixel(p) for p in plan.guide.samples]
             if len(points) > 1:
                 canvas.create_line(*points, width=max(1, round(2 * self.bar.factor)), fill="#79ffe1")
             a, b = points[0]
@@ -786,6 +796,9 @@ class RoutePanel:
             self.bezier.get(),
             self.grips.mode,
             self.flow.identity(),
+            self.motion.values(), self.motion.opened, bool(self.motion.drag),
+            bool(self.motion.undo), bool(self.motion.redo),
+            self.can_draft(),
             tuple(v.ref for v in ink.flows.live.values()),
             tuple(sorted(ink.board.layers.hidden)),
             tuple(sorted(ink.board.layers.locked)),
@@ -813,7 +826,7 @@ class RoutePanel:
             plan = self.preview.plan
             summary = (
                 f"{self.preview.ms / 1000:g} s   ·   {plan.length:.0f} px   ·   "
-                f"{max(0, math.floor(plan.clearance+1e-8))} px edge clearance"
+                f"{max(0, math.floor(plan.guide.clearance+1e-8))} px edge clearance"
             )
             if not ready:
                 hint = "Choose Show above to enable Fly once."
@@ -830,7 +843,8 @@ class RoutePanel:
         except ValueError as exc:
             summary, hint = "Edit route", str(exc)
         ink.route_preview = self.preview if self.projection.get() and ready else None
-        self.draw_map(draft, self.preview)
+        if not self.motion.opened:
+            self.draw_map(draft, self.preview)
         self.grips.draw(self.preview)
         available = self.grips.available() and self.preview and not self.drag and not self.held
         for btn, flag in ((self.desktop, self.grips.native), (self.cursor, self.grips.virtual)):
@@ -838,16 +852,16 @@ class RoutePanel:
         self.bezier_button.configure(state="disabled" if self.drag else "normal")
         index, count = self.draft.index, len(self.draft.points)
         scope = "Screen" if ink.region == SCREEN else "Region"
-        self.index_label.configure(
-            text=f"Route   /   {scope}   ·   " + (f"Point {index+1} of {count}" if count else "Empty")
-        )
+        context = "Motion" if self.motion.opened else (f"Point {index+1} of {count}" if count else "Empty")
+        self.index_label.configure(text=f"Route   /   {scope}   ·   {context}")
         self.controls["curve"].configure(
             text="Bézier" if self.bezier.get() else "Smooth" if self.smooth.get() else "Straight"
         )
         self.controls["set"].configure(text="Set point" if self.knob == "p" else "Set " + self.knob.upper())
         for key in ("a", "b", "p"):
             self.controls[key].configure(bg="#176255" if self.knob == key else "#234361")
-        self.controls["pace"].configure(text="Even speed" if self.even.get() else "Ease ends")
+        self.controls["pace"].configure(text="Timing A/B" if self.motion.values()[0]==2 else
+                                        "Even speed" if self.even.get() else "Ease ends")
         self.summary.configure(text=summary)
         self.hint.configure(text=hint)
         enabled = dict(
@@ -859,8 +873,8 @@ class RoutePanel:
             remove=count,
             empty=count,
             set=count,
-            undo=self.past,
-            redo=self.future,
+            undo=self.motion.undo if self.motion.opened else self.past,
+            redo=self.motion.redo if self.motion.opened else self.future,
             entry=self.preview,
             curve=not self.bezier.get(),
             p=count,
@@ -877,6 +891,7 @@ class RoutePanel:
                 button.configure(bg=self.bar.mint if ok else "#234361")
 
         self.flow.refresh(ready)
+        self.motion.refresh(self.preview, hint)
 
     def stop_flight(self, expected):
         bar = self.bar
@@ -933,6 +948,7 @@ class RoutePanel:
                 self.progress.configure(text=label)
         if self.visible():
             self.refresh(keep)
+            self.motion.sync()
         elif current and self.trace_flight:
             if ink.route_preview is None:
                 ink.route_preview = Preview(

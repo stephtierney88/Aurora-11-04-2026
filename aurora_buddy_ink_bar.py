@@ -983,6 +983,8 @@ class InkBar:
     def changed(self):
         self.ink.board.reduced = self.ink.buddy.reduced = self.steady.get()
         self.parts.sync(True)
+        if self.routes.motion.opened:
+            self.routes.refresh()
         if self.layer:
             self.configure_canvas()
 
@@ -1150,7 +1152,13 @@ class InkBar:
                 hint = f"{prefix} {cmd.key}   ·   {cmd.tool}"
                 if isinstance(cmd.value, Edit):
                     hint += " " + cmd.value.ref
-                if isinstance(cmd.value, LinkRequest):
+                if cmd.tool == "link":
+                    hint += f"   ·   {cmd.value.source} × {cmd.value.gain} → {cmd.value.target}"
+                elif cmd.tool == "unlink":
+                    hint += "   ·   " + cmd.value[0] + ("   ·   restore" if cmd.value[1] else "   ·   hold")
+                elif cmd.tool == "look_set":
+                    hint += f"   ·   Center of {len(cmd.value.members)} targets"
+                elif isinstance(cmd.value, LinkRequest):
                     hint += " " + " → ".join(v for v in (cmd.value.ref, cmd.value.source) if v)
                 if isinstance(cmd.value, Cue):
                     spec = cmd.value
@@ -1161,10 +1169,13 @@ class InkBar:
                         delay = 0 if spec.immediate or self.steady.get() else spec.duration
                         hint += f" · text +{delay/1000:g}s"
                 if cmd.tool == "route":
-                    curve, pace, ms = cmd.value
+                    curve, pace, ms = cmd.value[:3]
                     hint += f"   ·   {len(cmd.coords)//2} stops   ·   {ms/1000:g}s   ·   {curve}, {pace}"
+                    if len(cmd.value) == 5:
+                        hint += "   ·   Motion"
                     if self.layer:
                         self.ink.route_points(cmd)
+                        self.ink.route_handles(cmd)
                 if cmd.tool == "gesture":
                     gesture = self.ink.scenes.gesture
                     if not gesture or gesture.tag != cmd.value[0] or not self.scenes.gestures.matches():
@@ -1457,9 +1468,10 @@ class InkBar:
         )
         if self.stopping():
             return
-        if model_frame is not None and not model_frame.matches(
-            self.ink.model, self.ink.clock(), self.steady.get()
-        ):
+        expires = self.painter.rate_deadline
+        if ((model_frame is not None and not model_frame.matches(
+                self.ink.model, self.ink.clock(), self.steady.get()))
+                or (expires is not None and self.ink.clock() >= expires)):
             # A slow composition can outlive the sample's lease. Also drop
             # dependent labels and gaze before presenting the surviving marks.
             rendered = self.painter.paint(self.ink, grid=self.grid.get(), avoid=avoid)
@@ -1486,6 +1498,17 @@ class InkBar:
         self.dial_panel.sync()
         self.scenes.sync()
 
+    def refresh_delay(self, elapsed):
+        """Poll twice per 33 ms worker frame only for moving local links with spare time."""
+        if not self.layer:
+            return 92
+        model = self.ink.model
+        if (elapsed < 16 and not self.pipe and model and model.bindings and self.worker
+                and self.worker.ready and self.reuse.get() and not self.steady.get()
+                and model.moving(self.ink.clock())):
+            return max(2, 16 - elapsed)
+        return max(2, 24 - elapsed)
+
     def refresh(self):
         self.timer = None
         self.quick_tick = False
@@ -1497,6 +1520,9 @@ class InkBar:
             self.pump()
             if self.done:
                 return
+        if not self.layer and self.routes.motion.opened:
+            # Use the existing idle cadence. The miniature never arms projection.
+            self.routes.motion.sync()
         if self.layer:
             try:
                 self.lag = self.lag + 1 if self.last_frame and now - self.last_frame > 0.55 else 0
@@ -1515,7 +1541,7 @@ class InkBar:
                     self.message.set("Projection stopped. Check the display and WebGL2 before rearming.")
         elapsed = round(1000 * (self.ink.clock() - now))
         if not self.done:
-            delay = max(2, 24 - elapsed) if self.layer else 92
+            delay = self.refresh_delay(elapsed)
             # A single warm view change can land between normal refreshes.
             # Never run a faster idle loop or speed up the pipe.
             if self.layer and not self.pipe and self.view_until > self.ink.clock() and self.reuse.get():

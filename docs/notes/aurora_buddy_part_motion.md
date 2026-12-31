@@ -1,6 +1,6 @@
 # Independent 3D motion in Little Buddy
 
-[Orbit Lab](aurora_buddy_rotation_lab.md) adds outer assembly turns, vector rates, orientation and three measured projections. Earlier drive and part commands retain their existing meanings.
+[Orbit Lab](aurora_buddy_rotation_lab.md) adds outer assembly turns, vector rates, orientation and three measured projections. Earlier drive and part commands retain their existing meanings. [Typed links](aurora_buddy_property_links.md) let one shaft drive another on a different axis. You can also bind a motor or angle to the next flight. Only the follower is reserved.
 
 [Windows Live Ink](aurora_buddy_live_ink.md) · 22-second replay (development reference omitted from this snapshot) · [Clockwork cue sheet](../../assets/little_buddy/clockwork.jsonl) · [Operator field guide](../../for_skydiver.md)
 

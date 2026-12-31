@@ -7,7 +7,7 @@ import math
 
 from PIL import ImageDraw
 
-from aurora_avatar_routes import build, envelope
+from aurora_avatar_routes import build, envelope, profile_of
 from aurora_buddy_lesson import BOLD, font
 
 
@@ -15,6 +15,7 @@ def crosses(plan, rect):
     """Test the polyline against a rectangle expanded by the avatar's safety margins."""
     if not rect:
         return False
+    plan = plan.guide
     x, y, u, v = rect
     mx, my = envelope(plan.size)
     box = ((x - mx, u + mx), (y - my, v + my))
@@ -64,13 +65,14 @@ def prepare(ink, command, size, selected=-1, *, origin=None, knob="p", cursor=Fa
     points = ink.route_points(command, size=size)
     curve, pace, ms = command.value[:3]
     plan = build(origin, points, size, curve, ink.route_handles(command, size=size))
+    plan = plan.timed(profile_of(command.value), pace, ms, ink.region)
     return Preview(plan, selected, ms, pace, ink.link.generation, ink.region, knob, cursor)
 
 
 def paint(image, preview):
     """Scale from physical monitor coordinates even when the overlay is rendered at half size."""
     draw = ImageDraw.Draw(image)
-    path = preview.plan
+    path = preview.plan.guide
     w, h = image.size
     width, height = path.size
     scale = min(w / 1280, h / 720)

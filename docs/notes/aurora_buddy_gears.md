@@ -2,6 +2,8 @@
 
 [Launch Cinder](../../launch_cinder.cmd) · [Windows setup](../../README_LITTLE_BUDDY.md) · [Speed dial](aurora_buddy_speed_dial.md) · [Assistant guide](../../for_skydiver.md#two-gears)
 
+For independent 3D joints and one-flight signals, use [Typed links](aurora_buddy_property_links.md). The 2D gear dial keeps its RPM commands, exact tooth ratios and ordinary Stop controls.
+
 ## Try it by hand
 
 Choose **Show → Gears** in the Windows Live Ink bar. Look for **Gears** or `entry.gears` in the installed command guide first. Preview 442 predates this experiment. The standard 2D setup works offline. The projected gears are click-through. Use the bar for all adjustments, including in Compact.

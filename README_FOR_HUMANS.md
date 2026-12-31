@@ -2,7 +2,7 @@
 
 [Little Buddy for Windows](README_LITTLE_BUDDY.md) · [Try Riverlight offline](assets/little_buddy/Riverlight.html) · [Standalone with Codex](https://github.com/stephtierney88/Little-Buddy)
 
-Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 448**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
+Aurora is an experimental Windows desktop agent harness. The window title for this release includes **Preview 450**. It combines conversation, visual controls, a searchable command arsenal and optional memory/recovery tools. Start with a harmless, bounded task; it is a technical preview rather than an unattended assistant.
 
 ## Install and open
 

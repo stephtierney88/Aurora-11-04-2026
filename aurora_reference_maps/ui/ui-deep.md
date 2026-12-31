@@ -24,6 +24,8 @@ Use **Show → 2D demo** for a local flight. **Drag to object** waits for a veri
 [Orbit and rotor sliders](workflow-map.md#dial-panel) stay in the owning bar. The projected diagram is click-through.
 [Gear controls](workflow-map.md#gear-controls) share the slider. Press and release must refer to the same revision.
 [Teach](workflow-map.md#teach) selects gestures, timings and current targets. Stop stays available in Compact.
+[Typed links](workflow-map.md#link-editor) · [Motion](workflow-map.md#motion-editor) previews timing and mixes layers locally. Use Marks to choose gaze targets.
+
 [Flow](workflow-map.md#flow-editor) edits streams, particles and waves. Support links live in Guide and Say & tune.
 
 [Route](workflow-map.md#route-editor) edits waypoints on a small map. Preview and Draft line spend no IDs.

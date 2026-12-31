@@ -88,6 +88,9 @@ class DirectLink:
         if size != self._viewport:
             self.board.release_targets("Viewport changed. Select the target again.")
             self._viewport = size
+        # A new cue may arrive after a resize but before the next paint.
+        if len(size) == 2 and all(0 < edge < math.inf for edge in size):
+            self.board.motion.viewport = size
 
     def snapshot(self):
         return {"visual_cues": self.visual.snapshot(), "buddy_cues": self.speech.snapshot()}

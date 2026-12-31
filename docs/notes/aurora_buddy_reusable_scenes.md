@@ -2,9 +2,13 @@
 
 [Orbit Lab](aurora_buddy_rotation_lab.md) is a third playable example. A selection saves the rotation settings and current joint pose. Trace history starts empty. [Live window tags](aurora_buddy_window_tracking.md) cannot be saved. Detach visible pins to freeze them first.
 
+**Rotor links** and **Flight instruments** demonstrate [typed property links](aurora_buddy_property_links.md). A model selection keeps direct rates and earlier motor settings for Restore. Record the cues to keep a flight and its links together. Selection refuses waiting or in-flight links. Playback remaps the part and link IDs. Ending a scene releases its pending flight inputs. Stop also retires its direct links.
+
 [Live Ink](aurora_buddy_live_ink.md) · [Command examples](../../for_skydiver.md#reuse-a-scene-on-windows-440) · [Runtime map](../../aurora_reference_maps/runtime/workflow-map.md#reusable-scenes) · [Control map](../../aurora_reference_maps/ui/workflow-map.md#scenes-drawer) · [Tests](../../tests/test_buddy_live_ink_scenes.py) · Review (development reference omitted from this snapshot)
 
 A recorded [path flow](aurora_buddy_flow.md) gets a new ID when the scene runs. Pause, speed, reverse, edit and stop can refer only to an earlier effect in that recording and must match its current revision. A preview never enters a scene. Interrupting a scene clears the effects it owns.
+
+A recorded [flight](aurora_buddy_motion.md) retains its timing, active signal slots, seed and spring. Local preview and muted rows stay out of the recording. For [gaze sets](aurora_buddy_attachments.md#watch-a-set) record the targets first. Playback remaps every member to the new scene IDs and leaves caption text unchanged.
 
 ## Try the clock
 
